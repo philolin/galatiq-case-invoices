@@ -9,6 +9,7 @@ is first turned into rows of cells. One interpreter then reads the rows: a row w
 starts a line-item table, a row that starts with a known label sets a field, and prose sentences are matched last.
 That keeps each new layout a matter of cell splitting rather than a new parser.
 """
+
 from __future__ import annotations
 
 import csv
@@ -44,6 +45,7 @@ class Document:
 
 
 # --- reading bytes --------------------------------------------------------------------------------
+
 
 def read_document(path: Path) -> Document:
     raw = path.read_bytes()
@@ -98,8 +100,11 @@ def _outline(text: str) -> dict | None:
     """An indented 'key: value' export (YAML-like) as nested dicts and lists, or None when any line is not that shape.
     Values stay strings; the mapping reader parses them like CSV cells."""
     lines = [ln.rstrip() for ln in text.split("\n") if ln.strip() and not ln.lstrip().startswith("#")]
-    if len(lines) < 4 or not all(_OUTLINE_LINE.match(ln) and "  " not in ln.strip() for ln in lines) \
-            or not any(ln.startswith(" ") for ln in lines):
+    if (
+        len(lines) < 4
+        or not all(_OUTLINE_LINE.match(ln) and "  " not in ln.strip() for ln in lines)
+        or not any(ln.startswith(" ") for ln in lines)
+    ):
         return None
 
     def indent(i: int) -> int:
@@ -139,7 +144,11 @@ def _looks_like_csv(text: str) -> bool:
         return False
     for sep in (",", ";"):
         counts = [ln.count(sep) for ln in lines]
-        if min(counts) >= 1 and sum(c == counts[-1] for c in counts) >= len(lines) - 2 and not any("  " in ln for ln in lines):
+        if (
+            min(counts) >= 1
+            and sum(c == counts[-1] for c in counts) >= len(lines) - 2
+            and not any("  " in ln for ln in lines)
+        ):
             return True
     return False
 
@@ -185,10 +194,12 @@ def _html_to_text(s: str) -> str:
 
 # --- building an Invoice --------------------------------------------------------------------------
 
+
 @dataclass
 class _Builder:
     """Collects field values with confidence and every OCR repair made on the way. Dates are kept as printed until
     the whole document is read, because the order of a date like 03/04/2026 is settled by the document as a whole."""
+
     base_confidence: float
     decimal_comma: bool = False
     inv: Invoice = field(default_factory=Invoice)
@@ -245,16 +256,28 @@ class _Builder:
         if value is not None:
             self.inv.discount = (self.inv.discount or Decimal(0)) + abs(value)
 
-    def line(self, description: Any, qty: Any, price: Any = None, amount: Any = None, note: Any = None,
-             discount: Any = None, tax: Any = None) -> None:
+    def line(
+        self,
+        description: Any,
+        qty: Any,
+        price: Any = None,
+        amount: Any = None,
+        note: Any = None,
+        discount: Any = None,
+        tax: Any = None,
+    ) -> None:
         i = len(self.inv.line_items)
         desc = re.sub(r"\s+", " ", str(description or "").replace("**", "")).strip(" -•*")
         name, pack = norm.pack_size(desc)
         code, paren_note = norm.sku(name)
         kind = LineKind(norm.line_kind(desc))
-        q_raw, p_raw, a_raw = (norm.ocr_value(f"line_items[{i}].{f}", v, self.inv.corrections) if isinstance(v, str) else v
-                               for f, v in (("quantity", qty), ("unit_price", price), ("amount", amount)))
-        quantity = norm.quantity(q_raw) if q_raw not in (None, "") else (Decimal(1) if kind is not LineKind.GOODS else None)
+        q_raw, p_raw, a_raw = (
+            norm.ocr_value(f"line_items[{i}].{f}", v, self.inv.corrections) if isinstance(v, str) else v
+            for f, v in (("quantity", qty), ("unit_price", price), ("amount", amount))
+        )
+        quantity = (
+            norm.quantity(q_raw) if q_raw not in (None, "") else (Decimal(1) if kind is not LineKind.GOODS else None)
+        )
         if not code or not re.search(r"[^\W\d_]", code):
             self.inv.unparsed[f"line_items[{i}].description"] = desc
             return
@@ -265,15 +288,29 @@ class _Builder:
         if unit_price is None and line_amount is not None and kind is not LineKind.GOODS:
             unit_price = line_amount / quantity if quantity else None
         if pack:
-            self.inv.interpretations.append(f"'{desc}': {quantity} pack(s) of {pack} read as {quantity * pack} units"
-                                            + (f" at {norm.money(unit_price / pack)} each" if unit_price is not None else ""))
+            self.inv.interpretations.append(
+                f"'{desc}': {quantity} pack(s) of {pack} read as {quantity * pack} units"
+                + (f" at {norm.money(unit_price / pack)} each" if unit_price is not None else "")
+            )
             quantity, unit_price = quantity * pack, (unit_price / pack if unit_price is not None else None)
-        self.inv.line_items.append(LineItem(
-            description=desc, sku=code, quantity=quantity, unit_price=unit_price, amount=line_amount,
-            note=(str(note).strip() if note else None) or paren_note, kind=kind, pack=pack,
-            discount=self._line_discount(discount, quantity, unit_price, line_amount), tax=self.amount(tax)))
+        self.inv.line_items.append(
+            LineItem(
+                description=desc,
+                sku=code,
+                quantity=quantity,
+                unit_price=unit_price,
+                amount=line_amount,
+                note=(str(note).strip() if note else None) or paren_note,
+                kind=kind,
+                pack=pack,
+                discount=self._line_discount(discount, quantity, unit_price, line_amount),
+                tax=self.amount(tax),
+            )
+        )
 
-    def _line_discount(self, raw: Any, quantity: Decimal, unit_price: Decimal | None, line_amount: Decimal | None) -> Decimal | None:
+    def _line_discount(
+        self, raw: Any, quantity: Decimal, unit_price: Decimal | None, line_amount: Decimal | None
+    ) -> Decimal | None:
         if raw is None or str(raw).strip() in ("", "0", "0.0", "0%", "-"):
             return None
         if isinstance(raw, dict):
@@ -290,28 +327,42 @@ class _Builder:
         self._resolve_dates(text)
         if self.inv.line_items:
             self.inv.confidence["line_items"] = min(
-                [self.base_confidence] + [0.6 for c in self.inv.corrections if c.field.startswith("line_items")])
+                [self.base_confidence] + [0.6 for c in self.inv.corrections if c.field.startswith("line_items")]
+            )
         if self.inv.currency is None:
             found = norm.currency(None, text)
             self.inv.currency = found or HOME_CURRENCY
             self.inv.confidence["currency"] = 0.8 if found else 0.5
         if self.decimal_comma:
-            self.inv.interpretations.append("Amounts are written with a decimal comma (1.234,56) and were read that way")
+            self.inv.interpretations.append(
+                "Amounts are written with a decimal comma (1.234,56) and were read that way"
+            )
         return self.inv
 
     def _resolve_dates(self, text: str) -> None:
         """Day-first or month-first: an unambiguous numeric date anywhere on the document settles it. Otherwise the
         order that makes the due date agree with the payment terms wins, and month-first (Acme is a US buyer) is the
         last resort. Every non-obvious choice is written down."""
-        order = norm.date_order(list(self.raw_dates.values()) + re.findall(r"\b\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}\b", text))
+        order = norm.date_order(
+            list(self.raw_dates.values()) + re.findall(r"\b\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}\b", text)
+        )
         ambiguous = [n for n, raw in self.raw_dates.items() if norm.is_ambiguous_date(raw)]
         if order is None and ambiguous:
             order = self._order_from_terms() or "mdy"
-            how = "matches the payment terms" if self._order_from_terms() else "is the US default; nothing on the invoice settles it"
+            how = (
+                "matches the payment terms"
+                if self._order_from_terms()
+                else "is the US default; nothing on the invoice settles it"
+            )
             reading = "month first" if order == "mdy" else "day first"
-            self.inv.interpretations.append(f"Dates such as {self.raw_dates[ambiguous[0]]} were read {reading}, which {how}")
+            self.inv.interpretations.append(
+                f"Dates such as {self.raw_dates[ambiguous[0]]} were read {reading}, which {how}"
+            )
         elif order == "dmy" and ambiguous:
-            self.inv.interpretations.append(f"Dates such as {self.raw_dates[ambiguous[0]]} were read day first, as other dates on the invoice are written")
+            self.inv.interpretations.append(
+                f"Dates such as {self.raw_dates[ambiguous[0]]} were read day first, as other dates on the invoice "
+                "are written"
+            )
         for name, raw in self.raw_dates.items():
             value = norm.parse_date(raw, order or "mdy")
             if value is None:
@@ -325,10 +376,15 @@ class _Builder:
         terms = norm.payment_terms(self.inv.payment_terms)
         fits = []
         for order in ("mdy", "dmy"):
-            issued, due = norm.parse_date(self.raw_dates["invoice_date"], order), norm.parse_date(self.raw_dates["due_date"], order)
+            issued, due = (
+                norm.parse_date(self.raw_dates["invoice_date"], order),
+                norm.parse_date(self.raw_dates["due_date"], order),
+            )
             if issued and due:
                 expected = norm.terms_due(issued, terms)
-                if (expected is not None and abs((due - expected).days) <= 3) or (expected is None and 0 <= (due - issued).days <= 120):
+                if (expected is not None and abs((due - expected).days) <= 3) or (
+                    expected is None and 0 <= (due - issued).days <= 120
+                ):
                     fits.append(order)
         return fits[0] if len(fits) == 1 else None
 
@@ -336,30 +392,108 @@ class _Builder:
 # --- structured formats -------------------------------------------------------------------------
 
 _KEYS = {
-    "invoice_number": ["invoice_number", "invoice_no", "invoice_num", "invoice_id", "invoice", "number", "inv_no", "id", "document_number",
-                       "doc_number", "reference", "ref", "bill_no", "bill_number", "invoice_ref"],
+    "invoice_number": [
+        "invoice_number",
+        "invoice_no",
+        "invoice_num",
+        "invoice_id",
+        "invoice",
+        "number",
+        "inv_no",
+        "id",
+        "document_number",
+        "doc_number",
+        "reference",
+        "ref",
+        "bill_no",
+        "bill_number",
+        "invoice_ref",
+    ],
     "revision": ["revision", "rev", "version"],
-    "vendor": ["vendor", "vendor_name", "supplier", "supplier_name", "seller", "from", "payee_name", "issuer", "sold_by", "company"],
-    "invoice_date": ["date", "invoice_date", "issue_date", "issued", "inv_date", "issued_on", "date_issued", "billing_date"],
+    "vendor": [
+        "vendor",
+        "vendor_name",
+        "supplier",
+        "supplier_name",
+        "seller",
+        "from",
+        "payee_name",
+        "issuer",
+        "sold_by",
+        "company",
+    ],
+    "invoice_date": [
+        "date",
+        "invoice_date",
+        "issue_date",
+        "issued",
+        "inv_date",
+        "issued_on",
+        "date_issued",
+        "billing_date",
+    ],
     "due_date": ["due_date", "due", "payment_due", "due_by", "pay_by", "payment_due_date"],
     "line_items": ["line_items", "items", "lines", "line_item", "products", "entries", "details"],
     "subtotal": ["subtotal", "sub_total", "net", "net_amount", "net_total", "merchandise_total", "goods_total"],
     "tax_rate": ["tax_rate", "vat_rate", "tax_percent", "tax_rate_percent", "rate_percent"],
     "tax": ["tax_amount", "tax", "vat", "sales_tax", "tax_total", "vat_amount", "total_tax"],
-    "shipping": ["shipping", "freight", "delivery", "handling", "shipping_amount", "fees", "charges", "extras", "additional_charges",
-                 "other_charges", "surcharges"],
+    "shipping": [
+        "shipping",
+        "freight",
+        "delivery",
+        "handling",
+        "shipping_amount",
+        "fees",
+        "charges",
+        "extras",
+        "additional_charges",
+        "other_charges",
+        "surcharges",
+    ],
     "discount": ["discount", "invoice_discount", "discount_amount", "discount_total"],
-    "total": ["total", "total_amount", "amount_due", "grand_total", "total_due", "balance_due", "gross", "gross_amount", "total_payable",
-              "invoice_total", "balance"],
+    "total": [
+        "total",
+        "total_amount",
+        "amount_due",
+        "grand_total",
+        "total_due",
+        "balance_due",
+        "gross",
+        "gross_amount",
+        "total_payable",
+        "invoice_total",
+        "balance",
+    ],
     "currency": ["currency", "currency_code", "ccy"],
     "payment_terms": ["payment_terms", "terms"],
     "notes": ["notes", "note", "memo", "remarks", "comments", "message"],
     "document_type": ["document_type", "doc_type", "type", "kind"],
     "amount_in_words": ["amount_in_words", "total_in_words", "in_words", "amount_words"],
-    "payee": ["payable_to", "pay_to", "remit_to", "remit_payment_to", "beneficiary", "make_checks_payable_to", "remittance_name"],
+    "payee": [
+        "payable_to",
+        "pay_to",
+        "remit_to",
+        "remit_payment_to",
+        "beneficiary",
+        "make_checks_payable_to",
+        "remittance_name",
+    ],
 }
 _ITEM_KEYS = {
-    "description": ["item", "name", "description", "desc", "sku", "product", "part", "product_code", "item_code", "code", "article", "part_number"],
+    "description": [
+        "item",
+        "name",
+        "description",
+        "desc",
+        "sku",
+        "product",
+        "part",
+        "product_code",
+        "item_code",
+        "code",
+        "article",
+        "part_number",
+    ],
     "quantity": ["quantity", "qty", "units", "count"],
     "unit_price": ["unit_price", "price", "rate", "unit_cost", "price_each"],
     "amount": ["amount", "line_total", "total", "extended", "ext", "net", "line_amount", "net_amount"],
@@ -387,7 +521,14 @@ def _flatten(d: dict, depth: int = 2) -> dict:
     Party blocks stay nested because their 'name' and 'address' would collide."""
     out = dict(d)
     for key, value in d.items():
-        if isinstance(value, dict) and _canon(key) not in _KEYS["vendor"] + ["buyer", "bill_to", "customer", "ship_to", "tax", "discount"]:
+        if isinstance(value, dict) and _canon(key) not in _KEYS["vendor"] + [
+            "buyer",
+            "bill_to",
+            "customer",
+            "ship_to",
+            "tax",
+            "discount",
+        ]:
             inner = _flatten(value, depth - 1) if depth > 1 else value
             for k, v in inner.items():
                 out.setdefault(k, v)
@@ -409,7 +550,10 @@ def _from_mapping(d: dict, items: list[dict], text: str, confidence: float, deci
     b.date("due_date", _pick(d, _KEYS["due_date"]))
     b.text("payment_terms", _pick(d, _KEYS["payment_terms"]), norm.payment_terms)
     for item in items:
-        values = [_pick(item, _ITEM_KEYS[k]) for k in ("description", "quantity", "unit_price", "amount", "note", "discount", "tax")]
+        values = [
+            _pick(item, _ITEM_KEYS[k])
+            for k in ("description", "quantity", "unit_price", "amount", "note", "discount", "tax")
+        ]
         pct = _pick(item, ["discount_percent", "discount_pct", "discount_rate"])
         if pct is not None and not str(pct).strip().endswith("%"):
             values[5] = f"{pct}%"
@@ -466,10 +610,19 @@ def parse_csv(doc: Document) -> Invoice:
     rows = [[c.strip() for c in r] for r in doc.data if any(c.strip() for c in r)]
     if not rows:
         raise UnreadableDocument("CSV has no rows")
-    if [_canon(c) for c in rows[0][:2]] == ["field", "value"]:  # key/value layout, items repeat as item/quantity/unit_price
+    if [_canon(c) for c in rows[0][:2]] == [
+        "field",
+        "value",
+    ]:  # key/value layout, items repeat as item/quantity/unit_price
         d: dict[str, Any] = {}
         items: list[dict] = []
-        item_fields = {k for name in ("quantity", "unit_price", "note", "discount") for k in _ITEM_KEYS[name]} | {"amount", "line_total", "line_amount", "extended", "line_tax"}
+        item_fields = {k for name in ("quantity", "unit_price", "note", "discount") for k in _ITEM_KEYS[name]} | {
+            "amount",
+            "line_total",
+            "line_amount",
+            "extended",
+            "line_tax",
+        }
         for row in rows[1:]:
             key, value = _canon(row[0]), (row[1] if len(row) > 1 else "")
             if key in _ITEM_KEYS["description"]:
@@ -508,39 +661,235 @@ def parse_xml(doc: Document) -> Invoice:
 # --- text: rows of cells ------------------------------------------------------------------------
 
 _LABELS = {
-    "invoice_number": ["invoice number", "invoice no", "invoice num", "inv no", "inv", "invoice", "inv #", "invoice #", "invoice id", "reference",
-                       "ref", "ref no", "bill no", "bill number", "document no", "document number", "doc no", "rechnungsnummer", "invoice ref"],
-    "vendor_name": ["vendor", "vndr", "supplier", "from", "bill from", "seller", "vendor name", "sold by", "issued by", "lieferant", "supplier name"],
-    "invoice_date": ["date", "dt", "invoice date", "issue date", "inv date", "date issued", "issued", "issued on", "rechnungsdatum", "billing date",
-                     "invoice dt", "date of issue"],
-    "due_date": ["due date", "due dt", "due", "payment due", "due by", "pay by", "due on", "payment due date", "fälligkeitsdatum", "faelligkeitsdatum",
-                 "fällig", "faellig"],
-    "payment_terms": ["payment terms", "pymnt terms", "terms", "pmt terms", "pay terms", "zahlungsbedingungen", "terms of payment"],
-    "total": ["total", "total amount", "amt", "amount", "grand total", "amount due", "total due", "balance due", "invoice total", "balance",
-              "total payable", "amount payable", "gesamt", "gesamtbetrag", "please pay", "total amount due", "net payable", "endbetrag"],
-    "subtotal": ["subtotal", "sub total", "sub-total", "net", "net amount", "net total", "merchandise total", "merchandise", "goods total",
-                 "zwischensumme", "total before tax", "items total", "nettobetrag", "netto"],
+    "invoice_number": [
+        "invoice number",
+        "invoice no",
+        "invoice num",
+        "inv no",
+        "inv",
+        "invoice",
+        "inv #",
+        "invoice #",
+        "invoice id",
+        "reference",
+        "ref",
+        "ref no",
+        "bill no",
+        "bill number",
+        "document no",
+        "document number",
+        "doc no",
+        "rechnungsnummer",
+        "invoice ref",
+    ],
+    "vendor_name": [
+        "vendor",
+        "vndr",
+        "supplier",
+        "from",
+        "bill from",
+        "seller",
+        "vendor name",
+        "sold by",
+        "issued by",
+        "lieferant",
+        "supplier name",
+    ],
+    "invoice_date": [
+        "date",
+        "dt",
+        "invoice date",
+        "issue date",
+        "inv date",
+        "date issued",
+        "issued",
+        "issued on",
+        "rechnungsdatum",
+        "billing date",
+        "invoice dt",
+        "date of issue",
+    ],
+    "due_date": [
+        "due date",
+        "due dt",
+        "due",
+        "payment due",
+        "due by",
+        "pay by",
+        "due on",
+        "payment due date",
+        "fälligkeitsdatum",
+        "faelligkeitsdatum",
+        "fällig",
+        "faellig",
+    ],
+    "payment_terms": [
+        "payment terms",
+        "pymnt terms",
+        "terms",
+        "pmt terms",
+        "pay terms",
+        "zahlungsbedingungen",
+        "terms of payment",
+    ],
+    "total": [
+        "total",
+        "total amount",
+        "amt",
+        "amount",
+        "grand total",
+        "amount due",
+        "total due",
+        "balance due",
+        "invoice total",
+        "balance",
+        "total payable",
+        "amount payable",
+        "gesamt",
+        "gesamtbetrag",
+        "please pay",
+        "total amount due",
+        "net payable",
+        "endbetrag",
+    ],
+    "subtotal": [
+        "subtotal",
+        "sub total",
+        "sub-total",
+        "net",
+        "net amount",
+        "net total",
+        "merchandise total",
+        "merchandise",
+        "goods total",
+        "zwischensumme",
+        "total before tax",
+        "items total",
+        "nettobetrag",
+        "netto",
+    ],
     "tax": ["tax", "sales tax", "vat", "gst", "hst", "mwst", "ust", "tax amount", "total tax"],
-    "shipping": ["shipping", "freight", "delivery", "s&h", "shipping & handling", "shipping and handling", "handling", "handling fee", "postage",
-                 "fuel surcharge", "surcharge", "service fee", "fee", "fees", "versand", "carriage"],
-    "discount": ["discount", "volume discount", "trade discount", "less discount", "rabatt", "early payment discount", "promotional discount"],
+    "shipping": [
+        "shipping",
+        "freight",
+        "delivery",
+        "s&h",
+        "shipping & handling",
+        "shipping and handling",
+        "handling",
+        "handling fee",
+        "postage",
+        "fuel surcharge",
+        "surcharge",
+        "service fee",
+        "fee",
+        "fees",
+        "versand",
+        "carriage",
+    ],
+    "discount": [
+        "discount",
+        "volume discount",
+        "trade discount",
+        "less discount",
+        "rabatt",
+        "early payment discount",
+        "promotional discount",
+    ],
     "currency": ["currency", "währung", "waehrung", "ccy", "currency code"],
     "notes": ["notes", "note", "memo", "remarks", "comments", "message", "hinweis", "special instructions"],
     "amount_in_words": ["amount in words", "in words", "total in words", "the sum of", "say", "amount words"],
-    "payee": ["payable to", "make checks payable to", "make cheques payable to", "pay to", "remit payment to", "remit to", "beneficiary",
-              "account name", "pay to the order of", "payee", "remittance to"],
+    "payee": [
+        "payable to",
+        "make checks payable to",
+        "make cheques payable to",
+        "pay to",
+        "remit payment to",
+        "remit to",
+        "beneficiary",
+        "account name",
+        "pay to the order of",
+        "payee",
+        "remittance to",
+    ],
     "document_type": ["document type", "document", "doc type"],
     "line_tax": ["tax on line", "line tax", "tax on this line", "item tax", "tax for line"],
-    "ignore": ["bill to", "ship to", "sold to", "customer", "address", "attn", "attention", "phone", "email", "tel", "po", "po number",
-               "purchase order", "page", "to", "cc", "account", "iban", "swift", "bic", "routing", "bank", "tax id", "ein", "vat id"],
+    "ignore": [
+        "bill to",
+        "ship to",
+        "sold to",
+        "customer",
+        "address",
+        "attn",
+        "attention",
+        "phone",
+        "email",
+        "tel",
+        "po",
+        "po number",
+        "purchase order",
+        "page",
+        "to",
+        "cc",
+        "account",
+        "iban",
+        "swift",
+        "bic",
+        "routing",
+        "bank",
+        "tax id",
+        "ein",
+        "vat id",
+    ],
 }
 _LABEL_INDEX = {label: name for name, labels in _LABELS.items() for label in labels}
 _COLUMNS = {
-    "description": ["item", "items", "description", "desc", "product", "part", "part #", "part no", "sku", "artikel", "product code", "item code",
-                    "code", "item description", "article", "service", "details", "bezeichnung"],
+    "description": [
+        "item",
+        "items",
+        "description",
+        "desc",
+        "product",
+        "part",
+        "part #",
+        "part no",
+        "sku",
+        "artikel",
+        "product code",
+        "item code",
+        "code",
+        "item description",
+        "article",
+        "service",
+        "details",
+        "bezeichnung",
+    ],
     "quantity": ["qty", "quantity", "units", "menge", "count", "qty ordered", "anzahl"],
-    "unit_price": ["unit price", "price", "rate", "unit cost", "einzelpreis", "unit", "each", "price each", "cost", "unit price usd"],
-    "amount": ["amount", "total", "line total", "ext", "extended", "betrag", "net", "line amount", "ext price", "extended price", "gesamtpreis"],
+    "unit_price": [
+        "unit price",
+        "price",
+        "rate",
+        "unit cost",
+        "einzelpreis",
+        "unit",
+        "each",
+        "price each",
+        "cost",
+        "unit price usd",
+    ],
+    "amount": [
+        "amount",
+        "total",
+        "line total",
+        "ext",
+        "extended",
+        "betrag",
+        "net",
+        "line amount",
+        "ext price",
+        "extended price",
+        "gesamtpreis",
+    ],
     "tax": ["tax", "vat", "line tax", "tax amount", "mwst"],
     "discount": ["discount", "disc", "disc %", "discount %", "rabatt"],
     "field:invoice_number": ["invoice number", "invoice #", "invoice no", "inv no", "inv #"],
@@ -551,14 +900,38 @@ _COLUMNS = {
     "field:payment_terms": ["terms", "payment terms"],
 }
 _COLUMN_INDEX = {label: role for role, labels in _COLUMNS.items() for label in labels}
-_SUMMARY = {"line_tax", "total", "subtotal", "tax", "shipping", "discount", "amount_in_words", "currency", "payee", "notes", "payment_terms"}
-_TITLE_NUMBER = re.compile(r"^(?:tax\s+)?invoice\s*(?:#|no\.?|number)?\s*:?\s*([A-Za-z]{0,5}[-#]?\d[\w-]*)$", re.I)  # "TAX INVOICE 2026-46465"
-_LETTERHEAD = re.compile(r"(?!(?:tax\s+)?invoice\b|credit\b|bill\b|statement\b)[A-Za-z][\w&.,' -]{2,60}", re.I)  # a name, no digits or colon
+_SUMMARY = {
+    "line_tax",
+    "total",
+    "subtotal",
+    "tax",
+    "shipping",
+    "discount",
+    "amount_in_words",
+    "currency",
+    "payee",
+    "notes",
+    "payment_terms",
+}
+_TITLE_NUMBER = re.compile(
+    r"^(?:tax\s+)?invoice\s*(?:#|no\.?|number)?\s*:?\s*([A-Za-z]{0,5}[-#]?\d[\w-]*)$", re.I
+)  # "TAX INVOICE 2026-46465"
+_LETTERHEAD = re.compile(
+    r"(?!(?:tax\s+)?invoice\b|credit\b|bill\b|statement\b)[A-Za-z][\w&.,' -]{2,60}", re.I
+)  # a name, no digits or colon
 _EMAIL_HEADER = re.compile(r"^(From|To|Cc|Subject|Date|Sent|Reply-To)\s*:\s*(.*)$", re.I)
-_SIGN_OFF = re.compile(r"^(?:thanks|thank you|many thanks|regards|best regards|kind regards|warm regards|sincerely|best|cheers|yours truly)\b[\w ,!.]*$", re.I)
-_ROLE_WORDS = re.compile(r"\b(?:billing|accounts receivable|accounts payable|a/r|ar team|invoicing|finance|team|department|dept)\b", re.I)
-_DATE_TEXT = (r"(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|[A-Z][a-z]{2,8}\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}"
-              r"|\d{1,2} [A-Z][a-z]{2,8}\.?,? \d{4})")
+_SIGN_OFF = re.compile(
+    r"^(?:thanks|thank you|many thanks|regards|best regards|kind regards|warm regards|sincerely|best|cheers|yours "
+    r"truly)\b[\w ,!.]*$",
+    re.I,
+)
+_ROLE_WORDS = re.compile(
+    r"\b(?:billing|accounts receivable|accounts payable|a/r|ar team|invoicing|finance|team|department|dept)\b", re.I
+)
+_DATE_TEXT = (
+    r"(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|[A-Z][a-z]{2,8}\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}"
+    r"|\d{1,2} [A-Z][a-z]{2,8}\.?,? \d{4})"
+)
 
 
 def _label_key(label: str) -> str:
@@ -620,10 +993,14 @@ class _Reader:
     table: list[str | None] | None = None
     header_spans: list[tuple[int, int]] | None = None  # where each heading sits on a fixed-width header line
     pending_fields: list[str | None] | None = None
-    candidates: dict[str, str] = field(default_factory=dict)  # vendor and invoice-number fallbacks from email headers and sign-offs
+    candidates: dict[str, str] = field(
+        default_factory=dict
+    )  # vendor and invoice-number fallbacks from email headers and sign-offs
 
     def row(self, cells: list[str], line: str) -> None:
-        for k, cell in enumerate(cells):  # a document title that carries the number is a fallback, not a field of its own
+        for k, cell in enumerate(
+            cells
+        ):  # a document title that carries the number is a fallback, not a field of its own
             if m := _TITLE_NUMBER.match(cell):
                 self.candidates.setdefault("invoice_number", m.group(1))
                 cells[k] = ""
@@ -632,12 +1009,20 @@ class _Reader:
             return
         roles = [_column_role(c) for c in cells]
         known = [r for r in roles if r]
-        if "description" in known and ({"quantity", "amount", "unit_price"} & set(known)) and len(known) >= len(nonempty) - 1:
+        if (
+            "description" in known
+            and ({"quantity", "amount", "unit_price"} & set(known))
+            and len(known) >= len(nonempty) - 1
+        ):
             self.table, self.pending_fields = roles, None
             self.header_spans = _spans(line, cells)
             return
-        if len(nonempty) >= 2 and all(_label_name(c) in _LABELS and not c.endswith(":") for c in nonempty) and not any(re.search(r"\d", c) for c in nonempty) \
-                and any(_label_name(c) not in ("ignore", None) for c in nonempty):
+        if (
+            len(nonempty) >= 2
+            and all(_label_name(c) in _LABELS and not c.endswith(":") for c in nonempty)
+            and not any(re.search(r"\d", c) for c in nonempty)
+            and any(_label_name(c) not in ("ignore", None) for c in nonempty)
+        ):
             self.pending_fields = [_label_name(c) for c in cells]
             return
         if self.pending_fields and len(cells) == len(self.pending_fields):
@@ -677,7 +1062,13 @@ class _Reader:
             if name in ("total", "subtotal", "tax"):
                 self.table = None
             if name != "ignore":
-                self.assign(name, values[-1] if name in ("total", "subtotal", "tax", "shipping", "discount", "line_tax") else " ".join(values), label)
+                self.assign(
+                    name,
+                    values[-1]
+                    if name in ("total", "subtotal", "tax", "shipping", "discount", "line_tax")
+                    else " ".join(values),
+                    label,
+                )
             handled, i = True, j
         return handled
 
@@ -711,7 +1102,11 @@ class _Reader:
             b.money(name, value)
         elif name == "invoice_number":
             whole = re.fullmatch(r"[A-Za-z]{1,5}[\s#-]*\d[\w-]*", value)
-            b.text(name, value if whole else next((t for t in value.split() if re.search(r"\d", t)), value), norm.invoice_number)
+            b.text(
+                name,
+                value if whole else next((t for t in value.split() if re.search(r"\d", t)), value),
+                norm.invoice_number,
+            )
         elif name == "payment_terms":
             b.text(name, value, norm.payment_terms)
         elif name == "currency":
@@ -730,7 +1125,9 @@ class _Reader:
         self.seen.add(name)
 
     def _inline_item(self, cells: list[str]) -> bool:
-        """'WB-200    qty: 3    unit price: $500.00    amount: $1,500.00': a line item whose cells carry their own labels."""
+        """A line item whose cells carry their own labels.
+
+        For example 'WB-200    qty: 3    unit price: $500.00    amount: $1,500.00'."""
         labelled: dict[str, str] = {}
         bare: list[str] = []
         i = 0
@@ -744,17 +1141,30 @@ class _Reader:
             i += 1
         if "quantity" not in labelled or not ({"unit_price", "amount"} & labelled.keys()) or len(bare) != 1:
             return False
-        self.b.line(bare[0], labelled["quantity"], labelled.get("unit_price"), labelled.get("amount"), None, labelled.get("discount"), labelled.get("tax"))
+        self.b.line(
+            bare[0],
+            labelled["quantity"],
+            labelled.get("unit_price"),
+            labelled.get("amount"),
+            None,
+            labelled.get("discount"),
+            labelled.get("tax"),
+        )
         return True
 
     def _table_item(self, cells: list[str], line: str) -> bool:
         roles = self.table
         if len(cells) == len(roles):
             values = {r: c for r, c in zip(roles, cells) if r and c}
-        elif self.header_spans and (spans := _spans(line, cells)):  # fixed width: each cell goes under the heading it overlaps
+        elif self.header_spans and (
+            spans := _spans(line, cells)
+        ):  # fixed width: each cell goes under the heading it overlaps
             values = {}
             for cell, span in zip(cells, spans):
-                col = max(range(len(roles)), key=lambda k: (_overlap(span, self.header_spans[k]), -abs(sum(span) - sum(self.header_spans[k]))))
+                col = max(
+                    range(len(roles)),
+                    key=lambda k: (_overlap(span, self.header_spans[k]), -abs(sum(span) - sum(self.header_spans[k]))),
+                )
                 if roles[col] and cell:
                     values.setdefault(roles[col], cell)
         else:  # fixed-width columns with an empty cell: description first, then the numbers in column order
@@ -762,15 +1172,32 @@ class _Reader:
             numbers = [c for c in cells if c and c not in words]
             if not words:
                 return False
-            values = {"description": words[0], **dict(zip([r for r in roles if r not in ("description", None) and not r.startswith("field:")], numbers))}
+            values = {
+                "description": words[0],
+                **dict(
+                    zip([r for r in roles if r not in ("description", None) and not r.startswith("field:")], numbers)
+                ),
+            }
         desc = values.get("description")
-        if not desc or not re.search(r"[^\W\d_]", desc) or _label_name(desc.rstrip(":")) in ("total", "subtotal", "tax"):
+        if (
+            not desc
+            or not re.search(r"[^\W\d_]", desc)
+            or _label_name(desc.rstrip(":")) in ("total", "subtotal", "tax")
+        ):
             return False
         for role, value in values.items():
             if role.startswith("field:") and role[6:] not in self.seen:
                 self.assign(role[6:], value, "")
         before = len(self.b.inv.line_items) + len(self.b.inv.unparsed)
-        self.b.line(desc, values.get("quantity"), values.get("unit_price"), values.get("amount"), None, values.get("discount"), values.get("tax"))
+        self.b.line(
+            desc,
+            values.get("quantity"),
+            values.get("unit_price"),
+            values.get("amount"),
+            None,
+            values.get("discount"),
+            values.get("tax"),
+        )
         return len(self.b.inv.line_items) + len(self.b.inv.unparsed) > before
 
     def _prose_item(self, line: str) -> bool:
@@ -786,26 +1213,63 @@ class _Reader:
         return False
 
     def _prose_fields(self, line: str) -> None:
-        if "invoice_number" not in self.seen and (m := re.search(r"\b(?:invoice|inv)\.?\s+(?:number\s+|no\.?\s*|#\s*)?(?=[A-Z0-9/-]*\d)([A-Z0-9][A-Z0-9/\-]{2,})\b", line, re.I)):
+        if "invoice_number" not in self.seen and (
+            m := re.search(
+                r"\b(?:invoice|inv)\.?\s+(?:number\s+|no\.?\s*|#\s*)?(?=[A-Z0-9/-]*\d)([A-Z0-9][A-Z0-9/\-]{2,})\b",
+                line,
+                re.I,
+            )
+        ):
             self.candidates.setdefault("invoice_number", m.group(1))
         if "invoice_date" not in self.seen and (m := re.search(rf"\bdated\s+(?:on\s+)?({_DATE_TEXT})", line)):
             self.assign("invoice_date", m.group(1), "")
-        if "due_date" not in self.seen and (m := re.search(rf"\bdue\s+(?:by|on|date is|no later than)?\s*({_DATE_TEXT})", line, re.I)):
+        if "due_date" not in self.seen and (
+            m := re.search(rf"\bdue\s+(?:by|on|date is|no later than)?\s*({_DATE_TEXT})", line, re.I)
+        ):
             self.assign("due_date", m.group(1), "")
-        if "payee" not in self.seen and (m := re.search(r"\b(?:payable to|remit (?:payment )?to|pay to the order of)\s+([A-Z][\w&.,' -]{2,60}?)(?:[.;]|\s+at\b|\s+using\b|$)", line, re.I)):
+        if "payee" not in self.seen and (
+            m := re.search(
+                r"\b(?:payable to|remit (?:payment )?to|pay to the order of)\s+([A-Z][\w&.,' "
+                r"-]{2,60}?)(?:[.;]|\s+at\b|\s+using\b|$)",
+                line,
+                re.I,
+            )
+        ):
             if not re.match(r"\d", m.group(1)):
                 self.assign("payee", m.group(1), "")
-        if "amount_in_words" not in self.seen and (m := re.search(r"\b(?:the sum of|amount in words)\s*:?\s*([a-z][a-z -]+(?:dollars?)?(?: and [\w/ -]+)?)", line, re.I)):
+        if "amount_in_words" not in self.seen and (
+            m := re.search(
+                r"\b(?:the sum of|amount in words)\s*:?\s*([a-z][a-z -]+(?:dollars?)?(?: and [\w/ -]+)?)", line, re.I
+            )
+        ):
             self.assign("amount_in_words", m.group(1), "")
 
 
 _NUM = r"-?(?:[A-Z]{3}\s?|US\$\s?|C\$\s?)?[$€£]?\s?\(?-?[\d,.]*[\dOolI][\d,.OolI]*\)?"
 _DESC = r"[A-Za-z][\w ()\-–./&#]*?"
 _ITEM_PATTERNS = [
-    re.compile(rf"^\s*(?:[-•*]\s+)?(?P<desc>{_DESC})\s+qty:?\s*(?P<qty>-?[\d,]+)\s+(?:unit\s*price:?\s*|@\s*)(?P<price>{_NUM})(?:\s*(?:ea|each))?(?:\s*=\s*(?P<amount>{_NUM}))?\s*$", re.I),
-    re.compile(rf"^\s*(?:[-•*]\s+)?(?P<desc>{_DESC})\s+[x×](?P<qty>\d+)\s+(?P<price>{_NUM})(?:\s*(?:ea|each))?(?:\s*=\s*(?P<amount>{_NUM}))?\s*$", re.I),
-    re.compile(rf"^\s*(?:[-•*]\s+)?(?P<qty>-?\d+)\s*[x×]\s*(?P<desc>{_DESC})\s*(?:@|at)\s*(?P<price>{_NUM})(?:\s*(?:ea|each|/ea|per unit))?(?:\s*,?\s*(?:less|minus|disc(?:ount)?\.?:?)\s+(?P<discount>\d+(?:\.\d+)?\s*%|{_NUM})(?:\s+(?:off|discount))?)?(?:\s*=\s*(?P<amount>{_NUM}))?(?:\s*\((?P<note>[^)]*)\))?\s*$", re.I),
-    re.compile(rf"^\s*(?:[-•*]\s+)?(?P<desc>{_DESC})\s+(?P<qty>-?\d+)\s+(?P<price>{_NUM})(?:\s+(?P<amount>{_NUM}))?(?:\s+(?P<note>[A-Za-z][\w .\-]*))?\s*$"),
+    re.compile(
+        rf"^\s*(?:[-•*]\s+)?(?P<desc>{_DESC})\s+qty:?\s*(?P<qty>-?[\d,]+)\s+(?:unit\s*price:?\s*|@\s*)(?P<price>{_NUM})"
+        rf"(?:\s*(?:ea|each))?(?:\s*=\s*(?P<amount>{_NUM}))?\s*$",
+        re.I,
+    ),
+    re.compile(
+        rf"^\s*(?:[-•*]\s+)?(?P<desc>{_DESC})\s+[x×](?P<qty>\d+)\s+(?P<price>{_NUM})"
+        rf"(?:\s*(?:ea|each))?(?:\s*=\s*(?P<amount>{_NUM}))?\s*$",
+        re.I,
+    ),
+    re.compile(
+        rf"^\s*(?:[-•*]\s+)?(?P<qty>-?\d+)\s*[x×]\s*(?P<desc>{_DESC})\s*(?:@|at)\s*(?P<price>{_NUM})"
+        rf"(?:\s*(?:ea|each|/ea|per unit))?"
+        rf"(?:\s*,?\s*(?:less|minus|disc(?:ount)?\.?:?)\s+(?P<discount>\d+(?:\.\d+)?\s*%|{_NUM})"
+        r"(?:\s+(?:off|discount))?)?"
+        rf"(?:\s*=\s*(?P<amount>{_NUM}))?(?:\s*\((?P<note>[^)]*)\))?\s*$",
+        re.I,
+    ),
+    re.compile(
+        rf"^\s*(?:[-•*]\s+)?(?P<desc>{_DESC})\s+(?P<qty>-?\d+)\s+(?P<price>{_NUM})(?:\s+(?P<amount>{_NUM}))?"
+        r"(?:\s+(?P<note>[A-Za-z][\w .\-]*))?\s*$"
+    ),
     re.compile(rf"^\s*(?:[-•*]\s+)?(?P<qty>-?\d+)\s+(?P<desc>{_DESC})\s+(?P<price>{_NUM})\s+(?P<amount>{_NUM})\s*$"),
 ]
 
@@ -874,7 +1338,9 @@ def parse_text(text: str) -> Invoice:
         if (m := _EMAIL_HEADER.match(line)) and i < 8:
             header, value = m.group(1).lower(), m.group(2).strip()
             if header == "from" and value:
-                reader.candidates.setdefault("vendor_name", _ROLE_WORDS.sub("", re.sub(r"<[^>]*>|\S+@\S+", "", value)).strip(" ,\"'-"))
+                reader.candidates.setdefault(
+                    "vendor_name", _ROLE_WORDS.sub("", re.sub(r"<[^>]*>|\S+@\S+", "", value)).strip(" ,\"'-")
+                )
             elif header == "subject":
                 reader._prose_fields(value)
             elif header in ("date", "sent"):
@@ -886,7 +1352,11 @@ def parse_text(text: str) -> Invoice:
             signing_off = True
             continue
         if signing_off:
-            if not _ROLE_WORDS.fullmatch(line.strip()) and re.search(r"[^\W\d_]{2}", line) and not re.match(r"^\s*\d", line):
+            if (
+                not _ROLE_WORDS.fullmatch(line.strip())
+                and re.search(r"[^\W\d_]{2}", line)
+                and not re.match(r"^\s*\d", line)
+            ):
                 reader.candidates.setdefault("vendor_signature", line.strip())
             continue
         m = re.match(r"^\s*invoice\s*#\s*(\S+)\s*$", line, re.I)
@@ -910,9 +1380,16 @@ def _finish_text(reader: _Reader, text: str) -> Invoice:
         b.text("invoice_number", c["invoice_number"], norm.invoice_number)
     if "invoice_date" not in b.raw_dates and c.get("invoice_date"):
         b.date("invoice_date", re.sub(r"^\w{3},\s*|\s+\d{1,2}:\d{2}.*$", "", c["invoice_date"]))
-    if b.inv.payment_terms is None and (m := re.search(r"\bnet\s?(\d{1,3})(\s+(?:eom|end of (?:the )?month))?\b", text, re.I)):
+    if b.inv.payment_terms is None and (
+        m := re.search(r"\bnet\s?(\d{1,3})(\s+(?:eom|end of (?:the )?month))?\b", text, re.I)
+    ):
         b.text("payment_terms", m.group(0), norm.payment_terms)
-    if re.search(r"^\s*(?:\W*\s*)?(?:subject:.*)?credit\s+(?:memo|note)\b|\b(?:our|this|the following|attached) credit (?:memo|note)\b", text[:600], re.I | re.M):
+    if re.search(
+        r"^\s*(?:\W*\s*)?(?:subject:.*)?credit\s+(?:memo|note)\b|\b(?:our|this|the following|attached) credit "
+        r"(?:memo|note)\b",
+        text[:600],
+        re.I | re.M,
+    ):
         b.inv.document_type = "credit_memo"
     return b.finish(text)
 

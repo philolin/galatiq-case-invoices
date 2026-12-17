@@ -7,6 +7,7 @@
 State (ledger, audit trail, payments) persists in var/ap_state.db, so re-running an invoice is detected
 as a duplicate. Use --reset to start from an empty ledger.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -28,9 +29,13 @@ from invoice_agents.store import Ledger, LedgerBusy, Reference  # noqa: E402
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Multi-agent invoice processing: ingest, validate, approve, pay.")
     ap.add_argument("--invoice_path", type=Path, help="invoice file or folder of invoices")
-    ap.add_argument("--llm", default="off", choices=["off", "auto", "live", "record", "replay"],
-                    help="off (default) = rules only, fully offline. auto = live LLM if XAI_API_KEY or GEMINI_API_KEY is set, "
-                         "else recorded responses if present. Every dev invoice is decided correctly without an LLM.")
+    ap.add_argument(
+        "--llm",
+        default="off",
+        choices=["off", "auto", "live", "record", "replay"],
+        help="off (default) = rules only, fully offline. auto = live LLM if XAI_API_KEY or GEMINI_API_KEY is set, "
+        "else recorded responses if present. Every dev invoice is decided correctly without an LLM.",
+    )
     ap.add_argument("--state", type=Path, default=ROOT / "var" / "ap_state.db", help="ledger database")
     ap.add_argument("--inventory", type=Path, default=ROOT / "inventory.db")
     ap.add_argument("--reset", action="store_true", help="delete the ledger first (payments, audit, queue)")
@@ -54,8 +59,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if render.replay(console, row, ledger.audit_trail(row["trace_id"])) else 1
     if args.queue:
         for item in ledger.review_queue():
-            console.print(f"[yellow]●[/yellow] {item['file']} · {item['invoice_number']} · {item['vendor_name'] or 'no vendor'} · "
-                          f"{render.money(item['total'], item['currency'])} · confidence {item['confidence']} · fields {item['flagged_fields_json']}")
+            console.print(
+                f"[yellow]●[/yellow] {item['file']} · {item['invoice_number']} · "
+                f"{item['vendor_name'] or 'no vendor'} · "
+                f"{render.money(item['total'], item['currency'])} · confidence {item['confidence']} · fields "
+                f"{item['flagged_fields_json']}"
+            )
             for reason in json.loads(item["reasons_json"]):
                 console.print(f"    - {reason}")
         return 0
@@ -69,7 +78,10 @@ def main(argv: list[str] | None = None) -> int:
     paths = collect(args.invoice_path)
     if not args.json:
         mode = llm.label if llm else "off (rules only: deterministic extraction and approval)"
-        console.print(f"[bold]Acme AP pipeline[/bold] · {len(paths)} invoice(s) · LLM: {mode} · ledger: {args.state.relative_to(ROOT) if args.state.is_relative_to(ROOT) else args.state}")
+        console.print(
+            f"[bold]Acme AP pipeline[/bold] · {len(paths)} invoice(s) · LLM: {mode} · ledger: "
+            f"{args.state.relative_to(ROOT) if args.state.is_relative_to(ROOT) else args.state}"
+        )
     results = []
     try:
         for result in pipeline.decide(paths):
@@ -81,13 +93,18 @@ def main(argv: list[str] | None = None) -> int:
     except LedgerBusy as e:
         console.print(f"[red]{e}[/red]")
         return 1
-    batch = args.state.parent / "last_batch.json"  # what this run covered, so the results page shows this run and not the whole ledger
+    batch = (
+        args.state.parent / "last_batch.json"
+    )  # what this run covered, so the results page shows this run and not the whole ledger
     batch.write_text(json.dumps([r.trace_id for r in results]))
     if not args.json:
         if len(results) > 1:
             console.print(render.summary(results))
         console.print(render.totals_line(results))
-        console.print("[dim]Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py[/dim]")
+        console.print(
+            "[dim]Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: "
+            "python dashboard.py[/dim]"
+        )
     return 0
 
 

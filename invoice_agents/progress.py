@@ -3,6 +3,7 @@
 Worked out from a finished RunResult and the stages its audit trail logged. Nothing here decides anything;
 it only says which step the decision happened at, for the results page.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -27,8 +28,14 @@ class StepState(StrEnum):
 
 
 STEPS = list(Step)
-_STAGE_STEP = {"ingest": Step.READ, "extract": Step.EXTRACT, "validate": Step.VALIDATE, "approve": Step.APPROVE,
-               "critique": Step.APPROVE, "pay": Step.PAY}
+_STAGE_STEP = {
+    "ingest": Step.READ,
+    "extract": Step.EXTRACT,
+    "validate": Step.VALIDATE,
+    "approve": Step.APPROVE,
+    "critique": Step.APPROVE,
+    "pay": Step.PAY,
+}
 
 
 @dataclass(frozen=True)

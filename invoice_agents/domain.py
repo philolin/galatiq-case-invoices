@@ -3,6 +3,7 @@
 Everything that decides money lives here or in validation.py and is plain code:
 flag severities, approval tiers, and the precedence that turns flags into an outcome.
 """
+
 from __future__ import annotations
 
 from datetime import date
@@ -81,7 +82,8 @@ SEVERITY: dict[FlagCode, Severity] = {
     FlagCode.MISSING_DUE_DATE: S.REVIEW,
     FlagCode.MISSING_PAYMENT_TERMS: S.INFO,
     FlagCode.UNPARSEABLE_DATE: S.REVIEW,
-    FlagCode.OCR_CORRECTION: S.REVIEW,  # a letter printed where a digit belongs: a person compares the repaired value with the original
+    # a letter printed where a digit belongs: a person compares the repaired value with the original
+    FlagCode.OCR_CORRECTION: S.REVIEW,
     FlagCode.LOW_CONFIDENCE: S.REVIEW,
     FlagCode.UNKNOWN_VENDOR: S.REVIEW,
     FlagCode.VENDOR_NAME_MISMATCH: S.REVIEW,
@@ -101,11 +103,14 @@ SEVERITY: dict[FlagCode, Severity] = {
     FlagCode.FRAUD_SIGNALS: S.REVIEW,
     FlagCode.DUPLICATE_INVOICE: S.BLOCK,
     FlagCode.REVISED_INVOICE: S.REVIEW,
-    FlagCode.POSSIBLE_DUPLICATE: S.REVIEW,  # same goods and total under a new number: a repeat order or a renumbered copy
+    # same goods and total under a new number: a repeat order or a renumbered copy
+    FlagCode.POSSIBLE_DUPLICATE: S.REVIEW,
     FlagCode.MISSING_LINE_ITEMS: S.REVIEW,
     FlagCode.UNSUPPORTED_CHARGES: S.REVIEW,
-    FlagCode.SUPERSEDED_BY_REVISION: S.REVIEW,  # a revised version of this invoice is in the same batch: pay neither until one is confirmed
-    FlagCode.INTERPRETATION: S.INFO,  # how an ambiguous printed value was read (pack size, date order, SKU code); the math checks confirm it
+    # a revised version of this invoice is in the same batch: pay neither until one is confirmed
+    FlagCode.SUPERSEDED_BY_REVISION: S.REVIEW,
+    # how an ambiguous printed value was read (pack size, date order, SKU code); the math checks confirm it
+    FlagCode.INTERPRETATION: S.INFO,
     FlagCode.AMOUNT_WORDS_MISMATCH: S.REVIEW,
     FlagCode.CREDIT_MEMO: S.REVIEW,  # nothing to pay; accounts payable books the credit, which this system cannot do
     FlagCode.PAYEE_MISMATCH: S.REVIEW,
@@ -122,6 +127,7 @@ SEVERITY: dict[FlagCode, Severity] = {
 
 class Team(StrEnum):
     """Who does a next step. Named for the reader of the results page, so the values are display text."""
+
     AP = "Accounts payable"
     PURCHASING = "Purchasing"
     TREASURY = "Treasury"
@@ -148,9 +154,15 @@ OWNER: dict[FlagCode, Team] = {
 # over the same file decides it again instead of returning the earlier hold.
 RETRYABLE = {FlagCode.INVENTORY_UNAVAILABLE, FlagCode.PAYMENT_NOT_CONFIRMED}
 # When the extraction itself is in doubt, a blocking check may be wrong too, so a human decides.
-UNCERTAIN_EXTRACTION = {FlagCode.UNREADABLE_DOCUMENT, FlagCode.MISSING_INVOICE_NUMBER, FlagCode.MISSING_TOTAL,
-                        FlagCode.MISSING_LINE_ITEMS, FlagCode.LOW_CONFIDENCE, FlagCode.UNGROUNDED_EXTRACTION,
-                        FlagCode.MULTIPLE_INVOICES}
+UNCERTAIN_EXTRACTION = {
+    FlagCode.UNREADABLE_DOCUMENT,
+    FlagCode.MISSING_INVOICE_NUMBER,
+    FlagCode.MISSING_TOTAL,
+    FlagCode.MISSING_LINE_ITEMS,
+    FlagCode.LOW_CONFIDENCE,
+    FlagCode.UNGROUNDED_EXTRACTION,
+    FlagCode.MULTIPLE_INVOICES,
+}
 MAX_SHIPPING_SHARE = Decimal("0.10")
 MAX_TAX_RATE = Decimal("0.15")
 
@@ -198,11 +210,14 @@ class LineItem(BaseModel):
     kind: LineKind = LineKind.GOODS
     discount: Decimal | None = Field(None, description="Money taken off this line, as a positive amount")
     tax: Decimal | None = Field(None, description="Tax printed on this line, when tax is charged per line")
-    pack: int | None = Field(None, description="Units per pack as printed ('box of 10'); quantity and unit_price are per unit")
+    pack: int | None = Field(
+        None, description="Units per pack as printed ('box of 10'); quantity and unit_price are per unit"
+    )
 
 
 class Invoice(BaseModel):
     """What ingestion believes the document says. Values are as printed, normalized but not judged."""
+
     invoice_number: str | None = None
     revision: str | None = None
     vendor_name: str | None = None
@@ -215,17 +230,27 @@ class Invoice(BaseModel):
     subtotal: Decimal | None = None
     tax_rate: Decimal | None = None
     tax: Decimal | None = None
-    shipping: Decimal | None = Field(None, description="Shipping, freight and fees printed outside the line items, summed")
-    discount: Decimal | None = Field(None, description="An invoice-level discount printed below the lines, as a positive amount")
+    shipping: Decimal | None = Field(
+        None, description="Shipping, freight and fees printed outside the line items, summed"
+    )
+    discount: Decimal | None = Field(
+        None, description="An invoice-level discount printed below the lines, as a positive amount"
+    )
     total: Decimal | None = None
     notes: str | None = None
     document_type: str = Field("invoice", description="invoice or credit_memo")
     amount_in_words: str | None = Field(None, description="The total as written out in words, as printed")
-    payee: str | None = Field(None, description="Who the invoice asks us to pay, when it names someone ('payable to ...')")
+    payee: str | None = Field(
+        None, description="Who the invoice asks us to pay, when it names someone ('payable to ...')"
+    )
     part: int | None = Field(None, description="Position in a file that holds several invoices, from 1")
-    unparsed: dict[str, str] = Field(default_factory=dict, description="Fields present on the document whose value could not be parsed")
+    unparsed: dict[str, str] = Field(
+        default_factory=dict, description="Fields present on the document whose value could not be parsed"
+    )
     corrections: list[Correction] = Field(default_factory=list)
-    interpretations: list[str] = Field(default_factory=list, description="How ambiguous printed values were read, for the reviewer")
+    interpretations: list[str] = Field(
+        default_factory=list, description="How ambiguous printed values were read, for the reviewer"
+    )
     confidence: dict[str, float] = Field(default_factory=dict)
 
 
@@ -243,6 +268,7 @@ class Flag(BaseModel):
 
 class Decision(BaseModel):
     """Output of one approval actor (rule, approver agent, or critic)."""
+
     actor: str
     verdict: Verdict
     rationale: str

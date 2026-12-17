@@ -8,6 +8,7 @@ CI runs this inside a network namespace with no route out, with pip pointed at a
 (PIP_NO_INDEX=1 PIP_FIND_LINKS=...), so the whole run, install included, happens offline.
 Set E2E_ARTIFACTS to a folder to keep screenshots of the page.
 """
+
 import json
 import os
 import sqlite3
@@ -27,8 +28,16 @@ REPO = Path(__file__).resolve().parents[1]
 LABEL = {"paid": "Paid", "held": "Held for review", "rejected": "Rejected"}
 STEPS = ("read", "extract", "validate", "approve", "pay")
 KEYS = ("XAI_API_KEY", "GEMINI_API_KEY", "LLM_PROVIDER")
-BRIEF_EDGE_CASES = {"duplicate", "negative quantity", "unknown vendor", "non-USD", "early due date", "unparseable file",
-                    "empty input folder", "second run"}
+BRIEF_EDGE_CASES = {
+    "duplicate",
+    "negative quantity",
+    "unknown vendor",
+    "non-USD",
+    "early due date",
+    "unparseable file",
+    "empty input folder",
+    "second run",
+}
 
 
 @pytest.fixture(scope="module")
@@ -90,18 +99,33 @@ def check_card(page: Page, file: str, decision: str, rule=None, no_rules=False) 
 
 
 def check_steps(page: Page, file: str, stopped_at: str | None, why: str, who: str) -> None:
-    """The card's five steps: done up to the step that stopped it, that step says why, the rest not reached, and who acts next."""
+    """The card's five steps: done up to the step that stopped it, that step says why, the rest not reached,
+    and who acts next."""
     pipe = page.locator(f".inv[data-file='{file}']").get_by_test_id("pipeline")
     for s in STEPS:
-        want = "done" if stopped_at is None or STEPS.index(s) < STEPS.index(stopped_at) else "stopped" if s == stopped_at else "not_reached"
+        want = (
+            "done"
+            if stopped_at is None or STEPS.index(s) < STEPS.index(stopped_at)
+            else "stopped"
+            if s == stopped_at
+            else "not_reached"
+        )
         expect(pipe.locator(f"[data-step={s}]")).to_have_attribute("data-state", want)
     if stopped_at:
         expect(pipe.locator(f"[data-step={stopped_at}]").get_by_test_id("step-why")).to_have_text(why)
     expect(pipe.get_by_test_id("who-next")).to_contain_text(who)
-    print(f"  steps {file:20} " + " ".join(f"{s}={pipe.locator(f'[data-step={s}]').get_attribute('data-state')}" for s in STEPS) + f" | next: {who}")
+    print(
+        f"  steps {file:20} "
+        + " ".join(f"{s}={pipe.locator(f'[data-step={s}]').get_attribute('data-state')}" for s in STEPS)
+        + f" | next: {who}"
+    )
 
 
-@pytest.mark.parametrize("case", [c for c in CASES if any(e.rule and SEVERITY[e.rule] is not Severity.INFO for e in c.expect.values())], ids=lambda c: c.name)
+@pytest.mark.parametrize(
+    "case",
+    [c for c in CASES if any(e.rule and SEVERITY[e.rule] is not Severity.INFO for e in c.expect.values())],
+    ids=lambda c: c.name,
+)
 def test_the_rule_named_by_each_case_is_what_decides_it(case: Case, tmp_path):
     """Without its rule the invoice would end differently, so the browser check really tests that rule."""
     folder = tmp_path / "invoices"
@@ -158,7 +182,10 @@ def test_case(case: Case, tmp_path, browser):
         with sqlite3.connect(clone / "var/ap_state.db") as c:
             decided = c.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
         assert decided == len(case.files) + len(case.earlier), "a second run recorded new decisions"
-        print(f"  run {_ + 2}: {len(paid_after_first)} bank transfers before and after; {decided} decisions in the ledger for {len(case.files)} files")
+        print(
+            f"  run {_ + 2}: {len(paid_after_first)} bank transfers before and after; {decided} decisions in the "
+            f"ledger for {len(case.files)} files"
+        )
 
     page = open_page(browser, clone)
     expect(page.locator(".inv")).to_have_count(len(case.expect))
@@ -166,7 +193,9 @@ def test_case(case: Case, tmp_path, browser):
         expect(page.get_by_test_id("empty")).to_be_visible()
         print(f"  empty folder: {page.get_by_test_id('empty').inner_text()}")
     for decision in LABEL:
-        expect(page.get_by_test_id(f"tile-{decision}").locator(".n")).to_have_text(str(sum(e.decision == decision for e in case.expect.values())))
+        expect(page.get_by_test_id(f"tile-{decision}").locator(".n")).to_have_text(
+            str(sum(e.decision == decision for e in case.expect.values()))
+        )
     for file, e in case.expect.items():
         check_card(page, file, e.decision, e.rule, e.no_rules)
     assert len(bank_transfers(clone)) - transfers_before == sum(e.decision == "paid" for e in case.expect.values())
@@ -180,7 +209,9 @@ def test_sample_invoices_match_the_hand_checked_gold(tmp_path, browser):
     page = open_page(browser, clone)
     expect(page.locator(".inv")).to_have_count(len(gold))
     for decision in LABEL:
-        expect(page.get_by_test_id(f"tile-{decision}").locator(".n")).to_have_text(str(sum(g["decision"] == decision for g in gold)))
+        expect(page.get_by_test_id(f"tile-{decision}").locator(".n")).to_have_text(
+            str(sum(g["decision"] == decision for g in gold))
+        )
     for g in gold:
         check_card(page, g["file"], g["decision"])
     check_steps(page, "invoice_1015.csv", stopped_at=None, why="", who="No one")
@@ -200,7 +231,11 @@ def test_sample_invoices_match_the_hand_checked_gold(tmp_path, browser):
         page.screenshot(path=out / "dashboard_top.png")
         page.screenshot(path=out / "dashboard_full.png", full_page=True)
         page.get_by_test_id("queue").screenshot(path=out / "dashboard_queue.png")
-        for name, file in (("rejected", "invoice_1003.txt"), ("paid", "invoice_1015.csv"), ("held", "invoice_1012.pdf")):
+        for name, file in (
+            ("rejected", "invoice_1003.txt"),
+            ("paid", "invoice_1015.csv"),
+            ("held", "invoice_1012.pdf"),
+        ):
             card = page.locator(f".inv[data-file='{file}']")
             card.locator("summary").first.click()
             card.screenshot(path=out / f"dashboard_{name}_card.png")

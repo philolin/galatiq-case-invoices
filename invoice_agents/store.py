@@ -4,6 +4,7 @@ The ledger holds every run, the append-only audit trail, the review queue, and p
 Payments are keyed by an idempotency key with a PRIMARY KEY constraint, so the database itself
 refuses a second payment for the same vendor invoice.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -79,7 +80,9 @@ class Reference:
                     self._items[norm.item_keys(name)[0]] = item
 
     def item(self, name: str) -> CatalogItem | None:
-        """The catalog item a printed name or part code refers to, ignoring case, spacing, punctuation and a plural 's'."""
+        """The catalog item a printed name or part code refers to.
+
+        Case, spacing, punctuation and a plural 's' are ignored."""
         return next((self._items[k] for k in norm.item_keys(name) if k in self._items), None)
 
     def items(self) -> list[CatalogItem]:
@@ -158,8 +161,10 @@ CREATE TABLE IF NOT EXISTS payments (
 CREATE TABLE IF NOT EXISTS bank_transfers (
     idempotency_key TEXT PRIMARY KEY, payee TEXT NOT NULL, amount TEXT NOT NULL, currency TEXT NOT NULL,
     transfer_id TEXT NOT NULL, executed_at TEXT NOT NULL);
-CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END;
-CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events is \
+append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events is \
+append-only'); END;
 """
 
 
@@ -171,10 +176,14 @@ CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_events BEGIN
 #   reservation, so those runs do not count: the retry reaches the first attempt's decision, as a fault-free run would.
 _COMPARABLE = """((r.outcome IS NOT NULL AND NOT r.retryable) OR p.status IN ('pending', 'sent'))
     AND NOT (r.file = cur.file AND r.sha256 IS cur.sha256)
-    AND r.started_at < COALESCE((SELECT MIN(created_at) FROM payments WHERE file = cur.file AND sha256 IS cur.sha256), '9999')"""
-_FROM_COMPARABLE = """FROM runs r LEFT JOIN payments p ON p.trace_id = r.trace_id
+    AND r.started_at < COALESCE((SELECT MIN(created_at) FROM payments WHERE file = cur.file AND sha256 IS cur.sha256), \
+'9999')"""
+_FROM_COMPARABLE = (
+    """FROM runs r LEFT JOIN payments p ON p.trace_id = r.trace_id
     JOIN (SELECT file, sha256 FROM runs WHERE trace_id = :trace_id) cur
-    WHERE r.trace_id != :trace_id AND """ + _COMPARABLE
+    WHERE r.trace_id != :trace_id AND """
+    + _COMPARABLE
+)
 
 
 class LedgerBusy(Exception):
@@ -219,8 +228,9 @@ class Ledger:
 
     # runs ----------------------------------------------------------------------------------
     def start_run(self, trace_id: str, file: str, sha256: str | None) -> None:
-        self.conn.execute("INSERT INTO runs (trace_id, file, sha256, started_at) VALUES (?, ?, ?, ?)",
-                          (trace_id, file, sha256, now()))
+        self.conn.execute(
+            "INSERT INTO runs (trace_id, file, sha256, started_at) VALUES (?, ?, ?, ?)", (trace_id, file, sha256, now())
+        )
 
     def finish_run(self, trace_id: str, **cols: Any) -> None:
         self.describe_run(trace_id, finished_at=now(), **cols)
@@ -229,8 +239,17 @@ class Ledger:
         assignments = ", ".join(f"{k} = ?" for k in cols)
         self.conn.execute(f"UPDATE runs SET {assignments} WHERE trace_id = ?", (*cols.values(), trace_id))
 
-    def prior_runs(self, trace_id: str, vkey: str, invoice_number: str | None, invoice_date: str | None,
-                   total: str | None, sha256: str | None, lines_sig: str | None = None, currency: str | None = None) -> list[sqlite3.Row]:
+    def prior_runs(
+        self,
+        trace_id: str,
+        vkey: str,
+        invoice_number: str | None,
+        invoice_date: str | None,
+        total: str | None,
+        sha256: str | None,
+        lines_sig: str | None = None,
+        currency: str | None = None,
+    ) -> list[sqlite3.Row]:
         """Earlier runs that look like the same obligation: same file bytes, same vendor+number,
         same vendor+date+total, or same vendor+line items+total within RESUBMISSION_WINDOW_DAYS.
         An earlier run whose vendor could not be read matches on line items and total alone, so a copy of a
@@ -240,37 +259,61 @@ class Ledger:
             f"""SELECT r.*, p.status AS payment_status {_FROM_COMPARABLE} AND (
                     (r.sha256 = :sha256)
                  OR (r.vendor_key = :vkey AND :vkey != '' AND r.invoice_number = :number)
-                 OR (r.vendor_key = :vkey AND :vkey != '' AND r.invoice_date = :date AND r.total = :total AND r.currency IS :currency)
-                 OR (r.vendor_key = :vkey AND :vkey != '' AND r.lines_sig = :lines AND r.total = :total AND r.currency IS :currency
+                 OR (r.vendor_key = :vkey AND :vkey != '' AND r.invoice_date = :date AND r.total = :total AND \
+r.currency IS :currency)
+                 OR (r.vendor_key = :vkey AND :vkey != '' AND r.lines_sig = :lines AND r.total = :total AND r.currency \
+IS :currency
                      AND abs(julianday(r.invoice_date) - julianday(:date)) <= :window)
                  OR (r.vendor_key = '' AND r.lines_sig = :lines AND r.total = :total AND r.currency IS :currency))
                ORDER BY r.started_at""",
-            {"trace_id": trace_id, "sha256": sha256, "vkey": vkey, "number": invoice_number, "date": invoice_date, "total": total,
-             "currency": currency, "lines": lines_sig, "window": RESUBMISSION_WINDOW_DAYS}).fetchall()
+            {
+                "trace_id": trace_id,
+                "sha256": sha256,
+                "vkey": vkey,
+                "number": invoice_number,
+                "date": invoice_date,
+                "total": total,
+                "currency": currency,
+                "lines": lines_sig,
+                "window": RESUBMISSION_WINDOW_DAYS,
+            },
+        ).fetchall()
 
     def vendor_runs_near(self, trace_id: str, vkey: str, invoice_date: str, days: int) -> list[sqlite3.Row]:
         """Comparable runs (see _COMPARABLE) for the same vendor whose invoice date is within `days` of this one."""
         return self.conn.execute(
             f"""SELECT r.* {_FROM_COMPARABLE} AND r.vendor_key = :vkey AND :vkey != ''
                AND abs(julianday(r.invoice_date) - julianday(:date)) <= :days ORDER BY r.started_at""",
-            {"trace_id": trace_id, "vkey": vkey, "date": invoice_date, "days": days}).fetchall()
+            {"trace_id": trace_id, "vkey": vkey, "date": invoice_date, "days": days},
+        ).fetchall()
 
     def decided(self, file: str, sha256: str) -> sqlite3.Row | None:
-        """The final decision for these bytes under this name. A retryable hold is not one: the file is decided again."""
-        return self.conn.execute("SELECT * FROM runs WHERE file = ? AND sha256 = ? AND result_json IS NOT NULL AND NOT retryable "
-                                 "ORDER BY started_at LIMIT 1", (file, sha256)).fetchone()
+        """The final decision for these bytes under this name.
+
+        A retryable hold is not one: the file is decided again."""
+        return self.conn.execute(
+            "SELECT * FROM runs WHERE file = ? AND sha256 = ? AND result_json IS NOT NULL AND NOT retryable "
+            "ORDER BY started_at LIMIT 1",
+            (file, sha256),
+        ).fetchone()
 
     def runs(self) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM runs ORDER BY started_at").fetchall()
 
     def run(self, trace_id: str) -> sqlite3.Row | None:
-        return self.conn.execute("SELECT * FROM runs WHERE trace_id = ? OR trace_id LIKE ?", (trace_id, f"{trace_id}%")).fetchone()
+        return self.conn.execute(
+            "SELECT * FROM runs WHERE trace_id = ? OR trace_id LIKE ?", (trace_id, f"{trace_id}%")
+        ).fetchone()
 
     # audit ---------------------------------------------------------------------------------
     def audit(self, trace_id: str, stage: str, actor: str, verdict: str, evidence: dict[str, Any]) -> None:
-        seq = self.conn.execute("SELECT COALESCE(MAX(seq), 0) + 1 FROM audit_events WHERE trace_id = ?", (trace_id,)).fetchone()[0]
-        self.conn.execute("INSERT INTO audit_events VALUES (?, ?, ?, ?, ?, ?, ?)",
-                          (trace_id, seq, now(), stage, actor, verdict, json.dumps(evidence, default=str, sort_keys=True)))
+        seq = self.conn.execute(
+            "SELECT COALESCE(MAX(seq), 0) + 1 FROM audit_events WHERE trace_id = ?", (trace_id,)
+        ).fetchone()[0]
+        self.conn.execute(
+            "INSERT INTO audit_events VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (trace_id, seq, now(), stage, actor, verdict, json.dumps(evidence, default=str, sort_keys=True)),
+        )
 
     def audit_trail(self, trace_id: str) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM audit_events WHERE trace_id = ? ORDER BY seq", (trace_id,)).fetchall()
@@ -278,13 +321,18 @@ class Ledger:
     # review queue --------------------------------------------------------------------------
     def enqueue_review(self, trace_id: str, **cols: Any) -> None:
         cols = {"trace_id": trace_id, "created_at": now(), **cols}
-        self.conn.execute(f"INSERT OR REPLACE INTO review_queue ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
-                          tuple(cols.values()))
+        self.conn.execute(
+            f"INSERT OR REPLACE INTO review_queue ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+            tuple(cols.values()),
+        )
 
     def close_retried(self, trace_id: str, file: str) -> None:
         """This run decided the file again, so the earlier retryable holds for it need no person."""
-        self.conn.execute("UPDATE review_queue SET status = 'retried' WHERE status = 'open' AND trace_id IN "
-                          "(SELECT trace_id FROM runs WHERE file = ? AND retryable AND trace_id != ?)", (file, trace_id))
+        self.conn.execute(
+            "UPDATE review_queue SET status = 'retried' WHERE status = 'open' AND trace_id IN "
+            "(SELECT trace_id FROM runs WHERE file = ? AND retryable AND trace_id != ?)",
+            (file, trace_id),
+        )
 
     def review_queue(self) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM review_queue WHERE status = 'open' ORDER BY created_at").fetchall()

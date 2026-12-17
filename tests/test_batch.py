@@ -1,4 +1,5 @@
 """A bad invoice never crashes a batch, and every run leaves an audit trail that replays."""
+
 import shutil
 
 from conftest import INVOICES
@@ -54,4 +55,5 @@ def test_every_rule_has_a_severity_and_a_short_label():
     """A rule missing from either table crashed ./run.sh's summary (POSSIBLE_DUPLICATE, found by the e2e suite)."""
     from invoice_agents.domain import SEVERITY, FlagCode
     from invoice_agents.render import SHORT
+
     assert set(SEVERITY) == set(SHORT) == set(FlagCode)
