@@ -12,7 +12,6 @@ plain language, not as proof that people understand the page.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 from pathlib import Path
@@ -101,13 +100,14 @@ def main(argv: list[str] | None = None) -> int:
         dec, team, act = dec + d_ok, team + t_ok, act + x.can_do_it_from_this_page
         conf.append(x.confidence)
         lines.append(
-            f"  {'ok ' if d_ok else 'BAD'} {'ok ' if t_ok else 'BAD'} {f:28} said {x.decision:8} | next: {x.who_acts_next}: "
+            f"  {'ok ' if d_ok else 'BAD'} {'ok ' if t_ok else 'BAD'} {f:28} said {x.decision:8} "
+            f"| next: {x.who_acts_next}: "
             f"{x.what_they_do} | from page: {'yes' if x.can_do_it_from_this_page else 'no'} | conf {x.confidence}"
             + (f"\n        confusing: {x.confusing}" if x.confusing.lower().strip(". ") != "nothing" else "")
         )
     n = len(expected)
     head = [
-        f"reader eval · " + (f"saved answers {a.answers}" if a.answers else f"{a.page} · model {GeminiLLM().model}"),
+        "reader eval · " + (f"saved answers {a.answers}" if a.answers else f"{a.page} · model {GeminiLLM().model}"),
         f"  decision understood    {dec}/{n}",
         f"  right team named       {team}/{n}",
         f"  can act from the page  {act}/{n}",
