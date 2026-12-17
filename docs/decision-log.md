@@ -1,0 +1,106 @@
+# Decision log
+
+Each entry says what was chosen, what it was measured against, and what it costs. "Measured" means the number came from a script in this repo that you can rerun. "Not measured" means the choice rests on reasoning only.
+
+## 1. PDF text extraction: pypdf
+
+Measured with `python experiments/pdf_libs.py` on the three committed PDFs against `eval/gold.json`.
+
+| extractor | row integrity | value recall | ms/pdf |
+|---|---|---|---|
+| pdfplumber | 1.000 | 1.000 | 10.0 |
+| pdfplumber (layout) | 1.000 | 1.000 | 11.6 |
+| pymupdf (default) | 0.333 | 1.000 | 2.9 |
+| pymupdf (sort) | 1.000 | 1.000 | 3.1 |
+| pypdf | 1.000 | 1.000 | 2.1 |
+| pypdf (layout) | 1.000 | 1.000 | 1.8 |
+
+Row integrity is the share of line items whose SKU, quantity and price land on one text line. PyMuPDF's default mode splits table cells onto separate lines, which breaks every row-based parser. pdfplumber, PyMuPDF sorted, and pypdf tie on accuracy. pypdf won on being pure Python with no native wheel, and it keeps column spacing, which the parser uses to split `Invoice: … Date: …` pairs on one line.
+
+Cost: three PDFs is a small sample. None are scanned. An image-only PDF gets `UNREADABLE_DOCUMENT` and goes to review because OCR needs Tesseract, which is not available offline.
+
+## 2. Orchestration: a plain state machine, not LangGraph
+
+Measured with `experiments/orchestration_langgraph.py` and `experiments/orchestration_plain.py`, which build the same control flow (ingest, validate, approve, critique loop, pay or reject).
+
+| | import | per-invoice overhead | transitive deps | lines |
+|---|---|---|---|---|
+| LangGraph | ~500 ms | ~1 ms | 40 | 41 |
+| plain Python | 0 ms | 0.2 µs | 0 | 24 |
+
+Per-invoice overhead does not decide this, because an LLM call takes seconds. The deciding facts are 40 extra dependencies in an offline install and the fact that LangGraph's main extra, checkpointing, duplicates the audit log this system needs anyway. The flow has one branch and one bounded loop, so `orchestrator.py` reads top to bottom.
+
+Cost: no graph visualization and no built-in parallel fan-out. Moving to LangGraph later means wrapping each `Pipeline` stage method as a node.
+
+## 3. Extraction: deterministic parsers first, LLM fills gaps and is cross-checked
+
+JSON, CSV and XML are parsed by code. Free text and PDF text go through a label-driven parser. When an LLM is configured, it also extracts text and PDF documents, and `agents.reconcile` merges the two: the parser's value wins where it found one, the LLM fills fields the parser missed, and any disagreement lowers that field's confidence, which raises `LOW_CONFIDENCE` and sends the invoice to review. The LLM may not fill a field the parser saw but could not parse (for example, `Due: yesterday`), so it cannot invent a date.
+
+Measured (rules only, `python -m eval.score`):
+
+| set | field accuracy | flag precision | flag recall | wrong payments |
+|---|---|---|---|---|
+| dev, `data/invoices` (parser written against these) | 220/220 | 37/37 | 37/37 | 0/20 |
+| held-out seed 11, familiar layout families | 209/209 | 23/23 | 23/24 | 1/19 |
+| held-out seed 11, `alt` layouts (seen while fixing seed 7) | 164/198 (82.83%) | 21/38 (55.26%) | 21/24 (87.50%) | 0/18 |
+| held-out seed 11, `alt2` layouts (written after the parser froze) | 76/209 (36.36%) | 13/92 (14.13%) | 13/24 (54.17%) | 0/19 |
+
+The rules-only parser does not generalize to layouts it has never seen. It does fail safe: unreadable fields become missing-field flags, and those go to a human instead of to payment.
+
+**Not measured:** the LLM extraction path. This build environment could not reach `api.x.ai` and had no xAI key, so there are no recorded responses yet. The reconcile logic is covered by tests with a scripted model. The `alt2` row is the baseline that a live-LLM run should beat.
+
+## 4. Structured output and retry strategy (not measured)
+
+- Extraction uses xAI's JSON-schema response format. The reply is validated with Pydantic. On failure, the validation errors are shown to the model and it gets up to 2 more attempts.
+- Agents with tools finish by calling `submit_decision` or `submit_critique`, whose arguments are validated against the schema. Invalid arguments go back as a tool error, up to 2 retries.
+- Transport errors (unavailable, deadline, rate limit) get 3 attempts with exponential backoff. Anything else fails safe to a human.
+
+The planned experiment compares a plain re-ask against an error-feedback re-ask, measuring the schema failure rate and token cost on the gold set. It needs a live model, so it has not run.
+
+## 5. Gold labels were corrected once, against the validator
+
+Revision 1 of `eval/gold.json` missed two arithmetic traps. In INV-1007, subtotal plus 6% tax is 15,635, but the stated total is 15,525. In INV-1013 (JSON and PDF), the total is $50 over subtotal plus tax, which is the padding `generate_pdfs.py` adds. The validator flagged both. I recomputed them by hand (the script is in the commit history) and added `TOTAL_MISMATCH` to the gold file. No other label changed.
+
+## 6. Policy table (`domain.SEVERITY`)
+
+| severity | effect | codes |
+|---|---|---|
+| block | rejected with reason | unknown item, zero stock, quantity over stock |
+| review | human queue, never paid | missing or unparseable fields, OCR repairs, low confidence, unknown or misspelled vendor, math mismatches, non-positive quantity or total, fraud signals, duplicates, unreadable file |
+| escalate | raises the tier to at least VP | non-USD currency, due date earlier than terms, unit price more than 10% over catalog, unknown or missing vendor |
+| info | shown only | missing payment terms |
+
+Choices made inside the product rules:
+
+- **Stock failures reject rather than queue.** These checks are hard, not unclear. The README asks for them to be flagged, and a vendor can resubmit.
+- **An unknown vendor is review plus escalation.** The product rule says to escalate it. It also cannot be paid automatically, because the vendor master has no payee record for it.
+- **Due-date grace of 3 days.** INV-1005 and INV-1013 are due 59 days after the invoice date under Net 60, which is the calendar-month convention. With no grace period both would escalate for a 1-day difference. INV-1002 (30 days early) still escalates.
+- **Every duplicate goes to review**, including a resubmission of a rejected invoice. A human should see any resubmission. A duplicate that also fails a block-level check is still rejected (INV-1013 PDF).
+- **Under $5K means strictly under.** INV-1001 at exactly $5,000.00 goes to the VP tier.
+- **No currency marker means USD at confidence 0.5.** Acme is a US buyer, and the CSV invoices have no symbols at all.
+
+## 7. Payment idempotency: one key per vendor obligation
+
+`idempotency_key = sha256(vendor_id | invoice_number)`. A revised invoice shares the key with its original on purpose, so the database's primary-key constraint refuses a second payment even if duplicate detection is bypassed (see `tests/test_payment.py`). The payment row is reserved as `pending` before the bank call and marked `sent` after. A crash in between resumes with the same key, and the mock bank dedupes on that key.
+
+Cost: a legitimate second invoice that reuses a number cannot be paid automatically. That is correct for AP.
+
+## 8. Inventory is a static reference
+
+Stock is not decremented when an invoice is paid. The README frames inventory as what invoices are checked against, and decrementing would make outcomes depend on batch order.
+
+## 9. Dashboard: standard library HTML, not Streamlit
+
+The dashboard has no dependencies, renders from the ledger on each request, and the same function writes a static snapshot for CI and the README. Streamlit would add about 60 packages to an offline install for one page.
+
+## 10. Model and SDK
+
+The README's `from xai import Grok` snippet does not match the current SDK. This build uses `xai-sdk` 1.21 (`xai_sdk.Client`, `chat.create(..., tools=..., response_format=...)`, `chat.sample()`), checked against the installed package source. The default model is `grok-4.3`, the model the SDK's docstrings use, and `XAI_MODEL` overrides it.
+
+## 11. Held-out methodology
+
+1. `eval/mutate.py --seed 7` generated 41 cases in `std` and `alt` layouts. The first run, before any change, scored 310/451 fields, flag precision 38/113 and recall 38/53, with 0 wrong payments. That run had a scorer bug that counted `[]` vs `None` on 3 unreadable files; the first printout said 307/451. The JSON is in `eval/results/`.
+2. Seed 7 was then treated as development data. I made generic parser fixes (currency-code amounts, dot-leader and wide-spaced labels, quantity-first rows, nested JSON sections, `Net N` anywhere) and fixed a renderer bug that glued long descriptions to the quantity.
+3. With the parser frozen, I wrote a third layout family, `alt2`, and scored seed 11 once (`eval/results/heldout_seed11_final_rules.json`). Those are the numbers reported. Nothing changed after that run.
+
+**Finding from the final run:** one wrong payment (`h55_dup_renumbered_of_h38.json`). Its original, `h38`, was a European semicolon CSV the parser could not read, so it went to review with no fields. The renumbered copy arrived as clean JSON, matched nothing in the ledger, and was paid at VP tier. Nothing was paid twice, but approving h38 from the queue later would pay the same goods twice. Two fixes are planned: re-run duplicate detection when a reviewed item is released for payment, and add delimiter sniffing plus comma decimals in the CSV reader. Neither is in this build, so the reported number stands.

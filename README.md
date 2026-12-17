@@ -1,119 +1,124 @@
-# Galatiq Case: Invoice Processing Automation
+# Acme invoice pipeline
 
-## Background
+Acme loses **$2M a year** to manual invoice processing, with a **30% error rate** and **5-day delays**. This system reads each invoice, checks it against inventory and the vendor master, routes it through VP or CFO approval agents, and pays it exactly once. It does this in milliseconds per invoice. Every invoice it cannot decide safely goes to a human with the reason and the fields to check.
 
-Acme Corp is a PE-backed manufacturing firm losing **$2M/year** on manual invoice processing. Invoices arrive via email as PDFs in messy formats with frequent errors. Staff manually extract data, validate against a legacy inventory database (inconsistent), obtain VP approval (via email chains), and process payment (via a banking API).
+What was measured, all rerunnable with the commands below:
 
-**Current pain points:**
-- 30% error rate
-- 5-day processing delays
-- Frustrated stakeholders
+- **Sample invoices (`data/invoices`, 20 files):** 20 of 20 decisions match the hand-labeled gold file. 15 were decided with no human (7 paid, 8 rejected with a reason) and 5 went to review. No invoice was paid twice. Duplicates that came in as another format, as a revision, or as the same file twice were all held. The parser was written against these files, so treat this as a regression check, not an accuracy claim.
+- **Held-out set (59 generated cases, scored once):** on layout families the parser knows, it got 209/209 fields and 23/24 flags. On 19 invoices in layouts it had never seen, field accuracy fell to **36.36%**. Those invoices went to the review queue and none of them were paid wrongly. Across all 59 cases there was **1 wrong payment**, a renumbered duplicate whose original was unreadable. [The decision log](docs/decision-log.md#11-held-out-methodology) explains it and names the fix.
+- **Speed:** 20 invoices in 54–122 ms in rules-only mode, measured on this build machine, including SQLite writes. With a live LLM, VP and CFO tier invoices will take seconds each; that has not been measured yet.
 
-## Objective
+> **Status of the LLM path.** The Grok integration is built, using the current `xai-sdk`, with tool calls, schema-validated retries, a critique loop, and record/replay. It is covered by tests that use a scripted model. The build environment could not reach `api.x.ai`, so there are **no recorded Grok responses yet**, and the numbers above come from the deterministic path. When you run with `--llm=auto` and no key and no recordings, the system says so and uses that path. To record responses, run `XAI_API_KEY=… python main.py --llm=record --invoice_path=data/invoices`. CI then replays the recordings with no key and no network.
 
-Build a **multi-agent system** that automates the end-to-end invoice processing workflow. The system must run as a working prototype — not just designs or slides.
-
-## Workflow
-
-The system should handle four stages:
-
-1. **Ingestion** — Extract structured data from invoice documents (PDFs, text files). Fields include: Vendor, Amount, Items (with quantities), and Due Date. Expect unstructured text, typos, missing data, and potentially fraudulent entries.
-
-2. **Validation** — Verify extracted data against a mock inventory database (SQLite). Flag mismatches such as quantity exceeding available stock or items not found in inventory.
-
-3. **Approval** — Simulate VP-level review with rule-based decision-making (e.g., invoices over $10K require additional scrutiny). The agent should reason through approval/rejection with a reflection or critique loop.
-
-4. **Payment** — If approved, call a mock payment function. If rejected, log the rejection with reasoning.
-
-## Technical Requirements
-
-- **LLM Integration**: Use xAI's Grok as the core reasoning engine (via the xAI API at https://grok.x.ai). Other models are acceptable if you don't have an API key.
-- **Multi-Agent Orchestration**: Use a framework such as LangGraph, CrewAI, AutoGen, or a custom solution.
-- **Agent Capabilities**: Function calling / tool use, structured outputs, and self-correction loops.
-- **Runtime**: Assume no internet for external APIs — simulate everything locally.
-- **Tech Stack**: Python (preferred), with libraries like `langchain`, `crewai`, `autogen`, `pdfplumber`, `PyMuPDF`, etc. Run locally — no cloud deployment.
-
-## Provided Resources
-
-### Mock Invoice Data
-
-Sample invoices are provided in the `data/invoices/` directory in various formats (PDF, CSV, JSON, TXT). Use these as inputs for testing. The data intentionally includes a mix of clean entries and problematic ones — identifying and handling issues is part of the challenge.
-
-### Mock Inventory Database (Required Setup)
-
-Before running the system, you **must** create a local SQLite database that the validation agent will check invoices against. The sample invoices in `data/invoices/` reference specific items and quantities — your database needs to contain matching inventory records so the validation stage can flag mismatches, out-of-stock items, and unknown products.
-
-Below is a starter schema and seed data that covers the core items referenced across the provided invoices:
-
-```python
-import sqlite3
-
-conn = sqlite3.connect('inventory.db')  # Persist to file so all agents can access it
-cursor = conn.cursor()
-
-cursor.execute('CREATE TABLE IF NOT EXISTS inventory (item TEXT PRIMARY KEY, stock INTEGER)')
-cursor.execute("""
-    INSERT INTO inventory VALUES
-    ('WidgetA', 15),
-    ('WidgetB', 10),
-    ('GadgetX', 5),
-    ('FakeItem', 0)
-""")
-conn.commit()
-```
-
-**Why this matters:** The sample invoices are designed to test your validation logic against this database. For example:
-
-| Scenario | Invoice | What should happen |
-|---|---|---|
-| Normal order within stock | INV-1001, INV-1004, INV-1006 | Items found, quantities valid — passes validation |
-| Quantity exceeds stock | INV-1002 (requests 20× GadgetX, only 5 in stock) | Flagged as stock mismatch |
-| Fraudulent / zero-stock item | INV-1003 (references FakeItem, 0 stock) | Flagged as out of stock or suspicious |
-| Item not in database at all | INV-1008 (SuperGizmo, MegaSprocket), INV-1016 (WidgetC) | Flagged as unknown item |
-| Invalid data | INV-1009 (negative quantity) | Flagged as data integrity issue |
-
-You may extend the seed data with additional items or columns (e.g., unit price, category) to support richer validation — the above is the minimum needed to exercise the provided test invoices. If you want your system to also validate pricing or vendor information, consider adding tables for those as well.
-
-### Mock Payment API
-
-```python
-def mock_payment(vendor, amount):
-    print(f"Paid {amount} to {vendor}")
-    return {"status": "success"}
-```
-
-### Grok API Setup
-
-```python
-from xai import Grok
-
-client = Grok(api_key="your_key")
-response = client.chat.completions.create(
-    model="grok-3",
-    messages=[{"role": "user", "content": "Reason about this..."}]
-)
-```
-
-## Running the System
-
-The system should be executable from the command line:
+## Run it
 
 ```bash
-python main.py --invoice_path=data/invoices/invoice1.txt
+pip install -r requirements.txt
+python seed_inventory.py                                   # creates inventory.db (main.py also does this if it is missing)
+python main.py --invoice_path=data/invoices/invoice_1004.json
+python main.py --reset --invoice_path=data/invoices        # the whole folder, in filename order, on an empty ledger
+python main.py --replay <trace_id>                         # audit trail plus re-derivation of the decision
+python main.py --queue                                     # open review items
+python dashboard.py                                        # http://127.0.0.1:8765
+python -m eval.score                                       # score against eval/gold.json
+python -m eval.score --gold eval/heldout/gold.json --invoices eval/heldout/invoices
+python -m pytest -q
 ```
 
-Output should include structured logs and results.
+The ledger in `var/ap_state.db` persists between runs. Running the same invoice twice is therefore caught as a duplicate, which is the intended behavior. Use `--reset` for a clean slate. `--llm` accepts `auto` (the default), `live`, `record`, `replay` or `off`.
 
-## Evaluation Criteria
+## Architecture
 
-- **Functionality** — Does the system work end-to-end?
-- **Code Quality** — Clean, testable, well-structured code with error handling and observability
-- **Agentic Sophistication** — LLM integration, multi-agent flow, tool use, self-correction loops
-- **Shipping Mindset** — Valuable MVP delivered under ambiguity; scope ruthlessly cut where needed
-- **Presentation** — Clear translation of technical decisions to business impact
-- **Above/Beyond** - Have you made it your own? Implemented additional features that make the solution feel great? Expanded assumptions? Added to test cases?
-- **UI/UX** - Users will understand and enjoy using this system.
+```mermaid
+flowchart LR
+    F[invoice file<br/>pdf txt json csv xml] --> I[Ingest<br/>pypdf, format parsers]
+    I --> X{text or PDF<br/>and LLM on?}
+    X -- yes --> L[Extraction agent<br/>Grok, JSON schema, retries]
+    L --> R[Reconcile<br/>parser wins, conflicts lower confidence]
+    X -- no --> V
+    R --> V[Validation<br/>inventory.db, vendor master,<br/>math, terms, fraud, ledger duplicates]
+    V --> G{Policy gate<br/>domain.SEVERITY}
+    G -- block --> RJ[Rejected<br/>reason logged]
+    G -- review --> Q[Human review queue<br/>flagged fields + confidence]
+    G -- clear --> T{Tier by amount<br/>plus escalations}
+    T -- under $5K --> P
+    T -- VP / CFO --> A[Approver agent<br/>tools: inventory, vendor,<br/>history, policy]
+    A --> C[Critic agent<br/>CFO tier: two critics]
+    C -- disagrees --> A
+    C -- agrees --> D{verdict}
+    D -- approve --> P[Payment<br/>idempotency key, mock bank]
+    D -- reject --> RJ
+    D -- needs human / no consensus --> Q
+    P --> LD[(Ledger: runs, audit events,<br/>payments, review queue)]
+    RJ --> LD
+    Q --> LD
+```
 
-## Submission
+Money math and business rules are plain code in `domain.py` and `validation.py`. The LLM agents read messy input and reason about approval. They cannot change an amount, skip a blocking check, or approve an invoice the gate has already held. Every stage writes an audit event with the stage, actor, verdict, evidence, timestamp and trace id. `--replay` prints the trail and re-derives the outcome from it; CI does this for every invoice.
 
-Submit your solution as a link to a public GitHub repository — GitHub only (github.com).
+## What it looks like
+
+A held duplicate and a rejection. Each card has the outcome, a one-sentence reason, the next step, what was extracted, every check, and the approval trail:
+
+![CLI cards](docs/img/cli_cards.png)
+
+The batch summary:
+
+![CLI summary](docs/img/cli_summary.png)
+
+The dashboard shows the review queue first, then every invoice. Each row expands to its checks, approval trail and audit log:
+
+![Dashboard](docs/img/dashboard.png)
+![Dashboard detail](docs/img/dashboard_detail.png)
+
+## Proof for each requirement
+
+| requirement | where to see it |
+|---|---|
+| Scoring against the gold file: field accuracy, P/R per flag | `python -m eval.score`. Gold labels with a reason per invoice are in `eval/gold.json`. |
+| Held-out set from mutations, scored separately | `eval/mutate.py` (21 mutations across 14 renderers in 3 layout families, plus corrupt files). Results are in `eval/results/heldout_seed11_final_rules.txt`. |
+| Fresh clone, all of `data/invoices`, no key, no network | `.github/workflows/ci.yml` runs every pipeline step inside `unshare --net` and first proves that `api.x.ai` is unreachable. |
+| Tool calls, schema-validated retries, critique that changes a decision | `agents.py` and `llm.py`. The critique-changes-outcome behavior is shown by `tests/test_llm.py::test_critique_can_change_the_outcome`. There, INV-1010 is approved by the VP agent, the controller critic objects to the $300 rush price against the $250 catalog price, and the approver reflects and rejects. The model text in that test is scripted; the tool calls run real SQL. A live Grok example is pending recordings. |
+| Paying twice is impossible | CI runs INV-1004 twice, then the revision, and asserts exactly 1 bank transfer. `tests/test_payment.py` calls `pay()` directly, bypassing duplicate detection, and simulates a crash between reserving the key and calling the bank. |
+| Audit and replay; a bad invoice never crashes a batch | `tests/test_batch.py` mixes truncated, empty, binary and broken-JSON files into a batch, and injects an exception inside validation. |
+
+## Key decisions
+
+The full reasoning and measurements are in [docs/decision-log.md](docs/decision-log.md).
+
+- **pypdf for PDFs.** It tied pdfplumber on accuracy, is pure Python and was the fastest. PyMuPDF's default mode broke 2 of 3 tables.
+- **A plain state machine instead of LangGraph.** LangGraph brings 40 dependencies and a 500 ms import, and its checkpointing duplicates the audit log.
+- **Deterministic parsers first, LLM as gap-filler.** The LLM cannot overwrite a value the parser found; it can only fill gaps or lower confidence. The tradeoff is that unseen layouts depend on the LLM, and with no LLM they land in review. The held-out numbers show this.
+- **Review is the default for anything unclear.** Missing vendor, OCR repairs, duplicates and math mismatches never reach an approver. This costs touchless rate (8 of 59 payable held-out invoices went to review) in exchange for payment safety.
+- **One idempotency key per vendor and invoice number**, enforced by a database constraint and honored by the mock bank.
+
+## What I cut and why
+
+- **OCR for scanned PDFs.** It needs Tesseract, which is not available offline. Image-only PDFs go to review as unreadable.
+- **Currency conversion.** There are no FX rates offline. Non-USD invoices escalate and skip the catalog price check.
+- **Resolving items from the review queue.** The queue is read-only in the CLI and dashboard. This is the gap behind the one held-out wrong payment, because resolving an item should re-run duplicate detection.
+- **European number formats and semicolon CSV.** The held-out set includes them on purpose. They are left for the LLM path or a later parser change.
+- **Vendor onboarding, bank details, partial payments and credit memos.** Each of these goes to review with a reason.
+- **Recorded Grok responses.** This is blocked on network access, not on code.
+
+## Layout
+
+```
+main.py                 CLI entry point (--invoice_path, --replay, --queue)
+dashboard.py            local dashboard (standard library HTTP server)
+seed_inventory.py       creates inventory.db: inventory with catalog prices, vendor master, aliases
+invoice_agents/
+  domain.py             types, flag severities, tiers, policy gate
+  ingest.py             file -> text or structure -> Invoice (JSON/CSV/XML/text/PDF)
+  normalize.py          dates, money, OCR repairs, SKUs, invoice numbers
+  validation.py         validation agent: every deterministic check
+  agents.py             LLM extraction, approver and critic agents, approval loop
+  llm.py                xAI client, record/replay cassettes, schema retries, tool loop
+  payment.py            idempotent payment and mock bank
+  orchestrator.py       runs one invoice end to end, audits each stage
+  render.py             rich terminal output and replay view
+  store.py              SQLite reference data and ledger
+eval/                   gold.json, score.py, mutate.py, heldout/, results/
+experiments/            PDF library and orchestration prototypes
+docs/                   decision log, original case brief, screenshots
+```
