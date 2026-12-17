@@ -16,30 +16,40 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install
-        run: pip install -r requirements-dev.txt
-
-      - name: Seed inventory.db
-        run: python seed_inventory.py
+      # The only online steps: tools for the tests, and a local copy of the app's wheels so ./run.sh can install offline.
+      - name: Install test tools and a browser
+        run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+          pip download -r requirements.txt -d "$RUNNER_TEMP/wheelhouse"
 
       - name: Prove the sandbox has no network
         run: |
           scripts/offline.sh python -c "
           import socket
           try:
-              socket.create_connection(('api.x.ai', 443), timeout=5)
+              socket.create_connection(('pypi.org', 443), timeout=5)
               raise SystemExit('network reachable: sandbox is not offline')
           except OSError as e:
               print('offline as expected:', e)"
 
-      - name: Unit and integration tests (offline)
-        run: scripts/offline.sh python -m pytest -q
+      - name: End to end on a fresh clone (offline, no API key)
+        run: |
+          scripts/offline.sh env PIP_NO_INDEX=1 PIP_FIND_LINKS="$RUNNER_TEMP/wheelhouse" E2E_ARTIFACTS="$PWD/e2e-artifacts" \
+            python -m pytest e2e -s -q -p no:cacheprovider
 
-      - name: Run every invoice in data/invoices end to end (offline, no API key)
-        run: scripts/offline.sh python main.py --reset --invoice_path=data/invoices --llm=auto
+      - name: Unit and integration tests (offline)
+        run: scripts/offline.sh python -m pytest -q -p no:cacheprovider
+
+      - name: Score dev set against the hand-checked gold (must be exact, no wrong payments)
+        run: scripts/offline.sh python -m eval.score --strict --title "dev set (data/invoices)"
+
+      - name: Score the blind held-out set (fails on any wrong payment)
+        run: scripts/offline.sh python -m eval.score --gold eval/heldout/gold.json --invoices eval/heldout/invoices --title "held-out (seed 31337)"
 
       - name: Replay every decision from the audit trail
         run: |
+          scripts/offline.sh python main.py --reset --invoice_path=data/invoices --summary-only
           for t in $(python -c "import sqlite3;print(' '.join(r[0] for r in sqlite3.connect('var/ap_state.db').execute('select trace_id from runs')))"); do
             scripts/offline.sh python main.py --replay "$t" > /dev/null || { echo "replay failed for $t"; exit 1; }
           done
@@ -53,17 +63,8 @@ jobs:
           n=$(python -c "import sqlite3;print(sqlite3.connect('var/ap_state.db').execute('select count(*) from bank_transfers').fetchone()[0])")
           echo "bank transfers: $n"; test "$n" = "1"
 
-      - name: Score against the gold file and the held-out set
-        run: |
-          scripts/offline.sh python -m eval.score --llm=auto --title "dev set (data/invoices)"
-          scripts/offline.sh python -m eval.score --llm=auto --gold eval/heldout/gold.json --invoices eval/heldout/invoices --title "held-out (seed 11)"
-
-      - name: Dashboard snapshot
-        run: scripts/offline.sh python dashboard.py --export dashboard.html
-
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: run-artifacts
-          path: |
-            var/ap_state.db
-            dashboard.html
+          path: e2e-artifacts/

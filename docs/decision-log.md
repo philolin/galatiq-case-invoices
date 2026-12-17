@@ -59,9 +59,13 @@ The planned experiment compares a plain re-ask against an error-feedback re-ask,
 
 ## 5. Gold labels were corrected once, against the validator
 
+> Superseded on 2026-12-17 by [15.1](#15-hand-checked-gold-three-outcomes-one-command-2026-12-17).
+
 Revision 1 of `eval/gold.json` missed two arithmetic traps. In INV-1007, subtotal plus 6% tax is 15,635, but the stated total is 15,525. In INV-1013 (JSON and PDF), the total is $50 over subtotal plus tax, which is the padding `generate_pdfs.py` adds. The validator flagged both. I recomputed them by hand (the script is in the commit history) and added `TOTAL_MISMATCH` to the gold file. No other label changed.
 
 ## 6. Policy table (`domain.SEVERITY`)
+
+> Superseded on 2026-12-17 by [15.2](#15-hand-checked-gold-three-outcomes-one-command-2026-12-17).
 
 | severity | effect | codes |
 |---|---|---|
@@ -91,6 +95,8 @@ Stock is not decremented when an invoice is paid. The README frames inventory as
 
 ## 9. Dashboard: standard library HTML, not Streamlit
 
+> Superseded on 2026-12-17 by [15.6](#15-hand-checked-gold-three-outcomes-one-command-2026-12-17).
+
 The dashboard has no dependencies, renders from the ledger on each request, and the same function writes a static snapshot for CI and the README. Streamlit would add about 60 packages to an offline install for one page.
 
 ## 10. Model and SDK
@@ -98,6 +104,8 @@ The dashboard has no dependencies, renders from the ledger on each request, and 
 The README's `from xai import Grok` snippet does not match the current SDK. This build uses `xai-sdk` 1.21 (`xai_sdk.Client`, `chat.create(..., tools=..., response_format=...)`, `chat.sample()`), checked against the installed package source. The default model is `grok-4.3`, the model the SDK's docstrings use, and `XAI_MODEL` overrides it.
 
 ## 11. Held-out methodology
+
+> Superseded on 2026-12-17 by [15.4](#15-hand-checked-gold-three-outcomes-one-command-2026-12-17).
 
 1. `eval/mutate.py --seed 7` generated 41 cases in `std` and `alt` layouts. The first run, before any change, scored 310/451 fields, flag precision 38/113 and recall 38/53, with 0 wrong payments. That run had a scorer bug that counted `[]` vs `None` on 3 unreadable files; the first printout said 307/451. The JSON is in `eval/results/`.
 2. Seed 7 was then treated as development data. I made generic parser fixes (currency-code amounts, dot-leader and wide-spaced labels, quantity-first rows, nested JSON sections, `Net N` anywhere) and fixed a renderer bug that glued long descriptions to the quantity.
@@ -166,3 +174,58 @@ Not fixed, by choice:
 **What the replay exposed:**
 - INV-1014 (EUR) went to review: both approver and critic declined to approve a non-USD invoice they could not price-check. Gold says paid.
 - On INV-1002, 1003, 1008 and 1011.pdf the document prints no subtotal, and the LLM extraction filled `subtotal` with the sum of the lines. The prompt says to use null for an absent field, and the merge accepts LLM values only for gaps, so an invented value got through exactly where the parser had nothing. It changed no decision here; a fix is to reject LLM-filled money fields that the document text does not contain.
+
+## 15. Hand-checked gold, three outcomes, one command (2026-12-17)
+
+The goal for this round: a client runs `./run.sh` on a fresh clone and trusts what the page tells them. The entries below are in the order the work happened.
+
+### 15.1 I read every invoice before touching code
+
+I wrote [hand-check.md](hand-check.md) from the raw files, redoing the arithmetic by hand, and committed it (c15ac29) before any code change. Every field in the old gold matched my reading. The one difference was my own error: I wrote "Net 30" for 1015, and the CSV prints no terms. On decisions I disagreed with the old gold on 11 of 20:
+
+| Invoice | Old gold | Hand check | Why |
+|---|---|---|---|
+| 1002, 1005, 1007, 1013.json | rejected | held | Billing more units than we stock is a quantity dispute. A reviewer can pay for what arrived; rejecting throws away the valid part. |
+| 1016 | rejected | held | One unknown item from an approved vendor. A reviewer adds the item or disputes that line. |
+| 1009 | review | rejected | Negative quantity, negative total, no vendor. A reviewer has nothing to fix. |
+| 1010 | paid | held | Rush line 20% over catalog price, and nobody confirmed the rush order. |
+| 1014 | paid | held | Euros with no exchange rate offline. Paying 4,125 as if it were dollars is wrong. |
+| 1011.txt, 1012.txt | review | rejected | Exact second copies of invoices already paid. A reviewer has nothing to do. |
+| 1012.pdf | review | paid | The scan errors repair to values the totals confirm. The misspelled vendor is matched through its former name on file, and payment goes to the bank details on file. |
+
+Under the hand check, the old gold paid two invoices it should not have (1010 and 1014).
+
+### 15.2 Policy: three outcomes from one table
+
+`Severity` is now note, review (held) or block (rejected). The old "escalate" level is gone: anything a check flags goes to a person, so escalating to a simulated VP added a step without adding a decision. Tier now depends on amount alone and only says who signs off on a clean invoice. Every `Flag` carries `action`, the reviewer's next step, and `orchestrator.explain` builds the reason and next steps from the flags that decided the outcome. The held-out generator labels its cases through the same `gate()`, so the policy exists in one place.
+
+Two judgment calls are worth naming. Scan repairs (`OCR_CORRECTION`) became a note: the repair only swaps a letter for a digit inside a number, and the subtotal, tax and total checks confirm every repaired amount, so a bad repair still holds the invoice. Fraud signals hold an invoice rather than reject it, because the right move for a known vendor whose "bank details changed" is to call them on the number on file. 1003 is still rejected, because it bills a product marked as not real.
+
+### 15.3 Default run is rules-only
+
+`--llm` now defaults to `off`. Before this change, the default replayed recorded Gemini responses, which moved 1010 and 1014 to review for reasons the rules did not produce. Every dev invoice is decided correctly without an LLM, so **no invoice calls Gemini by default**. The only invoices that need an LLM are held-out ones in layouts the parser cannot read. Those are held, not paid, so I did not call Gemini for them either. `xai-sdk` moved to `requirements-llm.txt`, so the default install is three packages.
+
+### 15.4 Held-out: three seeds, and what each one was used for
+
+The old seed-11 set was labeled with the old policy, and its duplicate cases depend on which cases the policy pays. I regenerated labels from the new table and used seeds in this order:
+
+1. **Seed 11** (regenerated) and **seed 2026** (fresh) were scored first. Seed 2026 showed that rejecting every "same items, same total, new invoice number" match is wrong, because five held-out invoices made from one base looked like copies of each other. A repeat order is legitimate. Fix: `DUPLICATE_INVOICE` (same number and content, rejected) is now separate from `POSSIBLE_DUPLICATE` (new number, held). The generator labels look-alikes from the documents with the same matching rule the ledger uses.
+2. Rescoring both seeds found **1 wrong payment on each** (seed 11 h19, seed 2026 h21). In both, the earlier look-alike was a layout whose header the parser could not read, so the ledger had no vendor to match on, and the later copy was paid. Fix in `Ledger.prior_runs`: an earlier run with no readable vendor still matches on items and total. Regression test: `test_copy_of_a_half_read_invoice_is_held_not_paid`, which fails without the fix.
+3. Both seeds are now **burned**: their failures shaped the rules. Their scores are kept in `eval/results/*_burned.txt` (55/59 and 56/59, 0 wrong payments).
+4. With the pipeline frozen, I generated **seed 31337** and scored it once: **54/59 decisions, 0 wrong payments**. All 5 misses are invoices held instead of paid or rejected. After that run I changed only wording ("Ltd." losing its period); rerunning gave the same 59 decisions. This set is now `eval/heldout/`, and CI fails on any wrong payment in it.
+
+### 15.5 `./run.sh` and the e2e test
+
+`run.sh` checks the Python version, creates `.venv`, installs only when `requirements.txt` changed (a hash stamp), seeds inventory, runs the folder on an empty ledger, writes `var/dashboard.html`, and opens it. `NO_OPEN=1` skips the browser.
+
+`e2e/test_fresh_clone.py` clones the repository, runs `./run.sh` with API keys removed, opens the page in Chromium through Playwright, and checks that the counts match and that every gold invoice has a card with the expected decision, a reason, and at least one next step. CI runs it under `scripts/offline.sh` (no network route) with `PIP_NO_INDEX=1` and a wheel folder downloaded in an earlier online step, so `./run.sh` itself, install included, runs offline. I ran the same command locally under `unshare --net`: 1 passed.
+
+### 15.6 The results page
+
+The page is static HTML, so it opens from disk with no server. It is ordered by urgency: needs action, then rejected, then paid. Each card shows the decision, vendor, invoice number and amount, the reason, a numbered list of next steps, and "Good to know" notes such as repaired scan errors. Technical detail (what was read, each check, the approval, the audit trail) sits behind "Show details". Check levels show as "Stops payment", "Needs a person" and "Note" rather than code names. The old live server, its five-second refresh, and the screenshot scripts were removed. Screenshots now come from the e2e run.
+
+### 15.7 Known gaps
+
+- The rules-based reader cannot parse some layouts (pipe tables, camelCase JSON, email bodies, dot-leader tax lines). Those invoices are held. An LLM reader would recover most of them, but the run is offline by default.
+- Stock is checked per invoice against starting inventory, not drawn down across the batch. The case brief describes each invoice that way.
+- 1005's remit address is 1600 Pennsylvania Ave. Nothing checks addresses, because there is no address master.

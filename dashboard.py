@@ -18,6 +18,7 @@ from invoice_agents.domain import SEVERITY, FlagCode, Severity, money as _money
 from invoice_agents.store import Ledger
 
 ROOT = Path(__file__).resolve().parent
+SEVERITY_WORDS = {Severity.BLOCK: "Stops payment", Severity.REVIEW: "Needs a person", Severity.INFO: "Note"}
 
 # Display order is the order of urgency: what needs a person first.
 DECISIONS = {
@@ -130,7 +131,7 @@ def _read(inv: dict, res: dict) -> str:
 
 def _checks(res: dict) -> str:
     flags = res.get("flags", [])
-    rows = "".join(f"<tr><td>{e(SEVERITY[FlagCode(f['code'])].value)}</td><td>{e(f['message'])}</td></tr>" for f in flags)
+    rows = "".join(f"<tr><td>{SEVERITY_WORDS[SEVERITY[FlagCode(f['code'])]]}</td><td>{e(f['message'])}</td></tr>" for f in flags)
     return f"<div><h4>Checks that raised something</h4><table>{rows or '<tr><td>None. Every check passed.</td></tr>'}</table></div>"
 
 

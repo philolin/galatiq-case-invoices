@@ -32,7 +32,7 @@ def test_run_sh_on_a_fresh_clone_shows_every_invoice_with_the_expected_decision(
     page_file = clone / "var/dashboard.html"
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
-        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        page = browser.new_page(viewport={"width": 1280, "height": 900}, device_scale_factor=2)
         page.goto(page_file.as_uri())
         expect(page.locator("h1")).to_have_text("Invoice results")
         expect(page.locator("article.inv")).to_have_count(len(gold))
@@ -55,4 +55,8 @@ def test_run_sh_on_a_fresh_clone_shows_every_invoice_with_the_expected_decision(
             out.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=out / "dashboard_top.png")
             page.screenshot(path=out / "dashboard_full.png", full_page=True)
+            for name, file in (("rejected", "invoice_1003.txt"), ("paid", "invoice_1012.pdf")):
+                card = page.locator(f"article.inv[data-file='{file}']")
+                card.locator("summary").click()
+                card.screenshot(path=out / f"dashboard_{name}_card.png")
         browser.close()
