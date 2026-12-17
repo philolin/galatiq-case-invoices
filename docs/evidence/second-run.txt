@@ -1,18 +1,18 @@
 $ second_run
-# commit 4b80ebd · 2026-12-17T16:10:17Z · run by scripts/evidence.sh
+# commit bb8fb90 · 2026-12-17T16:31:18Z · run by scripts/evidence.sh
 
-commit 4b80ebd
+commit bb8fb90
 == first ./run.sh
-5 paid ($19,140.00) · 6 rejected · 9 held for review
+4 paid ($17,250.00) · 6 rejected · 10 held for review
 Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
 
-Results page: /tmp/tmp.BfsqB10rCc/clone/var/dashboard.html
-20 decisions; 5 bank transfers: TX-03392DA323 TX-43D334F532 TX-6313E50E04 TX-70316FA023 TX-EE45D4573F
+Results page: /tmp/tmp.oYePRq4OMd/clone/var/dashboard.html
+20 decisions; 4 bank transfers: TX-178595045B TX-44A6F5E6AE TX-54BACD6F23 TX-65E0533844
 == second ./run.sh on the same folder
 0 paid ($0.00) · 0 rejected · 0 held for review · 20 already decided by an earlier run, nothing redone or paid again
 Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
 
-Results page: /tmp/tmp.BfsqB10rCc/clone/var/dashboard.html
-20 decisions; 5 bank transfers: TX-03392DA323 TX-43D334F532 TX-6313E50E04 TX-70316FA023 TX-EE45D4573F
+Results page: /tmp/tmp.oYePRq4OMd/clone/var/dashboard.html
+20 decisions; 4 bank transfers: TX-178595045B TX-44A6F5E6AE TX-54BACD6F23 TX-65E0533844
 
 # exit code 0
