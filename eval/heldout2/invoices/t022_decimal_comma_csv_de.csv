@@ -1,0 +1,13 @@
+Rechnungsnummer;2026-68433
+Lieferant;Consolidated Materials Group
+Rechnungsdatum;2026-05-19
+Fälligkeitsdatum;2026-07-03
+Zahlungsbedingungen;Net 45
+Währung;USD
+
+Artikel;Menge;Einzelpreis;Betrag
+GadgetX;3;750,00;2.250,00
+WidgetB;4;500,00;2.000,00
+;;Zwischensumme;4.250,00
+;;MwSt (0%);0,00
+;;Gesamtbetrag;4.250,00

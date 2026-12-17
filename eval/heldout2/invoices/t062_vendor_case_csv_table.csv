@@ -1,0 +1,15 @@
+TAX INVOICE
+Bill No,INV-70264
+Seller,RELIABLE COMPONENTS INC.
+Bill To,Acme Corp
+Issued,2026-05-14
+Payment Due,2026-07-13
+Payment Terms,Net 60
+Currency,USD
+
+Item,Quantity,Unit Price,Amount
+WidgetA,3,250.00,750.00
+WidgetB,4,500.00,2000.00
+,,Merchandise Total,2750.00
+,,Tax (9%),247.50
+,,Balance,2997.50

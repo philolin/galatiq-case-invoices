@@ -48,7 +48,15 @@ jobs:
         run: scripts/offline.sh python -m eval.score --strict --title "dev set (data/invoices)"
 
       - name: Score the blind held-out set (fails on any wrong payment)
-        run: scripts/offline.sh python -m eval.score --gold eval/heldout/gold.json --invoices eval/heldout/invoices --title "held-out (seed 31337)"
+        run: scripts/offline.sh python -m eval.score --gold eval/heldout/gold.json --invoices eval/heldout/invoices --title "held-out (seed 31337, layout mutations)"
+
+      - name: Score held-out seed 4721 (every trap, hand-written gold; fails on any wrong payment)
+        run: scripts/offline.sh python -m eval.score --gold eval/heldout2/gold.json --invoices eval/heldout2/invoices --title "held-out (seed 4721, traps)"
+
+      - name: Chaos run (bank declines and lost answers, process killed mid-batch, reruns; checks every money invariant)
+        run: |
+          scripts/offline.sh python -m eval.chaos --invoices data/invoices
+          scripts/offline.sh python -m eval.chaos --invoices eval/heldout2/invoices --seed 11
 
       - name: Replay every decision from the audit trail
         run: |

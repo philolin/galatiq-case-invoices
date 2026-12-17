@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<invoice type="invoice">
+  <header>
+    <invoice_number>WI9216</invoice_number>
+    <vendor>Widgets Inc.</vendor>
+    <bill_to>Acme Corp</bill_to>
+    <date>03/04/2026</date>
+    <due_date>03/19/2026</due_date>
+    <currency>USD</currency>
+    <payment_terms>Net 15</payment_terms>
+  </header>
+  <line_items>
+    <item>
+      <name>WidgetB</name>
+      <quantity>4</quantity>
+      <unit_price>500.00</unit_price>
+      <amount>2000.00</amount>
+    </item>
+    <item>
+      <name>GadgetX</name>
+      <quantity>3</quantity>
+      <unit_price>750.00</unit_price>
+      <amount>2250.00</amount>
+    </item>
+  </line_items>
+  <totals>
+    <subtotal>4250.00</subtotal>
+    <tax_rate>0.0650</tax_rate>
+    <tax_amount>276.25</tax_amount>
+    <total>4526.25</total>
+  </totals>
+</invoice>

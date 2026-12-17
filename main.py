@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 from invoice_agents import render  # noqa: E402
 from invoice_agents.llm import make_llm  # noqa: E402
 from invoice_agents.orchestrator import Pipeline, collect  # noqa: E402
-from invoice_agents.store import Ledger, Reference  # noqa: E402
+from invoice_agents.store import Ledger, LedgerBusy, Reference  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -44,9 +44,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.reset:
         for suffix in ("", "-wal", "-shm"):
             Path(f"{args.state}{suffix}").unlink(missing_ok=True)
-    if not args.inventory.exists():
-        from seed_inventory import seed
-        seed(args.inventory)
     ledger = Ledger(args.state)
 
     if args.replay:
@@ -73,13 +70,17 @@ def main(argv: list[str] | None = None) -> int:
     if not args.json:
         mode = llm.label if llm else "off (rules only: deterministic extraction and approval)"
         console.print(f"[bold]Acme AP pipeline[/bold] · {len(paths)} invoice(s) · LLM: {mode} · ledger: {args.state.relative_to(ROOT) if args.state.is_relative_to(ROOT) else args.state}")
-    def show(result) -> None:
-        if args.json:
-            print(result.model_dump_json())
-        elif not args.summary_only:
-            console.print(render.card(result))
-
-    results = pipeline.run_batch(paths, show)
+    results = []
+    try:
+        for result in pipeline.decide(paths):
+            results.append(result)
+            if args.json:
+                print(result.model_dump_json())
+            elif not args.summary_only:
+                console.print(render.card(result))
+    except LedgerBusy as e:
+        console.print(f"[red]{e}[/red]")
+        return 1
     batch = args.state.parent / "last_batch.json"  # what this run covered, so the results page shows this run and not the whole ledger
     batch.write_text(json.dumps([r.trace_id for r in results]))
     if not args.json:

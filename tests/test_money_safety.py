@@ -101,10 +101,10 @@ def test_changed_bank_details_alone_is_a_fraud_signal(pipeline, tmp_path, ledger
 def test_resuming_a_pending_payment_with_a_different_amount_is_refused(ledger):
     from invoice_agents.payment import PaymentRefused, idempotency_key, pay
     k = idempotency_key("V001", "INV-9")
-    ledger.conn.execute("INSERT INTO payments (idempotency_key, trace_id, vendor_id, invoice_number, amount, currency, status, created_at) "
-                        "VALUES (?, 'traceA', 'V001', 'INV-9', '100.00', 'USD', 'pending', 'x')", (k,))
+    ledger.conn.execute("INSERT INTO payments (idempotency_key, trace_id, vendor_id, invoice_number, amount, currency, status, created_at, file, sha256) "
+                        "VALUES (?, 'traceA', 'V001', 'INV-9', '100.00', 'USD', 'pending', 'x', 'a.json', 'sha-a')", (k,))
     with pytest.raises(PaymentRefused):
-        pay(ledger, "traceB", "V001", "Widgets Inc.", "INV-9", Decimal("5000.00"), "USD")
+        pay(ledger, "traceB", "a.json", "sha-a", "V001", "Widgets Inc.", "INV-9", Decimal("5000.00"), "USD")
     assert transfers(ledger) == 0
 
 

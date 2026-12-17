@@ -1,0 +1,28 @@
+From: "Global Supply Chain Partners Billing" <billing@globalsupplychainpartners.example>
+To: Accounts Payable <ap@acme-corp.example>
+Subject: Invoice 2026-97388
+Date: Sat, 11 Apr 2026 09:48:00 -0500
+Message-ID: <7b118bd8035a@globalsupplychainpartners.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Hello,
+
+Please find below our invoice 2026-97388 dated Apr 11, 2026 for your recent order.
+
+  - 1 x WidgetA at $250.00 each = $250.00
+  - 3 x GadgetX at $750.00 each = $2,250.00
+  - 2 x WidgetB at $500.00 each = $1,000.00
+
+Sub-total: $3,500.00
+Tax (0%): $0.00
+Amount Due: $3,500.00
+
+Payment terms are Net 30, so payment is due by May 11, 2026. All amounts are in USD.
+Amount in words: Three thousand five hundred dollars
+
+Thanks,
+Global Supply Chain Partners
+Accounts Receivable
+500 Logistics Way, Memphis, TN 38118

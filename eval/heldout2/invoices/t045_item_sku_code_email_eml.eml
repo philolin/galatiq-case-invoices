@@ -1,0 +1,25 @@
+From: "Global Supply Chain Partners Billing" <billing@globalsupplychainpartners.example>
+To: Accounts Payable <ap@acme-corp.example>
+Subject: Invoice INV-25318
+Date: Mon, 04 May 2026 09:50:00 -0500
+Message-ID: <2fee9ded96a9@globalsupplychainpartners.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Hello,
+
+Please find below our invoice INV-25318 dated May 4, 2026 for your recent order.
+
+  - 2 x WA-100 at $250.00 each = $500.00
+
+Sub-total: $500.00
+Tax (8.25%): $41.25
+Grand Total: $541.25
+
+Payment terms are Net 15, so payment is due by May 19, 2026. All amounts are in USD.
+
+Thanks,
+Global Supply Chain Partners
+Accounts Receivable
+500 Logistics Way, Memphis, TN 38118

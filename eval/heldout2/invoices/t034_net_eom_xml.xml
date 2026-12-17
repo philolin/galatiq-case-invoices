@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<invoice type="invoice">
+  <header>
+    <invoice_number>PP50604</invoice_number>
+    <vendor>Precision Parts Ltd.</vendor>
+    <bill_to>Acme Corp</bill_to>
+    <date>2026-04-05</date>
+    <due_date>2026-05-30</due_date>
+    <currency>USD</currency>
+    <payment_terms>Net 30 EOM</payment_terms>
+  </header>
+  <line_items>
+    <item>
+      <name>GadgetX</name>
+      <quantity>3</quantity>
+      <unit_price>750.00</unit_price>
+      <amount>2250.00</amount>
+    </item>
+    <item>
+      <name>WidgetB</name>
+      <quantity>2</quantity>
+      <unit_price>500.00</unit_price>
+      <amount>1000.00</amount>
+    </item>
+  </line_items>
+  <totals>
+    <subtotal>3250.00</subtotal>
+    <tax_rate>0.0650</tax_rate>
+    <tax_amount>211.25</tax_amount>
+    <total>3461.25</total>
+  </totals>
+</invoice>

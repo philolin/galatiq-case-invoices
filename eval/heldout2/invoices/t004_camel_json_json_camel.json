@@ -1,0 +1,33 @@
+{
+  "invoiceNumber": "INV-96831",
+  "vendor": "Global Supply Chain Partners",
+  "billTo": "Acme Corp",
+  "invoiceDate": "2026-03-09",
+  "dueDate": "2026-03-24",
+  "paymentTerms": "Net 15",
+  "currency": "USD",
+  "lineItems": [
+    {
+      "description": "WidgetB",
+      "qty": 3,
+      "unitPrice": 500.0,
+      "lineTotal": 1500.0
+    },
+    {
+      "description": "GadgetX",
+      "qty": 3,
+      "unitPrice": 750.0,
+      "lineTotal": 2250.0
+    },
+    {
+      "description": "WidgetA",
+      "qty": 2,
+      "unitPrice": 250.0,
+      "lineTotal": 500.0
+    }
+  ],
+  "subTotal": 4250.0,
+  "taxRate": 0.1,
+  "taxTotal": 425.0,
+  "grandTotal": 4675.0
+}

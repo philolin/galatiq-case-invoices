@@ -1,0 +1,26 @@
+From: "Summit Manufacturing Co. Billing" <billing@summitmanufacturingco.example>
+To: Accounts Payable <ap@acme-corp.example>
+Subject: Invoice INV-28584
+Date: Tue, 05 May 2026 09:53:00 -0500
+Message-ID: <348859f73142@summitmanufacturingco.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Hello,
+
+Please find below our invoice INV-28584 dated May 5, 2026 for your recent order.
+
+  - 4 x WidgetB at $500.00 each = $2,000.00
+  - 1 x GadgetX at $750.00 each = $750.00
+
+Subtotal: $2,750.00
+Tax (9%): $247.50
+Amount Due: $2,997.50
+
+Payment terms are Net 45, so payment is due by Jun 19, 2026. All amounts are in USD.
+
+Thanks,
+Summit Manufacturing Co.
+Accounts Receivable
+410 Summit Ave, Rochester, NY 14607

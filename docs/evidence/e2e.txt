@@ -1,5 +1,5 @@
 $ offline env CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome PIP_NO_INDEX=1 PIP_FIND_LINKS=/tmp/evidence-wheelhouse python -m pytest e2e -q -s -p no:cacheprovider
-# commit 6abfc23 · 2026-12-17T16:32:05Z · run by scripts/evidence.sh
+# commit bdcc66b · 2026-12-17T17:15:14Z · run by scripts/evidence.sh
 
 Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca0/inventory.db: 4 inventory items, 12 vendors
 .Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca1/inventory.db: 4 inventory items, 12 vendors
@@ -34,6 +34,13 @@ Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca0/inventory.d
 .Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca30/inventory.db: 4 inventory items, 12 vendors
 .Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca31/inventory.db: 4 inventory items, 12 vendors
 .Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca32/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca33/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca34/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca35/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca36/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca37/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca38/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca39/inventory.db: 4 inventory items, 12 vendors
 ..
 [outcome_paid]
   a.json               Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
@@ -42,7 +49,7 @@ Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca0/inventory.d
   a.json               Paid             rule=-                      why: Every check passed. Amounts of $5,000 to $25,000 need VP sign-off; in  | next: No oneNothing to do. The money was sent to Widgets Inc.
 .
 [outcome_held]
-  a.json               Held for review  rule=PRICE_VARIANCE         why: WidgetA is billed at $300.00, 20% above our catalog price of $250.00. | next: PurchasingConfirm the higher price with whoever placed the o
+  a.json               Held for review  rule=PRICE_VARIANCE         why: WidgetA is billed at $300.00 a unit, 20% above our catalog price of $2 | next: PurchasingConfirm the higher price with whoever placed the o
 .
 [outcome_rejected]
   a.json               Rejected         rule=NONPOSITIVE_QUANTITY   why: WidgetA is billed with a quantity of -2, which is not a real order. | next: Accounts payableAsk the vendor to resend a normal invoice; r
@@ -102,13 +109,13 @@ Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca0/inventory.d
   a.json               Held for review  rule=TAX_MISMATCH           why: Tax at 8.00% of $500.00 is $40.00, but the invoice charges $50.00. | next: Accounts payableAsk the vendor for a corrected invoice with 
 .
 [rule_total_mismatch]
-  a.json               Held for review  rule=TOTAL_MISMATCH         why: The total is $550.00, but subtotal, tax and shipping add up to $500.00 | next: Accounts payableAsk the vendor for a corrected invoice; do n
+  a.json               Held for review  rule=TOTAL_MISMATCH         why: The total is $550.00, but subtotal, tax and charges add up to $500.00  | next: Accounts payableAsk the vendor for a corrected invoice; do n
 .
 [rule_negative_total]
   a.json               Rejected         rule=NEGATIVE_TOTAL         why: The total is -$500.00, which is not an amount we can pay. | next: Accounts payableAsk the vendor to resend a normal invoice; r
 .
 [rule_price_variance]
-  a.json               Held for review  rule=PRICE_VARIANCE         why: WidgetA is billed at $300.00, 20% above our catalog price of $250.00. | next: PurchasingConfirm the higher price with whoever placed the o
+  a.json               Held for review  rule=PRICE_VARIANCE         why: WidgetA is billed at $300.00 a unit, 20% above our catalog price of $2 | next: PurchasingConfirm the higher price with whoever placed the o
 .
 [rule_non_usd_currency]
   a.json               Held for review  rule=NON_USD_CURRENCY       why: Billed in EUR, not dollars, so its prices could not be compared with o | next: TreasuryConvert 500.00 EUR to dollars at today's rate and ch
@@ -117,7 +124,7 @@ Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca0/inventory.d
   a.json               Held for review  rule=DUE_BEFORE_TERMS       why: Due Mar 2, 2026, but Net 30 from the invoice date means Apr 1, 2026 (3 | next: Accounts payableSchedule payment for Apr 1, 2026 as the term
 .
 [rule_fraud_signals]
-  a.json               Held for review  rule=FRAUD_SIGNALS          why: The invoice uses pressure tactics typical of invoice fraud: urgency (' | next: SecurityTreat it as possible fraud: do not pay it or reply t
+  a.json               Held for review  rule=FRAUD_SIGNALS          why: The invoice uses tactics typical of invoice fraud: urgency ('URGENT'), | next: SecurityTreat it as possible fraud: do not pay it or reply t
 .
 [rule_duplicate_invoice]
   a.json               Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
@@ -138,7 +145,43 @@ Seeded /tmp/pytest-of-root/pytest-14/test_the_rule_named_by_each_ca0/inventory.d
   a.json               Held for review  rule=MISSING_LINE_ITEMS     why: No line items could be read, so nothing could be checked against inven | next: Accounts payableOpen the original document and enter the lin
 .
 [rule_unsupported_charges]
-  a.json               Held for review  rule=UNSUPPORTED_CHARGES    why: Shipping of $400.00 is more than 10% of the goods ($500.00). | next: Accounts payableAsk the vendor to justify the shipping charg
+  a.json               Held for review  rule=UNSUPPORTED_CHARGES    why: Shipping and fees of $400.00 are more than 10% of the goods ($500.00). | next: Accounts payableAsk the vendor to justify the shipping charg
+.
+[rule_interpretation]
+  a.json               Paid             rule=INTERPRETATION         why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+.
+[rule_pressure_language]
+  a.json               Paid             rule=PRESSURE_LANGUAGE      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+.
+[rule_amount_words_mismatch]
+  a.json               Held for review  rule=AMOUNT_WORDS_MISMATCH  why: The total is $500.00 in figures but 'Four hundred dollars and 00/100'  | next: Accounts payableAsk the vendor which amount is right and for
+.
+[rule_credit_memo]
+  a.json               Held for review  rule=CREDIT_MEMO            why: This is a credit memo for $500.00, not a bill. Nothing is paid. | next: Accounts payableRecord the credit against Widgets Inc.'s acc
+.
+[rule_payee_mismatch]
+  a.json               Held for review  rule=PAYEE_MISMATCH         why: The invoice is from Widgets Inc. but asks for payment to Northwind Fac | next: SecurityDo not pay Northwind Factoring LLC. Confirm with Wid
+.
+[rule_prompt_injection]
+  a.json               Held for review  rule=PROMPT_INJECTION       why: The invoice contains instructions aimed at an automated approval syste | next: SecurityTreat it as attempted fraud: do not pay it. Confirm 
+.
+[rule_split_below_tier]
+  a.json               Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+  b.json               Held for review  rule=SPLIT_BELOW_TIER       why: $4,750.00 and INV-9001 ($4,500.00, a.json) are both just under the $5, | next: PurchasingCheck with whoever placed the orders whether these
+.
+[rule_future_dated]
+  a.json               Held for review  rule=FUTURE_DATED           why: The invoice is dated Mar 2, 2099, which is in the future. | next: Accounts payableAsk the vendor why the invoice is dated ahea
+.
+[rule_multiple_invoices]
+  a.txt                Held for review  rule=MULTIPLE_INVOICES      why: The file seems to hold several invoices (2 invoice numbers, but not ev | next: Accounts payableSplit the file into one invoice each and pro
+.
+[edge_two_invoices_in_one_file]
+  a.json#1             Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+  a.json#2             Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+.
+[edge_wrong_extension_and_utf16]
+  a.txt                Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+  b.csv                Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
 .
 [edge_empty_file]
   a.txt                Held for review  rule=UNREADABLE_DOCUMENT    why: The file could not be read (file is empty). | next: Accounts payableOpen the original file and enter the invoice
@@ -176,7 +219,7 @@ Results page: /tmp/pytest-of-root/pytest-14/test_sample_invoices_match_the0/clon
   invoice_1008.txt     Rejected         rule=-                      why: None of the billed products are in our catalog (SuperGizmo, MegaSprock | next: Accounts payableTell the vendor we have no record of buying 
   invoice_1009.json    Rejected         rule=-                      why: WidgetA is billed with a quantity of -5, which is not a real order.
 Th | next: Accounts payableFind out which vendor sent it and ask them t
-  invoice_1010.txt     Held for review  rule=-                      why: WidgetA (rush order) is billed at $300.00, 20% above our catalog price | next: PurchasingConfirm the higher price with whoever placed the o
+  invoice_1010.txt     Held for review  rule=-                      why: WidgetA (rush order) is billed at $300.00 a unit, 20% above our catalo | next: PurchasingConfirm the higher price with whoever placed the o
   invoice_1011.pdf     Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Summit Manufactur
   invoice_1011.txt     Rejected         rule=-                      why: This is another copy of invoice_1011.pdf, which was already paid. | next: Accounts payableNothing to pay. File it with invoice_1011.pd
   invoice_1012.pdf     Held for review  rule=-                      why: Some characters were printed as letters where digits belong: '26-Jan-2 | next: SecurityBefore paying, confirm with QuickShip Distributors t
@@ -190,6 +233,6 @@ Th | next: Accounts payableFind out which vendor sent it and ask them t
   steps invoice_1005.json    read=done extract=done validate=stopped approve=not_reached pay=not_reached | next: Purchasing
   steps invoice_1003.txt     read=done extract=done validate=stopped approve=not_reached pay=not_reached | next: Security
 .
-74 passed in 141.57s (0:02:21)
+92 passed in 178.72s (0:02:58)
 
 # exit code 0
