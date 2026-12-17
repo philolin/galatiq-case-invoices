@@ -116,8 +116,9 @@ class Pipeline:
 
         inv = parse(doc)
         audit("extract", f"parser:{doc.kind}", "parsed", {"invoice": inv.model_dump(mode="json")})
+        llm_flags: list[Flag] = []
         if self.llm is not None and doc.kind in ("text", "pdf"):
-            inv = self._llm_extract(inv, doc.text, audit)
+            inv, llm_flags = self._llm_extract(inv, doc.text, audit)
 
         if self.ref.unavailable:  # nothing can be checked against inventory or the vendor master: hold, and decide again next run
             flag = Flag(code=FlagCode.INVENTORY_UNAVAILABLE, field="inventory",
@@ -129,7 +130,7 @@ class Pipeline:
             r.reasons, r.also_found, r.next_steps = explain(r)
             return r
         val = validate(inv, doc.text, self.ref, self.ledger, trace_id, doc.sha256)
-        flags = val.flags
+        flags = val.flags + llm_flags
         tier = tier_for(inv.total)
         audit("validate", "validator", f"{len(flags)} flags", {"flags": [f.model_dump(mode="json") for f in flags], "vendor": val.vendor.__dict__,
                                                                "computed_subtotal": str(val.computed_subtotal), "confidence": val.confidence, "tier": tier})
@@ -153,22 +154,23 @@ class Pipeline:
         result.reasons, result.also_found, result.next_steps = explain(result)
         return result
 
-    def _llm_extract(self, det: Invoice, text: str, audit) -> Invoice:
+    def _llm_extract(self, det: Invoice, text: str, audit) -> tuple[Invoice, list[Flag]]:
         try:
             llm_inv, retries = agents.llm_extract(self.llm, text)
         except CassetteMiss as e:
             self.notes.append("LLM extraction skipped: no recorded response for this document (deterministic parse used).")
             audit("extract", "llm", "skipped", {"reason": "cassette miss", "key": str(e)})
-            return det
+            return det, []
         except (StructuredOutputError, LLMError) as e:
             self.notes.append(f"LLM extraction failed ({type(e).__name__}); deterministic parse used.")
             audit("extract", "llm", "failed", {"error": repr(e)})
-            return det
-        merged, disagreements = agents.reconcile(det, llm_inv)
-        audit("extract", self.llm.label, "reconciled", {"invoice": merged.model_dump(mode="json"), "llm_invoice": llm_inv.model_dump(mode="json"), "disagreements": disagreements, "schema_retries": retries})
+            return det, []
+        merged, disagreements, ungrounded = agents.reconcile(det, llm_inv, text)
+        audit("extract", self.llm.label, "reconciled", {"invoice": merged.model_dump(mode="json"), "llm_invoice": llm_inv.model_dump(mode="json"), "disagreements": disagreements,
+                                                        "ungrounded": [f.evidence for f in ungrounded], "schema_retries": retries})
         if disagreements:
             self.notes.append(f"Parser and LLM disagree on: {', '.join(disagreements)}.")
-        return merged
+        return merged, ungrounded
 
     def _approve(self, result: RunResult, inv: Invoice, flags: list[Flag], tier: Tier, file: str, trace_id: str, audit) -> Verdict:
         if tier is Tier.AUTO:
