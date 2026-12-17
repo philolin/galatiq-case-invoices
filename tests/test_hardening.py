@@ -17,7 +17,8 @@ def write(tmp_path, name: str, body: str, qty: int = 20, item: str = "GadgetX", 
     d.mkdir(exist_ok=True)
     (d / name).write_text(
         f"INVOICE\n\nVendor: Gadgets Co.\nInvoice #: {name[:-4]}\nDate: 2026-01-30\nDue Date: 2026-03-01\n"
-        f"Payment Terms: Net 30\n\nItems:\n  {item}  qty {qty}  @ $750 ea\n\nTotal: ${qty * 750:,}.00\n{extra}\n{body}\n"
+        f"Payment Terms: Net 30\n\nItems:\n  {item}  qty {qty}  @ $750 ea\n\n"
+        f"Total: ${qty * 750:,}.00\n{extra}\n{body}\n"
     )
     return d / name
 
