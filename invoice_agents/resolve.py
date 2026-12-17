@@ -76,35 +76,55 @@ def resolve(ledger: Ledger, ref: str, action: Action, by: str | None, note: str 
     note = clean("why", note)
     with ledger.exclusive():
         settle_pending(ledger)  # money the bank may have moved counts as paid before we look
-        run = ledger.run_to_resolve(ref)
-        if run is None:
-            raise ResolveRefused(f"No invoice or trace id matches {ref!r}.")
-        file, trace = run["file"], run["trace_id"]
-        earlier = ledger.resolution(trace)
-        if earlier is not None:
-            raise AlreadyResolved(_already(file, earlier), earlier["decision"])
-        if run["outcome"] != Outcome.HELD:
-            raise ResolveRefused(f"{file} was {run['outcome']}, not held. Only a held invoice can be resolved.")
-        if run["retryable"]:
-            raise ResolveRefused(
-                f"{file} was held for a fault of ours, not for a person to decide. Run ./run.sh again and it is "
-                "decided afresh."
-            )
-        result = RunResult.model_validate_json(run["result_json"])
+        run = held_run(ledger, ref)
         if action is Action.REJECT:
             with ledger.transaction():
-                ledger.record_resolution(trace, "rejected", by, note)
-            return Resolved(file, trace, "rejected", by, note)
-        return _pay(ledger, run["sha256"], result, by, note)
+                ledger.record_resolution(run["trace_id"], "rejected", by, note)
+            return Resolved(run["file"], run["trace_id"], "rejected", by, note)
+        return _pay(ledger, run, by, note)
 
 
-def _pay(ledger: Ledger, sha256: str | None, result: RunResult, by: str, note: str) -> Resolved:
-    file, trace, inv = result.file, result.trace_id, result.invoice
+def held_run(ledger: Ledger, ref: str):
+    """The run `ref` names, if a person can still answer it. Raises ResolveRefused (AlreadyResolved) otherwise."""
+    run = ledger.run_to_resolve(ref)
+    if run is None:
+        raise ResolveRefused(f"No invoice or trace id matches {ref!r}.")
+    earlier = ledger.resolution(run["trace_id"])
+    if earlier is not None:
+        raise AlreadyResolved(_already(run["file"], earlier), earlier["decision"])
+    if run["outcome"] != Outcome.HELD:
+        raise ResolveRefused(f"{run['file']} was {run['outcome']}, not held. Only a held invoice can be resolved.")
+    if run["retryable"]:
+        raise ResolveRefused(
+            f"{run['file']} was held for a fault of ours, not for a person to decide. Run ./run.sh again and it is "
+            "decided afresh."
+        )
+    return run
+
+
+def payment_preview(ledger: Ledger, ref: str) -> tuple[str, str, str]:
+    """What paying would send, for the confirmation: (file, amount text, payee). Refuses like resolve does."""
+    result = RunResult.model_validate_json(held_run(ledger, ref)["result_json"])
+    inv = result.invoice
+    _payable(result)
+    assert inv is not None
+    return result.file, money(inv.total, inv.currency), result.vendor_master_name or inv.vendor_name or ""
+
+
+def _payable(result: RunResult) -> None:
+    inv = result.invoice
     if inv is None or not result.vendor_id or inv.total is None or inv.total <= 0 or not inv.currency:
         raise ResolveRefused(
-            f"{file} cannot be paid from here: it has no vendor on the approved list, no invoice number or no "
+            f"{result.file} cannot be paid from here: it has no vendor on the approved list, no invoice number or no "
             "readable total. Reject it, or fix the invoice and send it through again."
         )
+
+
+def _pay(ledger: Ledger, run, by: str, note: str) -> Resolved:
+    result = RunResult.model_validate_json(run["result_json"])
+    sha256, file, trace, inv = run["sha256"], result.file, result.trace_id, result.invoice
+    _payable(result)
+    assert inv is not None and inv.total is not None and inv.currency
     payee = result.vendor_master_name or inv.vendor_name or ""
     try:
         paid = pay(ledger, trace, file, sha256, result.vendor_id, payee, inv.invoice_number, inv.total, inv.currency)
