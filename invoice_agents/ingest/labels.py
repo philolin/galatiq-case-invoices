@@ -360,12 +360,25 @@ def _split_line(line: str) -> list[str]:
     for cell in cells:  # 'Invoice Date: 2026-03-04' inside one cell is a label and a value
         m = re.match(r"^([A-Za-zÄÖÜäöüß][\w .#&/'-]{0,40}?)\s*(\([^)]*\))?\s*:\s+(\S.*)$", cell)
         if m and not re.match(r"^\d", m.group(1)):
-            out += [f"{m.group(1)}{' ' + m.group(2) if m.group(2) else ''}:", m.group(3)]
+            out += [f"{m.group(1)}{' ' + m.group(2) if m.group(2) else ''}:", *_more_labels(m.group(3))]
         elif m := _bare_label(cell):
             out += [f"{m.group(1)}:", m.group(2)]
         else:
             out.append(cell)
     return out
+
+
+def _more_labels(value: str) -> list[str]:
+    """'March 3, 2026 Terms: Net 30 Due: April 2, 2026' -> the date, then each further label and its value. Only a
+    known label splits the value, so a colon inside an ordinary value stays put."""
+    for colon in re.finditer(r":\s+(?=\S)", value):
+        words = value[: colon.start()].split(" ")
+        for n in range(min(4, len(words) - 1), 0, -1):
+            label = " ".join(words[-n:])
+            if re.fullmatch(r"[A-Za-z][A-Za-z .#&/'-]*", label) and (_label_name(label) or _column_role(label)):
+                head = " ".join(words[:-n]).strip()
+                return [head, f"{label}:", *_more_labels(value[colon.end() :])]
+    return [value]
 
 
 def _bare_label(cell: str) -> re.Match | None:

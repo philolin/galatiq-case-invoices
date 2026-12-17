@@ -200,3 +200,13 @@ def test_the_standard_grade_word_after_an_item_name_is_not_part_of_it(printed):
     from invoice_agents import normalize
 
     assert normalize.item_keys(printed)[0] == "gasketkit"
+
+
+def test_several_labels_on_one_line_separated_by_single_spaces():
+    inv = parse_text(
+        "Invoice No: GQ-4\nInvoice Date: March 3, 2026 Terms: Net 30 Due: April 2, 2026\n"
+        "Item: Gasket Kit Qty: 4 Price: $12.50 Amount: $50.00\nTotal: $50.00\nNote: call at 10:30 re: dock\n"
+    )
+    assert (inv.invoice_date, inv.payment_terms, inv.due_date) == (date(2026, 3, 3), "Net 30", date(2026, 4, 2))
+    assert items(inv) == [("GasketKit", 4, Decimal("12.50"))]
+    assert inv.notes == "call at 10:30 re: dock"
