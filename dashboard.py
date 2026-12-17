@@ -840,6 +840,7 @@ def _confirm_body(token: str, trace: str, by: str, second: str | None, note: str
         f"<input type='hidden' name='{k}' value='{e(v)}'>"
         for k, v in (("token", token), ("trace", trace), ("note", note), ("action", "pay"))
     )
+    problems = "".join(f"<li>{e(x)}</li>" for x in pre.reasons)
     second_field = (
         "<label>Second approver<input name='second' required maxlength='80' data-testid='confirm-second' "
         f"value='{e(second or '')}'></label>"
@@ -848,6 +849,8 @@ def _confirm_body(token: str, trace: str, by: str, second: str | None, note: str
     )
     return (
         "<h1>Pay this invoice?</h1>"
+        "<h2>It was held because</h2>"
+        f"<ul data-testid='confirm-problems'>{problems}</ul>"
         f"<p class='big' data-testid='confirm-amount'>{e(pre.amount)}</p>"
         f"<p>to <b data-testid='confirm-payee'>{e(pre.payee)}</b>, for {e(pre.file)}.</p>"
         f"<p>Why you are paying it: {e(note)}</p><p>The money is sent once. A second click cannot send it "

@@ -109,3 +109,19 @@ def test_the_page_refuses_one_name_and_shows_both_on_the_confirmation_and_the_ca
     assert code == 303 and transfers(ledger) == 1
     _, after, _ = call(served + headers["Location"])
     assert "intern and Sam" in after
+
+
+def test_the_confirmation_lists_the_problems_before_the_amount_and_payee(big, ledger, served):
+    _, html, _ = call(served + "/")
+    form = {
+        "token": token_of(html),
+        "trace": big.trace_id,
+        "action": "pay",
+        "by": "Dana",
+        "note": "ok",
+        "second": "Sam",
+    }
+    _, body, _ = call(served + "/resolve", form)
+    problem = "WidgetA is billed at $3,000.00 a unit, 1100% above our catalog price of $250.00."
+    assert problem in body and body.index("confirm-problems") < body.index("confirm-amount")
+    assert body.index(problem) < body.index("$30,000.00") < body.index("Consolidated Materials Group")
