@@ -242,3 +242,13 @@ def test_more_line_items_written_as_prose(line):
 def test_an_amount_followed_by_a_sentence():
     inv = parse_text("Invoice No: AW-1\nAmount payable: $2,250.00, due net 30.\n")
     assert (inv.total, inv.payment_terms) == (Decimal("2250.00"), "Net 30")
+
+
+def test_json_line_items_named_by_product_name(tmp_path):
+    path = tmp_path / "inv.json"
+    path.write_text(
+        '{"invoiceNumber": "PN-1", "lineItems": [{"productName": "Gasket Kit", "quantity": 4, "unitPrice": 12.5}],'
+        ' "totals": {"grandTotal": 50.0}}'
+    )
+    (inv,) = parse(read_document(path))
+    assert items(inv) == [("GasketKit", 4, Decimal("12.50"))]
