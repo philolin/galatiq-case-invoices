@@ -63,8 +63,11 @@ def pay(ledger: Ledger, trace_id: str, vendor_id: str | None, payee: str, invoic
         raise
     if existing is not None and existing["status"] == "sent":
         return PaymentResult("already_paid", key, existing["confirmation"], Decimal(existing["amount"]), existing["currency"], payee, existing["trace_id"])
+    if existing is not None and (Decimal(existing["amount"]) != amount or existing["currency"] != currency):
+        raise PaymentRefused(f"an unfinished payment for this invoice (trace {existing['trace_id']}) reserved {existing['amount']} {existing['currency']}, "
+                             f"not {amount} {currency}; a human must reconcile it")
     # new payment, or a 'pending' one left by a crash: the bank dedupes on the key either way
-    receipt = mock_payment(ledger, payee, Decimal(existing["amount"]) if existing else amount, existing["currency"] if existing else currency, key)
+    receipt = mock_payment(ledger, payee, amount, currency, key)
     conn.execute("UPDATE payments SET status = 'sent', confirmation = ? WHERE idempotency_key = ?", (receipt["transfer_id"], key))
     first = existing["trace_id"] if existing else trace_id
     return PaymentResult("sent", key, receipt["transfer_id"], amount, currency, payee, first)

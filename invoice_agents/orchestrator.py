@@ -18,7 +18,7 @@ from .ingest import UnreadableDocument, parse, read_document
 from .llm import LLM, CassetteMiss, LLMError, StructuredOutputError
 from .payment import PaymentRefused, PaymentResult, pay
 from .store import Ledger, Reference, VendorMatch
-from .validation import validate
+from .validation import lines_signature, validate
 
 SUPPORTED = {".txt", ".pdf", ".json", ".csv", ".xml", ".eml", ".md"}
 
@@ -60,12 +60,22 @@ class Pipeline:
         try:
             result = self._run(trace_id, path, audit)
         except Exception as e:  # last line of defense: one bad invoice never stops a batch
-            audit("error", "orchestrator", "exception", {"error": repr(e), "traceback": traceback.format_exc()})
+            self._safe_audit(audit, "error", "orchestrator", "exception", {"error": repr(e), "traceback": traceback.format_exc()})
+            sent = self.ledger.conn.execute("SELECT * FROM payments WHERE trace_id = ?", (trace_id,)).fetchone()
+            paid_note = (f"A payment of {sent['amount']} {sent['currency']} ({sent['status']}, transfer {sent['confirmation']}) was already made for this run; verify it before acting."
+                         if sent else "Nothing was paid.")
             result = RunResult(trace_id=trace_id, file=path.name, outcome=Outcome.HUMAN_REVIEW, error=repr(e),
-                               headline=f"Sent to human review: the pipeline hit an internal error ({type(e).__name__}). Nothing was paid.")
+                               headline=f"Sent to human review: the pipeline hit an internal error ({type(e).__name__}). {paid_note}")
         result.notes = self.notes
         self._finish(result, audit)
         return result
+
+    @staticmethod
+    def _safe_audit(audit, *args) -> None:
+        try:
+            audit(*args)
+        except Exception:
+            pass  # the error path must not raise; the run row and review queue still record the failure
 
     def _run(self, trace_id: str, path: Path, audit) -> RunResult:
         llm_label = self.llm.label if self.llm else "off"
@@ -121,7 +131,7 @@ class Pipeline:
             audit("extract", "llm", "failed", {"error": repr(e)})
             return det
         merged, disagreements = agents.reconcile(det, llm_inv)
-        audit("extract", self.llm.label, "reconciled", {"llm_invoice": llm_inv.model_dump(mode="json"), "disagreements": disagreements, "schema_retries": retries})
+        audit("extract", self.llm.label, "reconciled", {"invoice": merged.model_dump(mode="json"), "llm_invoice": llm_inv.model_dump(mode="json"), "disagreements": disagreements, "schema_retries": retries})
         if disagreements:
             self.notes.append(f"Parser and LLM disagree on: {', '.join(disagreements)}.")
         return merged
@@ -177,13 +187,13 @@ class Pipeline:
     def _finish(self, r: RunResult, audit) -> None:
         inv = r.invoice
         vkey = r.vendor_id or norm.vendor_key(inv.vendor_name if inv else None)
-        audit("decision", "orchestrator", r.outcome.value, {"tier": r.tier, "headline": r.headline,
-                                                             "flags": [f.code for f in r.flags], "decisions": [d.model_dump(mode="json") for d in r.decisions]})
+        self._safe_audit(audit, "decision", "orchestrator", r.outcome.value, {"tier": r.tier, "headline": r.headline,
+                         "flags": [f.code for f in r.flags], "decisions": [d.model_dump(mode="json") for d in r.decisions], "payment": r.payment})
         self.ledger.finish_run(r.trace_id, invoice_number=inv.invoice_number if inv else None, vendor_key=vkey,
                                vendor_name=inv.vendor_name if inv else None, invoice_date=str(inv.invoice_date) if inv and inv.invoice_date else None,
                                total=str(inv.total) if inv and inv.total is not None else None, currency=inv.currency if inv else None,
                                tier=r.tier.value if r.tier else None, outcome=r.outcome.value, headline=r.headline,
-                               confidence=r.confidence, result_json=r.model_dump_json())
+                               confidence=r.confidence, result_json=r.model_dump_json(), lines_sig=lines_signature(inv) if inv else None)
         if r.outcome is Outcome.HUMAN_REVIEW:
             review_flags = [f for f in r.flags if f.severity in (Severity.REVIEW, Severity.BLOCK)] or r.flags
             self.ledger.enqueue_review(r.trace_id, file=r.file, invoice_number=inv.invoice_number if inv else None,

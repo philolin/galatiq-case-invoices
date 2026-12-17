@@ -32,12 +32,17 @@ def money(raw: object) -> Decimal | None:
     s = str(raw).strip()
     if not s:
         return None
-    negative = s.startswith("-") or (s.startswith("(") and s.endswith(")"))
-    s = re.sub(r"[^\d.]", "", s)
-    if not s:
+    negative = bool(re.search(r"^\(.*\)$|-\s*[\d.,]|[\d.,]\s*-$|\bCR\b", s, re.I))
+    num = re.sub(r"[^\d.,]", "", s)
+    if not re.search(r"\d", num):
         return None
+    if "," in num and "." in num:
+        decimal_comma = num.rfind(",") > num.rfind(".")  # 1.234,56 vs 1,234.56
+    else:
+        decimal_comma = bool(re.search(r",\d{1,2}$", num))  # 500,00 vs 1,234
+    num = num.replace(".", "").replace(",", ".") if decimal_comma else num.replace(",", "")
     try:
-        value = Decimal(s).quantize(Decimal("0.01"))
+        value = Decimal(num).quantize(Decimal("0.01"))
     except InvalidOperation:
         return None
     return -value if negative else value
@@ -93,7 +98,10 @@ def invoice_number(raw: str | None) -> str | None:
     if not m:
         return s or None
     prefix = (m.group(1) or "INV").upper()
-    return f"{prefix}-{m.group(2)}"
+    number = m.group(2)
+    if number.isdigit():
+        number = str(int(number))  # INV-01004 and INV-1004 are the same obligation
+    return f"{prefix}-{number}"
 
 
 def sku(description: str) -> tuple[str, str | None]:

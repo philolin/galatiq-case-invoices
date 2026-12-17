@@ -104,3 +104,37 @@ The README's `from xai import Grok` snippet does not match the current SDK. This
 3. With the parser frozen, I wrote a third layout family, `alt2`, and scored seed 11 once (`eval/results/heldout_seed11_final_rules.json`). Those are the numbers reported. Nothing changed after that run.
 
 **Finding from the final run:** one wrong payment (`h55_dup_renumbered_of_h38.json`). Its original, `h38`, was a European semicolon CSV the parser could not read, so it went to review with no fields. The renumbered copy arrived as clean JSON, matched nothing in the ledger, and was paid at VP tier. Nothing was paid twice, but approving h38 from the queue later would pay the same goods twice. Two fixes are planned: re-run duplicate detection when a reviewed item is released for payment, and add delimiter sniffing plus comma decimals in the CSV reader. Neither is in this build, so the reported number stands.
+
+## 12. Independent review, and what changed
+
+A separate review agent audited the branch and reproduced 9 bugs by running code. All 9 are fixed, and each has a regression test in `tests/test_money_safety.py`.
+
+| # | bug | fix |
+|---|---|---|
+| 1 | `€500,00` was read as 50,000.00, then paid at CFO tier | `money()` detects decimal commas (`1.234,56`, `500,00`) |
+| 2 | `$-500.00`, `500.00-` and `500.00 CR` were read as positive and paid | the sign is detected anywhere in the amount, so a credit memo raises `NEGATIVE_TOTAL` and goes to review |
+| 3 | `INV-01004` sent with a new date was paid a second time | canonical invoice numbers drop leading zeros; a new rule matches the same vendor, line items, total and currency within 21 days |
+| 4 | $89,750 shipping on a $250 order was paid, and so was an invoice with no line items | new `UNSUPPORTED_CHARGES` (shipping over 10% of goods, tax over 15%) and `MISSING_LINE_ITEMS`, both review |
+| 5 | "remit to our new bank details" on its own did not flag | changed bank details is a strong signal and flags alone |
+| 6 | resuming a pending payment reported the new amount while the bank paid the reserved one | a pending reservation with a different amount or currency is refused and goes to review |
+| 7 | an error after the bank transfer said "Nothing was paid" | the error path checks the ledger and reports the transfer |
+| 8 | `--replay` re-checked the pipeline's own summary, and the audit table was editable | replay derives the outcome from the validate, approve and pay events; triggers make `audit_events` append-only |
+| 9 | an unreadable layout was rejected on blank-SKU lines instead of being queued | blank descriptions are no longer items, and a block-level flag on an uncertain extraction goes to review |
+
+The resubmission window is a tradeoff. Identical goods, total and currency from one vendor within 21 days is treated as a duplicate. A monthly recurring order falls outside the window and is not caught. On the held-out set the rule holds 5 invoices the gold file calls clean. The generator built those from the same base invoice 1 to 20 days apart, which an AP team would probably want flagged anyway. I count them as errors.
+
+Held-out seed 11 after these fixes. This rerun is no longer blind, because the review read the earlier failures. Results are in `eval/results/heldout_seed11_after_review_fixes.txt`.
+
+| | before review | after review |
+|---|---|---|
+| field accuracy | 482/649 | 482/649 |
+| flag precision / recall | 60/156 / 60/75 | 60/168 / 60/75 |
+| decisions | 46/59 | 45/59 |
+| wrong payments | 1 (h55) | 1 (h55) |
+
+h55 is still paid. Its original is a semicolon CSV the parser cannot read, so there is nothing to match it against. The fix is the one named in §11: re-run duplicate detection when a reviewed item is released.
+
+Not fixed, by choice:
+
+- Non-USD tiers use the face amount, because there are no FX rates. 24,000 GBP is routed to VP, not CFO.
+- Stock is not tracked across invoices (§8).

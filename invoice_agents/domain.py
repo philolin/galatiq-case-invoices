@@ -53,6 +53,8 @@ class FlagCode(StrEnum):
     DUE_BEFORE_TERMS = "DUE_BEFORE_TERMS"
     FRAUD_SIGNALS = "FRAUD_SIGNALS"
     DUPLICATE_INVOICE = "DUPLICATE_INVOICE"
+    MISSING_LINE_ITEMS = "MISSING_LINE_ITEMS"
+    UNSUPPORTED_CHARGES = "UNSUPPORTED_CHARGES"
 
 
 S = Severity
@@ -82,7 +84,14 @@ SEVERITY: dict[FlagCode, Severity] = {
     FlagCode.DUE_BEFORE_TERMS: S.ESCALATE,
     FlagCode.FRAUD_SIGNALS: S.REVIEW,
     FlagCode.DUPLICATE_INVOICE: S.REVIEW,
+    FlagCode.MISSING_LINE_ITEMS: S.REVIEW,
+    FlagCode.UNSUPPORTED_CHARGES: S.REVIEW,
 }
+# When the extraction itself is in doubt, a blocking check may be wrong too, so a human decides.
+UNCERTAIN_EXTRACTION = {FlagCode.UNREADABLE_DOCUMENT, FlagCode.MISSING_INVOICE_NUMBER, FlagCode.MISSING_TOTAL,
+                        FlagCode.MISSING_LINE_ITEMS, FlagCode.LOW_CONFIDENCE, FlagCode.OCR_CORRECTION}
+MAX_SHIPPING_SHARE = Decimal("0.10")
+MAX_TAX_RATE = Decimal("0.15")
 # Product rule: a new or unknown vendor always escalates, in addition to needing onboarding review.
 ESCALATES_TIER = {code for code, sev in SEVERITY.items() if sev is S.ESCALATE} | {
     FlagCode.UNKNOWN_VENDOR, FlagCode.MISSING_VENDOR}
@@ -179,8 +188,11 @@ def critique_rounds(tier: Tier) -> int:
 
 
 def gate(flags: list[Flag]) -> Outcome | None:
-    """Deterministic precedence: any BLOCK rejects, else any REVIEW holds for a human, else approval decides."""
+    """Deterministic precedence: any BLOCK rejects, else any REVIEW holds for a human, else approval decides.
+    A BLOCK found on an uncertain extraction is held for a human instead, since the check may rest on misread data."""
     severities = {f.severity for f in flags}
+    if S.BLOCK in severities and any(f.code in UNCERTAIN_EXTRACTION for f in flags):
+        return Outcome.HUMAN_REVIEW
     if S.BLOCK in severities:
         return Outcome.REJECTED
     if S.REVIEW in severities:

@@ -18,6 +18,11 @@ from typing import Any
 from .normalize import vendor_key
 
 
+# Same vendor, goods and total within this many days is treated as a resubmission; further apart it is
+# more likely a recurring order. See docs/decision-log.md.
+RESUBMISSION_WINDOW_DAYS = 21
+
+
 def now() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds")
 
@@ -79,7 +84,7 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
     trace_id TEXT PRIMARY KEY, file TEXT NOT NULL, sha256 TEXT, started_at TEXT NOT NULL, finished_at TEXT,
     invoice_number TEXT, vendor_key TEXT, vendor_name TEXT, invoice_date TEXT, total TEXT, currency TEXT,
-    tier TEXT, outcome TEXT, headline TEXT, confidence REAL, result_json TEXT);
+    tier TEXT, outcome TEXT, headline TEXT, confidence REAL, result_json TEXT, lines_sig TEXT);
 CREATE TABLE IF NOT EXISTS audit_events (
     trace_id TEXT NOT NULL, seq INTEGER NOT NULL, ts TEXT NOT NULL, stage TEXT NOT NULL, actor TEXT NOT NULL,
     verdict TEXT NOT NULL, evidence_json TEXT NOT NULL, PRIMARY KEY (trace_id, seq));
@@ -92,6 +97,8 @@ CREATE TABLE IF NOT EXISTS payments (
 CREATE TABLE IF NOT EXISTS bank_transfers (
     idempotency_key TEXT PRIMARY KEY, payee TEXT NOT NULL, amount TEXT NOT NULL, currency TEXT NOT NULL,
     transfer_id TEXT NOT NULL, executed_at TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_events BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END;
 """
 
 
@@ -103,6 +110,9 @@ class Ledger:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.executescript(_SCHEMA)
+        columns = {r[1] for r in self.conn.execute("PRAGMA table_info(runs)")}
+        if "lines_sig" not in columns:  # ledgers created before this column existed
+            self.conn.execute("ALTER TABLE runs ADD COLUMN lines_sig TEXT")
 
     # runs ----------------------------------------------------------------------------------
     def start_run(self, trace_id: str, file: str, sha256: str | None) -> None:
@@ -115,17 +125,21 @@ class Ledger:
         self.conn.execute(f"UPDATE runs SET {assignments} WHERE trace_id = ?", (*cols.values(), trace_id))
 
     def prior_runs(self, trace_id: str, vkey: str, invoice_number: str | None, invoice_date: str | None,
-                   total: str | None, sha256: str | None) -> list[sqlite3.Row]:
-        """Earlier runs that look like the same obligation: same file bytes, same vendor+number, or same vendor+date+total."""
+                   total: str | None, sha256: str | None, lines_sig: str | None = None, currency: str | None = None) -> list[sqlite3.Row]:
+        """Earlier runs that look like the same obligation: same file bytes, same vendor+number,
+        same vendor+date+total, or same vendor+line items+total within RESUBMISSION_WINDOW_DAYS."""
         return self.conn.execute(
             """SELECT r.*, p.status AS payment_status FROM runs r
                LEFT JOIN payments p ON p.trace_id = r.trace_id
                WHERE r.trace_id != ? AND r.outcome IS NOT NULL AND (
                     (r.sha256 = ?)
                  OR (r.vendor_key = ? AND ? != '' AND r.invoice_number = ?)
-                 OR (r.vendor_key = ? AND ? != '' AND r.invoice_date = ? AND r.total = ?))
+                 OR (r.vendor_key = ? AND ? != '' AND r.invoice_date = ? AND r.total = ? AND r.currency IS ?)
+                 OR (r.vendor_key = ? AND ? != '' AND r.lines_sig = ? AND r.total = ? AND r.currency IS ?
+                     AND abs(julianday(r.invoice_date) - julianday(?)) <= ?))
                ORDER BY r.started_at""",
-            (trace_id, sha256, vkey, vkey, invoice_number, vkey, vkey, invoice_date, total)).fetchall()
+            (trace_id, sha256, vkey, vkey, invoice_number, vkey, vkey, invoice_date, total, currency, vkey, vkey, lines_sig, total,
+             currency, invoice_date, RESUBMISSION_WINDOW_DAYS)).fetchall()
 
     def runs(self) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM runs ORDER BY started_at").fetchall()

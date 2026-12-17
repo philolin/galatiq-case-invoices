@@ -121,6 +121,9 @@ class _Builder:
         p_raw = norm.ocr_value(f"line_items[{i}].unit_price", price, self.inv.corrections) if isinstance(price, str) else price
         a_raw = norm.ocr_value(f"line_items[{i}].amount", amount, self.inv.corrections) if isinstance(amount, str) else amount
         quantity = norm.quantity(q_raw)
+        if not sku:
+            self.inv.unparsed[f"line_items[{i}].description"] = desc
+            return
         if quantity is None:
             self.inv.unparsed[f"line_items[{i}].quantity"] = str(qty)
             return

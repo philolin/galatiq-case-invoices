@@ -148,22 +148,40 @@ def replay(console: Console, run_row, events) -> bool:
         ev = json.loads(e["evidence_json"])
         t.add_row(str(e["seq"]), e["ts"], e["stage"], e["actor"], e["verdict"], _evidence_summary(e["stage"], ev))
     console.print(t)
-    final = json.loads(events[-1]["evidence_json"]) if events and events[-1]["stage"] == "decision" else None
-    if final is None:
-        console.print("[red]No decision event recorded; cannot re-derive.[/red]")
-        return False
-    flags = [FlagCode(c) for c in final["flags"]]
-    decisions = final["decisions"]
-    from .domain import Flag, VERDICT_OUTCOME
-    gated = gate([Flag(code=c, message="") for c in flags])
-    derived = gated or (VERDICT_OUTCOME[Verdict(decisions[-1]["verdict"])] if decisions else Outcome.HUMAN_REVIEW)
-    if any(d["actor"] in ("payment:idempotency", "payment:guard") for d in decisions):
-        derived = Outcome.HUMAN_REVIEW
+    derived, why = derive_outcome(events)
     ok = derived.value == run_row["outcome"]
-    console.print(f"Recorded outcome: [bold]{run_row['outcome']}[/bold] · re-derived from recorded flags "
-                  f"({', '.join(c.value for c in flags) or 'none'}) and decisions: [bold]{derived.value}[/bold] · "
-                  + ("[green]✔ reproduced[/green]" if ok else "[red]✖ MISMATCH[/red]"))
+    console.print(f"Recorded outcome: [bold]{run_row['outcome']}[/bold] · re-derived from the stage events alone: "
+                  f"[bold]{derived.value}[/bold] ({why}) · " + ("[green]✔ reproduced[/green]" if ok else "[red]✖ MISMATCH[/red]"))
     return ok
+
+
+def derive_outcome(events) -> tuple[Outcome, str]:
+    """Recompute the outcome from the validate, approve and pay events, independent of the final summary event."""
+    from .domain import VERDICT_OUTCOME, Flag
+    by_stage: dict[str, list[dict]] = {}
+    for e in events:
+        by_stage.setdefault(e["stage"], []).append({"actor": e["actor"], "verdict": e["verdict"], **json.loads(e["evidence_json"])})
+    if "error" in by_stage:
+        return Outcome.HUMAN_REVIEW, "internal error recorded"
+    if "validate" not in by_stage:
+        return Outcome.HUMAN_REVIEW, "document never validated"
+    flags = [Flag(code=FlagCode(f["code"]), message="") for f in by_stage["validate"][-1]["flags"]]
+    gated = gate(flags)
+    if gated is not None:
+        return gated, f"policy gate on {len(flags)} recorded flags"
+    approvals = [e for e in by_stage.get("approve", []) if e["verdict"] in {v.value for v in Verdict}]
+    if not approvals:
+        return Outcome.HUMAN_REVIEW, "no approval recorded"
+    outcome = VERDICT_OUTCOME[Verdict(approvals[-1]["verdict"])]
+    if outcome is not Outcome.PAID:
+        return outcome, f"last approval by {approvals[-1]['actor']}"
+    pays = by_stage.get("pay", [])
+    if not pays or pays[-1]["verdict"] != "sent":
+        return Outcome.HUMAN_REVIEW, "approved but no successful payment event"
+    extracted = by_stage["extract"][-1].get("invoice") or by_stage["extract"][-1].get("llm_invoice") or {}
+    if pays[-1].get("amount") != extracted.get("total"):
+        return Outcome.HUMAN_REVIEW, f"payment amount {pays[-1].get('amount')} differs from extracted total {extracted.get('total')}"
+    return Outcome.PAID, f"approved by {approvals[-1]['actor']}, paid {pays[-1]['amount']} {pays[-1]['currency']}"
 
 
 def _evidence_summary(stage: str, ev: dict) -> str:

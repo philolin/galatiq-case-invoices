@@ -9,8 +9,8 @@ from datetime import timedelta
 from decimal import Decimal
 
 from . import normalize as norm
-from .domain import (CENT, DUE_DATE_GRACE_DAYS, HOME_CURRENCY, PRICE_VARIANCE_TOLERANCE, Flag, FlagCode as F,
-                     Invoice)
+from .domain import (CENT, DUE_DATE_GRACE_DAYS, HOME_CURRENCY, MAX_SHIPPING_SHARE, MAX_TAX_RATE, PRICE_VARIANCE_TOLERANCE,
+                     Flag, FlagCode as F, Invoice)
 from .store import Ledger, Reference, VendorMatch
 
 _FRAUD_PATTERNS = {
@@ -18,9 +18,11 @@ _FRAUD_PATTERNS = {
     "penalty threat": r"avoid (?:late )?(?:fees|penalt)|legal action|service (?:will be )?suspended",
     "wire transfer request": r"\bwire(?:\s+transfer)?\b",
     "unusual payment method": r"gift ?cards?|bitcoin|crypto|western union|zelle",
-    "changed bank details": r"(?:new|updated|changed) (?:bank|banking|account) (?:details|information|number)",
+    "changed bank details": (r"(?:new|updated|changed|different)\s+(?:bank|banking|account|remittance|payment)\s+(?:details|information|info|account|number)"
+                             r"|(?:bank|account|banking)\s+(?:details|information)\s+(?:have\s+)?(?:changed|been updated)|remit\s+to\s+(?:our\s+)?new"),
 }
 FRAUD_SIGNAL_THRESHOLD = 2
+STRONG_FRAUD_SIGNALS = {"changed bank details"}  # the classic business-email-compromise move; one is enough
 KEY_FIELDS = ("invoice_number", "vendor_name", "invoice_date", "due_date", "total", "line_items")
 
 
@@ -64,6 +66,8 @@ def _required_fields(inv: Invoice) -> list[Flag]:
         out.append(Flag(code=F.MISSING_INVOICE_NUMBER, field="invoice_number", message="No invoice number"))
     if inv.total is None:
         out.append(Flag(code=F.MISSING_TOTAL, field="total", message="No invoice total"))
+    if not inv.line_items:
+        out.append(Flag(code=F.MISSING_LINE_ITEMS, field="line_items", message="No line items could be read, so nothing can be checked against inventory"))
     for name in ("invoice_date", "due_date"):
         if name in inv.unparsed:
             out.append(Flag(code=F.UNPARSEABLE_DATE, field=name, message=f"{name.replace('_', ' ').capitalize()} '{inv.unparsed[name]}' is not a calendar date",
@@ -148,6 +152,13 @@ def _arithmetic(inv: Invoice) -> tuple[Decimal, list[Flag]]:
         if abs(expected_tax - inv.tax) > CENT:
             out.append(Flag(code=F.TAX_MISMATCH, field="tax", message=f"{inv.tax_rate:.2%} of {inv.subtotal} is {expected_tax}, tax line says {inv.tax}",
                             evidence={"expected": str(expected_tax), "stated": str(inv.tax)}))
+    if computed > 0:
+        if inv.shipping is not None and inv.shipping > computed * MAX_SHIPPING_SHARE:
+            out.append(Flag(code=F.UNSUPPORTED_CHARGES, field="shipping", message=f"Shipping {inv.shipping} is over {MAX_SHIPPING_SHARE:.0%} of the goods ({computed})",
+                            evidence={"shipping": str(inv.shipping), "goods": str(computed)}))
+        if inv.tax is not None and inv.tax > computed * MAX_TAX_RATE:
+            out.append(Flag(code=F.UNSUPPORTED_CHARGES, field="tax", message=f"Tax {inv.tax} is over {MAX_TAX_RATE:.0%} of the goods ({computed})",
+                            evidence={"tax": str(inv.tax), "goods": str(computed)}))
     if inv.total is not None:
         base = inv.subtotal if inv.subtotal is not None else computed
         expected = base + (inv.tax or 0) + (inv.shipping or 0)
@@ -178,7 +189,7 @@ def _currency_and_terms(inv: Invoice) -> list[Flag]:
 
 def _fraud(text: str) -> list[Flag]:
     hits = {name: m.group(0) for name, pattern in _FRAUD_PATTERNS.items() if (m := re.search(pattern, text, re.I))}
-    if len(hits) < FRAUD_SIGNAL_THRESHOLD:
+    if len(hits) < FRAUD_SIGNAL_THRESHOLD and not hits.keys() & STRONG_FRAUD_SIGNALS:
         return []
     return [Flag(code=F.FRAUD_SIGNALS, field="notes", message="Pressure tactics typical of invoice fraud: " + ", ".join(f"{k} ('{v}')" for k, v in hits.items()),
                  evidence={"signals": hits})]
@@ -187,16 +198,27 @@ def _fraud(text: str) -> list[Flag]:
 def _duplicates(inv: Invoice, vendor: VendorMatch, ledger: Ledger, trace_id: str, sha256: str | None) -> list[Flag]:
     vkey = vendor.vendor_id or norm.vendor_key(inv.vendor_name)
     prior = ledger.prior_runs(trace_id, vkey, inv.invoice_number, str(inv.invoice_date) if inv.invoice_date else None,
-                              str(inv.total) if inv.total is not None else None, sha256)
+                              str(inv.total) if inv.total is not None else None, sha256, lines_signature(inv), inv.currency)
     if not prior:
         return []
     p = prior[-1]
     same_bytes = p["sha256"] == sha256
     paid = any(r["payment_status"] for r in prior)
-    how = "identical file" if same_bytes else ("same vendor and invoice number" if p["invoice_number"] == inv.invoice_number else "same vendor, date and total")
+    how = ("identical file" if same_bytes else "same vendor and invoice number" if p["invoice_number"] == inv.invoice_number
+           else "same vendor, date and total" if p["invoice_date"] == (str(inv.invoice_date) if inv.invoice_date else None)
+           else "same vendor, line items and total")
     delta = ""
     if p["total"] and inv.total is not None and Decimal(p["total"]) != inv.total:
         delta = f"; total changed {Decimal(p['total'])} -> {inv.total} ({inv.total - Decimal(p['total']):+})"
     return [Flag(code=F.DUPLICATE_INVOICE, field="invoice_number",
                  message=f"Matches {p['file']} ({how}), which was {'PAID' if paid else p['outcome']}{delta}",
                  evidence={"prior_trace_id": p["trace_id"], "prior_file": p["file"], "prior_outcome": p["outcome"], "prior_paid": paid, "match": how})]
+
+
+def lines_signature(inv: Invoice) -> str | None:
+    """Order-independent fingerprint of what was billed, so a resubmission with a new number and date still matches."""
+    if not inv.line_items:
+        return None
+    import hashlib
+    parts = sorted(f"{l.sku.lower()}|{l.quantity.normalize()}|{l.unit_price}" for l in inv.line_items)
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:16]
