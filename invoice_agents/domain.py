@@ -21,10 +21,9 @@ HOME_CURRENCY = "USD"
 
 
 class Severity(StrEnum):
-    INFO = "info"
-    ESCALATE = "escalate"
-    REVIEW = "review"
-    BLOCK = "block"
+    INFO = "info"  # worth showing the reviewer, changes nothing
+    REVIEW = "review"  # a person can fix or confirm it: the invoice is held
+    BLOCK = "block"  # the invoice should never be paid as sent: rejected
 
 
 class FlagCode(StrEnum):
@@ -39,7 +38,9 @@ class FlagCode(StrEnum):
     LOW_CONFIDENCE = "LOW_CONFIDENCE"
     UNKNOWN_VENDOR = "UNKNOWN_VENDOR"
     VENDOR_NAME_MISMATCH = "VENDOR_NAME_MISMATCH"
+    VENDOR_NAME_VARIANT = "VENDOR_NAME_VARIANT"
     UNKNOWN_ITEM = "UNKNOWN_ITEM"
+    NO_CATALOG_ITEMS = "NO_CATALOG_ITEMS"
     OUT_OF_STOCK = "OUT_OF_STOCK"
     QTY_EXCEEDS_STOCK = "QTY_EXCEEDS_STOCK"
     NONPOSITIVE_QUANTITY = "NONPOSITIVE_QUANTITY"
@@ -53,6 +54,8 @@ class FlagCode(StrEnum):
     DUE_BEFORE_TERMS = "DUE_BEFORE_TERMS"
     FRAUD_SIGNALS = "FRAUD_SIGNALS"
     DUPLICATE_INVOICE = "DUPLICATE_INVOICE"
+    REVISED_INVOICE = "REVISED_INVOICE"
+    POSSIBLE_DUPLICATE = "POSSIBLE_DUPLICATE"
     MISSING_LINE_ITEMS = "MISSING_LINE_ITEMS"
     UNSUPPORTED_CHARGES = "UNSUPPORTED_CHARGES"
 
@@ -66,35 +69,36 @@ SEVERITY: dict[FlagCode, Severity] = {
     FlagCode.MISSING_DUE_DATE: S.REVIEW,
     FlagCode.MISSING_PAYMENT_TERMS: S.INFO,
     FlagCode.UNPARSEABLE_DATE: S.REVIEW,
-    FlagCode.OCR_CORRECTION: S.REVIEW,
+    FlagCode.OCR_CORRECTION: S.INFO,  # digit-for-letter repairs only; the arithmetic checks confirm every repaired amount
     FlagCode.LOW_CONFIDENCE: S.REVIEW,
     FlagCode.UNKNOWN_VENDOR: S.REVIEW,
     FlagCode.VENDOR_NAME_MISMATCH: S.REVIEW,
-    FlagCode.UNKNOWN_ITEM: S.BLOCK,
+    FlagCode.VENDOR_NAME_VARIANT: S.INFO,
+    FlagCode.UNKNOWN_ITEM: S.REVIEW,
+    FlagCode.NO_CATALOG_ITEMS: S.BLOCK,
     FlagCode.OUT_OF_STOCK: S.BLOCK,
-    FlagCode.QTY_EXCEEDS_STOCK: S.BLOCK,
-    FlagCode.NONPOSITIVE_QUANTITY: S.REVIEW,
+    FlagCode.QTY_EXCEEDS_STOCK: S.REVIEW,
+    FlagCode.NONPOSITIVE_QUANTITY: S.BLOCK,
     FlagCode.LINE_MATH_MISMATCH: S.REVIEW,
     FlagCode.SUBTOTAL_MISMATCH: S.REVIEW,
     FlagCode.TAX_MISMATCH: S.REVIEW,
     FlagCode.TOTAL_MISMATCH: S.REVIEW,
-    FlagCode.NEGATIVE_TOTAL: S.REVIEW,
-    FlagCode.PRICE_VARIANCE: S.ESCALATE,
-    FlagCode.NON_USD_CURRENCY: S.ESCALATE,
-    FlagCode.DUE_BEFORE_TERMS: S.ESCALATE,
+    FlagCode.NEGATIVE_TOTAL: S.BLOCK,
+    FlagCode.PRICE_VARIANCE: S.REVIEW,
+    FlagCode.NON_USD_CURRENCY: S.REVIEW,
+    FlagCode.DUE_BEFORE_TERMS: S.REVIEW,
     FlagCode.FRAUD_SIGNALS: S.REVIEW,
-    FlagCode.DUPLICATE_INVOICE: S.REVIEW,
+    FlagCode.DUPLICATE_INVOICE: S.BLOCK,
+    FlagCode.REVISED_INVOICE: S.REVIEW,
+    FlagCode.POSSIBLE_DUPLICATE: S.REVIEW,  # same goods and total under a new number: a repeat order or a renumbered copy
     FlagCode.MISSING_LINE_ITEMS: S.REVIEW,
     FlagCode.UNSUPPORTED_CHARGES: S.REVIEW,
 }
 # When the extraction itself is in doubt, a blocking check may be wrong too, so a human decides.
 UNCERTAIN_EXTRACTION = {FlagCode.UNREADABLE_DOCUMENT, FlagCode.MISSING_INVOICE_NUMBER, FlagCode.MISSING_TOTAL,
-                        FlagCode.MISSING_LINE_ITEMS, FlagCode.LOW_CONFIDENCE, FlagCode.OCR_CORRECTION}
+                        FlagCode.MISSING_LINE_ITEMS, FlagCode.LOW_CONFIDENCE}
 MAX_SHIPPING_SHARE = Decimal("0.10")
 MAX_TAX_RATE = Decimal("0.15")
-# Product rule: a new or unknown vendor always escalates, in addition to needing onboarding review.
-ESCALATES_TIER = {code for code, sev in SEVERITY.items() if sev is S.ESCALATE} | {
-    FlagCode.UNKNOWN_VENDOR, FlagCode.MISSING_VENDOR}
 
 
 class Tier(StrEnum):
@@ -106,7 +110,7 @@ class Tier(StrEnum):
 class Outcome(StrEnum):
     PAID = "paid"
     REJECTED = "rejected"
-    HUMAN_REVIEW = "human_review"
+    HELD = "held"
 
 
 class Verdict(StrEnum):
@@ -115,7 +119,7 @@ class Verdict(StrEnum):
     NEEDS_HUMAN = "needs_human"
 
 
-VERDICT_OUTCOME = {Verdict.APPROVE: Outcome.PAID, Verdict.REJECT: Outcome.REJECTED, Verdict.NEEDS_HUMAN: Outcome.HUMAN_REVIEW}
+VERDICT_OUTCOME = {Verdict.APPROVE: Outcome.PAID, Verdict.REJECT: Outcome.REJECTED, Verdict.NEEDS_HUMAN: Outcome.HELD}
 
 
 class Correction(BaseModel):
@@ -157,7 +161,8 @@ class Invoice(BaseModel):
 
 class Flag(BaseModel):
     code: FlagCode
-    message: str
+    message: str = Field(description="What is wrong, in plain English")
+    action: str | None = Field(None, description="What a reviewer does about it")
     field: str | None = None
     evidence: dict[str, Any] = Field(default_factory=dict)
 
@@ -174,13 +179,11 @@ class Decision(BaseModel):
     changed_from: Verdict | None = None
 
 
-def tier_for(amount: Decimal | None, flags: list[Flag]) -> Tier:
-    base = Tier.AUTO if amount is not None and amount < AUTO_APPROVE_BELOW else Tier.VP
+def tier_for(amount: Decimal | None) -> Tier:
+    """Who signs off, by amount alone. Anything a check flags is held for a person whatever the tier."""
     if amount is not None and amount > VP_MAX:
-        base = Tier.CFO
-    if base is Tier.AUTO and any(f.code in ESCALATES_TIER for f in flags):
-        return Tier.VP
-    return base
+        return Tier.CFO
+    return Tier.AUTO if amount is not None and amount < AUTO_APPROVE_BELOW else Tier.VP
 
 
 def critique_rounds(tier: Tier) -> int:
@@ -188,13 +191,21 @@ def critique_rounds(tier: Tier) -> int:
 
 
 def gate(flags: list[Flag]) -> Outcome | None:
-    """Deterministic precedence: any BLOCK rejects, else any REVIEW holds for a human, else approval decides.
-    A BLOCK found on an uncertain extraction is held for a human instead, since the check may rest on misread data."""
+    """Any BLOCK rejects, else any REVIEW holds for a person, else approval decides.
+    A BLOCK found on an uncertain extraction is held instead, since the check may rest on misread data."""
     severities = {f.severity for f in flags}
     if S.BLOCK in severities and any(f.code in UNCERTAIN_EXTRACTION for f in flags):
-        return Outcome.HUMAN_REVIEW
+        return Outcome.HELD
     if S.BLOCK in severities:
         return Outcome.REJECTED
     if S.REVIEW in severities:
-        return Outcome.HUMAN_REVIEW
+        return Outcome.HELD
     return None
+
+
+def money(amount: Decimal | str | None, currency: str | None = None) -> str:
+    if amount in (None, ""):
+        return "an unknown amount"
+    a = Decimal(str(amount))
+    sign = "-" if a < 0 else ""
+    return f"{sign}${abs(a):,.2f}" if currency in (None, HOME_CURRENCY) else f"{sign}{abs(a):,.2f} {currency}"

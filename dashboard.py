@@ -16,7 +16,7 @@ from pathlib import Path
 from invoice_agents.store import Ledger
 
 ROOT = Path(__file__).resolve().parent
-OUTCOME = {"paid": ("Paid", "ok"), "rejected": ("Rejected", "bad"), "human_review": ("Needs review", "warn")}
+OUTCOME = {"paid": ("Paid", "ok"), "rejected": ("Rejected", "bad"), "held": ("Needs review", "warn")}
 SEV = {"block": "bad", "review": "warn", "escalate": "info", "info": "muted"}
 
 CSS = """

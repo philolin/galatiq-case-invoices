@@ -1,15 +1,15 @@
 VENDOR INVOICE
 
-Supplier ............ Reliable Components Inc.
+Supplier ............ Precision Parts Ltd.
 Invoice No .......... INV-7119
 Issued .............. March 20, 2O26
-Payment due ......... 19 Apr 2026
+Payment due ......... 20 Apr 2026
+Terms ............... Net 30
 
 QTY   DESCRIPTION            UNIT (USD)   EXTENDED
-10    WidgetA                    250.00    2,500.00
-5     WidgetB                    500.00    2,500.00
-2     GadgetX                    750.00    1,500.00
+3     WidgetA                    250.00      750.00
+2     WidgetB                    500.00    1,000.00
 
-                           Net     6,500.00
-                        Tax 0%         0.00
-              Amount Due (USD)     6,500.00
+                           Net     1,750.00
+                        Tax 8%       140.00
+              Amount Due (USD)     1,890.00

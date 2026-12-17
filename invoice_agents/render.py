@@ -9,24 +9,16 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-from .domain import SEVERITY, FlagCode, Outcome, Severity, Verdict, gate
+from .domain import FlagCode, Outcome, Severity, Verdict, gate
+from .domain import money as _money
 from .orchestrator import RunResult
 
-OUTCOME_STYLE = {Outcome.PAID: ("PAID", "green"), Outcome.REJECTED: ("REJECTED", "red"), Outcome.HUMAN_REVIEW: ("NEEDS REVIEW", "yellow")}
-SEVERITY_STYLE = {Severity.BLOCK: ("✖", "red"), Severity.REVIEW: ("?", "yellow"), Severity.ESCALATE: ("▲", "cyan"), Severity.INFO: ("·", "dim")}
-NEXT_STEP = {
-    Outcome.PAID: "Nothing to do.",
-    Outcome.REJECTED: "Send the rejection reason to the vendor; a corrected invoice will be processed as new.",
-    Outcome.HUMAN_REVIEW: "An AP clerk resolves the flagged fields in the review queue (python dashboard.py).",
-}
+OUTCOME_STYLE = {Outcome.PAID: ("PAID", "green"), Outcome.REJECTED: ("REJECTED", "red"), Outcome.HELD: ("HELD FOR REVIEW", "yellow")}
+SEVERITY_STYLE = {Severity.BLOCK: ("✖", "red"), Severity.REVIEW: ("?", "yellow"), Severity.INFO: ("·", "dim")}
 
 
 def money(amount, currency: str | None) -> str:
-    if amount is None:
-        return "—"
-    amount = Decimal(str(amount))
-    sign = "-" if amount < 0 else ""
-    return f"{sign}${abs(amount):,.2f}" if currency in (None, "USD") else f"{amount:,.2f} {currency}"
+    return "—" if amount in (None, "") else _money(amount, currency)
 
 
 def card(r: RunResult) -> Panel:
@@ -35,8 +27,8 @@ def card(r: RunResult) -> Panel:
     rows = Table.grid(padding=(0, 2))
     rows.add_column(style="bold", no_wrap=True)
     rows.add_column()
-    rows.add_row("Why", Text(r.headline))
-    rows.add_row("Next", NEXT_STEP[r.outcome])
+    rows.add_row("Why", Text(r.reason))
+    rows.add_row("Next", Text("\n".join(r.next_steps)))
     if inv is not None:
         vendor = inv.vendor_name or "[red]missing[/red]"
         if r.vendor_id:
@@ -90,24 +82,24 @@ def _verdict_style(v: Verdict) -> str:
 SHORT = {
     FlagCode.UNREADABLE_DOCUMENT: "file unreadable", FlagCode.MISSING_VENDOR: "no vendor", FlagCode.MISSING_INVOICE_NUMBER: "no invoice number",
     FlagCode.MISSING_TOTAL: "no total", FlagCode.MISSING_DUE_DATE: "no due date", FlagCode.MISSING_PAYMENT_TERMS: "no terms",
-    FlagCode.UNPARSEABLE_DATE: "date not a real date", FlagCode.OCR_CORRECTION: "OCR repairs", FlagCode.LOW_CONFIDENCE: "low confidence",
-    FlagCode.UNKNOWN_VENDOR: "unknown vendor", FlagCode.VENDOR_NAME_MISMATCH: "vendor name mismatch", FlagCode.UNKNOWN_ITEM: "item not in inventory",
-    FlagCode.OUT_OF_STOCK: "item has zero stock", FlagCode.QTY_EXCEEDS_STOCK: "quantity over stock", FlagCode.NONPOSITIVE_QUANTITY: "negative quantity",
+    FlagCode.UNPARSEABLE_DATE: "date not a real date", FlagCode.OCR_CORRECTION: "scan errors repaired", FlagCode.LOW_CONFIDENCE: "low confidence",
+    FlagCode.UNKNOWN_VENDOR: "unknown vendor", FlagCode.VENDOR_NAME_MISMATCH: "vendor name mismatch", FlagCode.VENDOR_NAME_VARIANT: "vendor former name",
+    FlagCode.UNKNOWN_ITEM: "item not in catalog", FlagCode.NO_CATALOG_ITEMS: "no catalog items",
+    FlagCode.OUT_OF_STOCK: "not a product we buy", FlagCode.QTY_EXCEEDS_STOCK: "quantity over stock", FlagCode.NONPOSITIVE_QUANTITY: "negative quantity",
     FlagCode.LINE_MATH_MISMATCH: "line math wrong", FlagCode.SUBTOTAL_MISMATCH: "subtotal wrong", FlagCode.TAX_MISMATCH: "tax wrong",
     FlagCode.TOTAL_MISMATCH: "total doesn't add up", FlagCode.NEGATIVE_TOTAL: "non-positive total", FlagCode.PRICE_VARIANCE: "price over catalog",
     FlagCode.NON_USD_CURRENCY: "non-USD", FlagCode.DUE_BEFORE_TERMS: "due earlier than terms", FlagCode.FRAUD_SIGNALS: "fraud signals",
-    FlagCode.DUPLICATE_INVOICE: "duplicate",
+    FlagCode.DUPLICATE_INVOICE: "duplicate copy", FlagCode.REVISED_INVOICE: "revision of earlier invoice",
+    FlagCode.MISSING_LINE_ITEMS: "no line items", FlagCode.UNSUPPORTED_CHARGES: "unsupported charges",
 }
 
 
 def short_reason(r: RunResult) -> str:
     if r.outcome is Outcome.PAID:
         last = r.decisions[-1]
-        who = "auto-approved" if last.actor == "policy:auto-approve" else f"approved by {last.actor}"
-        extra = [SHORT[f.code] for f in r.flags if f.severity is Severity.ESCALATE]
-        return who + (f" ({', '.join(extra)} escalated)" if extra else "")
-    sev = Severity.BLOCK if r.outcome is Outcome.REJECTED else Severity.REVIEW
-    reasons = list(dict.fromkeys(SHORT[f.code] for f in r.flags if f.severity is sev))
+        return "auto-approved" if last.actor == "policy:auto-approve" else f"approved by {last.actor}"
+    sev = {Severity.BLOCK} if r.outcome is Outcome.REJECTED else {Severity.REVIEW, Severity.BLOCK}
+    reasons = list(dict.fromkeys(SHORT[f.code] for f in r.flags if f.severity in sev))
     if not reasons and r.decisions:
         return r.decisions[-1].rationale[:80]
     return ", ".join(reasons)
@@ -135,7 +127,7 @@ def totals_line(results: list[RunResult]) -> str:
     paid_text = ", ".join(money(v, k) for k, v in by_currency.items()) or "$0.00"
     n = lambda o: sum(r.outcome is o for r in results)
     return (f"[green]{n(Outcome.PAID)} paid ({paid_text})[/green] · [red]{n(Outcome.REJECTED)} rejected[/red] · "
-            f"[yellow]{n(Outcome.HUMAN_REVIEW)} sent to the review queue[/yellow]")
+            f"[yellow]{n(Outcome.HELD)} held for review[/yellow]")
 
 
 def replay(console: Console, run_row, events) -> bool:
@@ -162,25 +154,25 @@ def derive_outcome(events) -> tuple[Outcome, str]:
     for e in events:
         by_stage.setdefault(e["stage"], []).append({"actor": e["actor"], "verdict": e["verdict"], **json.loads(e["evidence_json"])})
     if "error" in by_stage:
-        return Outcome.HUMAN_REVIEW, "internal error recorded"
+        return Outcome.HELD, "internal error recorded"
     if "validate" not in by_stage:
-        return Outcome.HUMAN_REVIEW, "document never validated"
+        return Outcome.HELD, "document never validated"
     flags = [Flag(code=FlagCode(f["code"]), message="") for f in by_stage["validate"][-1]["flags"]]
     gated = gate(flags)
     if gated is not None:
         return gated, f"policy gate on {len(flags)} recorded flags"
     approvals = [e for e in by_stage.get("approve", []) if e["verdict"] in {v.value for v in Verdict}]
     if not approvals:
-        return Outcome.HUMAN_REVIEW, "no approval recorded"
+        return Outcome.HELD, "no approval recorded"
     outcome = VERDICT_OUTCOME[Verdict(approvals[-1]["verdict"])]
     if outcome is not Outcome.PAID:
         return outcome, f"last approval by {approvals[-1]['actor']}"
     pays = by_stage.get("pay", [])
     if not pays or pays[-1]["verdict"] != "sent":
-        return Outcome.HUMAN_REVIEW, "approved but no successful payment event"
+        return Outcome.HELD, "approved but no successful payment event"
     extracted = by_stage["extract"][-1].get("invoice") or by_stage["extract"][-1].get("llm_invoice") or {}
     if pays[-1].get("amount") != extracted.get("total"):
-        return Outcome.HUMAN_REVIEW, f"payment amount {pays[-1].get('amount')} differs from extracted total {extracted.get('total')}"
+        return Outcome.HELD, f"payment amount {pays[-1].get('amount')} differs from extracted total {extracted.get('total')}"
     return Outcome.PAID, f"approved by {approvals[-1]['actor']}, paid {pays[-1]['amount']} {pays[-1]['currency']}"
 
 
@@ -195,5 +187,5 @@ def _evidence_summary(stage: str, ev: dict) -> str:
         tools = ", ".join(c["tool"] for c in ev.get("tool_calls", []))
         return (ev.get("rationale") or json.dumps(ev))[:200] + (f" [tools: {tools}]" if tools else "")
     if stage == "decision":
-        return ev.get("headline", "")
+        return ev.get("reason", "")
     return json.dumps(ev, default=str)[:200]

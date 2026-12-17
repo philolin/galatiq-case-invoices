@@ -9,11 +9,11 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from . import agents, normalize as norm
-from .domain import (VERDICT_OUTCOME, Decision, Flag, FlagCode, Invoice, Outcome, Severity, Tier, Verdict, gate,
-                     tier_for)
+from .domain import (UNCERTAIN_EXTRACTION, VERDICT_OUTCOME, Decision, Flag, FlagCode, Invoice, Outcome, Severity, Tier, Verdict,
+                     gate, money, tier_for)
 from .ingest import UnreadableDocument, parse, read_document
 from .llm import LLM, CassetteMiss, LLMError, StructuredOutputError
 from .payment import PaymentRefused, PaymentResult, pay
@@ -33,7 +33,8 @@ class RunResult(BaseModel):
     vendor_master_name: str | None = None
     tier: Tier | None = None
     outcome: Outcome
-    headline: str
+    reason: str = Field("", description="Why, in plain English")
+    next_steps: list[str] = Field(default_factory=list, description="What a person does now")
     decisions: list[Decision] = []
     payment: dict[str, Any] | None = None
     confidence: float | None = None
@@ -64,8 +65,9 @@ class Pipeline:
             sent = self.ledger.conn.execute("SELECT * FROM payments WHERE trace_id = ?", (trace_id,)).fetchone()
             paid_note = (f"A payment of {sent['amount']} {sent['currency']} ({sent['status']}, transfer {sent['confirmation']}) was already made for this run; verify it before acting."
                          if sent else "Nothing was paid.")
-            result = RunResult(trace_id=trace_id, file=path.name, outcome=Outcome.HUMAN_REVIEW, error=repr(e),
-                               headline=f"Sent to human review: the pipeline hit an internal error ({type(e).__name__}). {paid_note}")
+            result = RunResult(trace_id=trace_id, file=path.name, outcome=Outcome.HELD, error=repr(e),
+                               reason=f"The system hit an internal error ({type(e).__name__}) while processing this file. {paid_note}",
+                               next_steps=["Process this invoice by hand and report the error to IT."])
         result.notes = self.notes
         self._finish(result, audit)
         return result
@@ -82,10 +84,12 @@ class Pipeline:
         try:
             doc = read_document(path)
         except UnreadableDocument as e:
-            flag = Flag(code=FlagCode.UNREADABLE_DOCUMENT, field="document", message=str(e))
+            flag = Flag(code=FlagCode.UNREADABLE_DOCUMENT, field="document", message=f"The file could not be read ({e})",
+                        action="Open the original file and enter the invoice by hand, or ask the vendor to send it again.")
             audit("ingest", "reader", "unreadable", {"error": str(e)})
-            return RunResult(trace_id=trace_id, file=path.name, flags=[flag], outcome=Outcome.HUMAN_REVIEW, llm=llm_label, confidence=0.0,
-                             headline=f"Sent to human review: the file could not be read ({e}). Nothing was paid.")
+            r = RunResult(trace_id=trace_id, file=path.name, flags=[flag], outcome=Outcome.HELD, llm=llm_label, confidence=0.0)
+            r.reason, r.next_steps = explain(r)
+            return r
         self.ledger.conn.execute("UPDATE runs SET sha256 = ? WHERE trace_id = ?", (doc.sha256, trace_id))
         audit("ingest", "reader", "read", {"kind": doc.kind, "sha256": doc.sha256, "chars": len(doc.text)})
 
@@ -96,12 +100,12 @@ class Pipeline:
 
         val = validate(inv, doc.text, self.ref, self.ledger, trace_id, doc.sha256)
         flags = val.flags
-        tier = tier_for(inv.total, flags)
+        tier = tier_for(inv.total)
         audit("validate", "validator", f"{len(flags)} flags", {"flags": [f.model_dump(mode="json") for f in flags], "vendor": val.vendor.__dict__,
                                                                "computed_subtotal": str(val.computed_subtotal), "confidence": val.confidence, "tier": tier})
         result = RunResult(trace_id=trace_id, file=path.name, kind=doc.kind, invoice=inv, flags=flags, tier=tier,
                            vendor_id=val.vendor.vendor_id, vendor_master_name=val.vendor.name, confidence=val.confidence, llm=llm_label,
-                           outcome=Outcome.HUMAN_REVIEW, headline="")
+                           outcome=Outcome.HELD)
 
         gated = gate(flags)
         if gated is not None:
@@ -116,7 +120,7 @@ class Pipeline:
 
         if result.outcome is Outcome.PAID:
             self._pay(result, inv, val.vendor, trace_id, audit)
-        result.headline = headline(result)
+        result.reason, result.next_steps = explain(result)
         return result
 
     def _llm_extract(self, det: Invoice, text: str, audit) -> Invoice:
@@ -138,7 +142,7 @@ class Pipeline:
 
     def _approve(self, result: RunResult, inv: Invoice, flags: list[Flag], tier: Tier, file: str, trace_id: str, audit) -> Verdict:
         if tier is Tier.AUTO:
-            d = Decision(actor="policy:auto-approve", verdict=Verdict.APPROVE, rationale=f"Total {_money(inv.total, inv.currency)} is under the $5,000 auto-approval limit and no checks failed.")
+            d = Decision(actor="policy:auto-approve", verdict=Verdict.APPROVE, rationale=f"Total {money(inv.total, inv.currency)} is under the $5,000 auto-approval limit and no checks failed.")
             result.decisions = [d]
             audit("approve", d.actor, d.verdict, {"rationale": d.rationale})
             return d.verdict
@@ -173,33 +177,33 @@ class Pipeline:
             p: PaymentResult = pay(self.ledger, trace_id, vendor.vendor_id, vendor.name or inv.vendor_name or "", inv.invoice_number, inv.total, inv.currency)
         except PaymentRefused as e:
             audit("pay", "payment", "refused", {"reason": str(e)})
-            result.outcome = Outcome.HUMAN_REVIEW
+            result.outcome = Outcome.HELD
             result.decisions.append(Decision(actor="payment:guard", verdict=Verdict.NEEDS_HUMAN, rationale=str(e)))
             return
         result.payment = {"status": p.status, "idempotency_key": p.idempotency_key, "transfer_id": p.transfer_id,
                           "amount": str(p.amount), "currency": p.currency, "payee": p.payee, "first_trace_id": p.first_trace_id}
         audit("pay", "payment", p.status, result.payment)
         if p.status == "already_paid":
-            result.outcome = Outcome.HUMAN_REVIEW
+            result.outcome = Outcome.HELD
             result.decisions.append(Decision(actor="payment:idempotency", verdict=Verdict.NEEDS_HUMAN,
                                              rationale=f"Idempotency key already used by trace {p.first_trace_id} (transfer {p.transfer_id}); no second payment made."))
 
     def _finish(self, r: RunResult, audit) -> None:
         inv = r.invoice
         vkey = r.vendor_id or norm.vendor_key(inv.vendor_name if inv else None)
-        self._safe_audit(audit, "decision", "orchestrator", r.outcome.value, {"tier": r.tier, "headline": r.headline,
+        self._safe_audit(audit, "decision", "orchestrator", r.outcome.value, {"tier": r.tier, "reason": r.reason, "next_steps": r.next_steps,
                          "flags": [f.code for f in r.flags], "decisions": [d.model_dump(mode="json") for d in r.decisions], "payment": r.payment})
         self.ledger.finish_run(r.trace_id, invoice_number=inv.invoice_number if inv else None, vendor_key=vkey,
                                vendor_name=inv.vendor_name if inv else None, invoice_date=str(inv.invoice_date) if inv and inv.invoice_date else None,
                                total=str(inv.total) if inv and inv.total is not None else None, currency=inv.currency if inv else None,
-                               tier=r.tier.value if r.tier else None, outcome=r.outcome.value, headline=r.headline,
+                               tier=r.tier.value if r.tier else None, outcome=r.outcome.value, reason=r.reason,
                                confidence=r.confidence, result_json=r.model_dump_json(), lines_sig=lines_signature(inv) if inv else None)
-        if r.outcome is Outcome.HUMAN_REVIEW:
+        if r.outcome is Outcome.HELD:
             review_flags = [f for f in r.flags if f.severity in (Severity.REVIEW, Severity.BLOCK)] or r.flags
             self.ledger.enqueue_review(r.trace_id, file=r.file, invoice_number=inv.invoice_number if inv else None,
                                        vendor_name=inv.vendor_name if inv else None, total=str(inv.total) if inv and inv.total is not None else None,
                                        currency=inv.currency if inv else None, confidence=r.confidence,
-                                       reasons_json=_json([f.message for f in review_flags] or [d.rationale for d in r.decisions[-1:]] or [r.headline]),
+                                       reasons_json=_json([f.message for f in review_flags] or [d.rationale for d in r.decisions[-1:]] or [r.reason]),
                                        flagged_fields_json=_json(sorted({f.field for f in review_flags if f.field})))
 
 
@@ -208,36 +212,43 @@ def _json(v) -> str:
     return json.dumps(v)
 
 
-def _money(amount: Decimal | None, currency: str | None) -> str:
-    if amount is None:
-        return "an unknown amount"
-    sign = "-" if amount < 0 else ""
-    return f"{sign}${abs(amount):,.2f}" if currency in (None, "USD") else f"{amount:,.2f} {currency}"
-
-
 def _gate_reason(flags: list[Flag], outcome: Outcome) -> str:
     sev = Severity.BLOCK if outcome is Outcome.REJECTED else Severity.REVIEW
     codes = sorted({f.code.value for f in flags if f.severity is sev})
-    action = "Rejected by rule" if outcome is Outcome.REJECTED else "Held for a human by rule"
-    return f"{action}: {', '.join(codes)} ({sev.value}-level). The approval agent is not consulted when data is unclear or a hard check fails."
+    action = "Rejected by rule" if outcome is Outcome.REJECTED else "Held for a person by rule"
+    return f"{action}: {', '.join(codes)}. The approval agent is not consulted when data is unclear or a hard check fails."
 
 
-def headline(r: RunResult) -> str:
-    """One sentence a person with no context can act on."""
+def explain(r: RunResult) -> tuple[str, list[str]]:
+    """The reason in plain English and what a person does next, built from the flags that decided the outcome."""
     inv = r.invoice
-    amount = _money(inv.total if inv else None, inv.currency if inv else None)
+    amount = money(inv.total if inv else None, inv.currency if inv else None)
     who = (r.vendor_master_name or (inv.vendor_name if inv else None)) or "an unidentified vendor"
     last = r.decisions[-1] if r.decisions else None
     if r.outcome is Outcome.PAID:
-        approver = {"policy:auto-approve": "auto-approved (under $5,000, all checks passed)"}.get(last.actor, f"approved at {r.tier.value.upper()} tier by {last.actor}")
-        return f"Paid {amount} to {who}: {approver}."
+        by = ("Under $5,000 and every check passed, so it was approved automatically" if last.actor == "policy:auto-approve"
+              else f"Every check passed and the {r.tier.value.upper()} approver signed off")
+        return f"{by}. Paid {amount} to {_end(who)}", [f"Nothing. Payment {r.payment['transfer_id']} went to {who} using the bank details on file."]
+    uncertain = any(f.code in UNCERTAIN_EXTRACTION for f in r.flags)
+    deciding = {Severity.BLOCK} if r.outcome is Outcome.REJECTED else {Severity.REVIEW} | ({Severity.BLOCK} if uncertain else set())
+    decisive = [f for f in r.flags if f.severity in deciding]
+    reasons = [f.message for f in decisive] or ([last.rationale] if last else [])
+    steps = list(dict.fromkeys(f.action for f in decisive if f.action))
     if r.outcome is Outcome.REJECTED:
-        blocking = [f.message for f in r.flags if f.severity is Severity.BLOCK]
         also = [f.message for f in r.flags if f.severity is Severity.REVIEW]
-        return (f"Rejected {amount} from {who}: " + ("; ".join(blocking) if blocking else last.rationale) + "."
-                + (f" Also: {'; '.join(also)}." if also else ""))
-    reasons = [f.message for f in r.flags if f.severity is Severity.REVIEW]
-    return f"Held for human review, {amount} from {who}: " + ("; ".join(reasons) if reasons else last.rationale) + ". Nothing was paid."
+        fraud = [f.action for f in r.flags if f.code is FlagCode.FRAUD_SIGNALS]
+        steps = list(dict.fromkeys(fraud + steps)) or ["Send the vendor the reason above."]
+        return f"Rejected {amount} from {_end(who)} " + _sentences(reasons) + (" Also: " + _sentences(also) if also else ""), steps
+    return (f"Held {amount} from {who}; nothing was paid. " + _sentences(reasons),
+            steps or ["Read the approver's notes and decide whether to pay."])
+
+
+def _end(s: str) -> str:
+    return s if s.endswith(".") else s + "."
+
+
+def _sentences(parts: list[str]) -> str:
+    return " ".join(p.rstrip(".") + "." for p in parts)
 
 
 def collect(path: Path) -> list[Path]:

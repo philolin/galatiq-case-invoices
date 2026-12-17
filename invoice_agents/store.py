@@ -62,6 +62,11 @@ class Reference:
     def items(self) -> list[CatalogItem]:
         return [self.item(r[0]) for r in self.conn.execute("SELECT item FROM inventory ORDER BY item")]
 
+    def vendor_names(self, vendor_id: str) -> list[str]:
+        """The approved legal name and every registered former name or alias."""
+        return [r[0] for r in self.conn.execute(
+            "SELECT name FROM vendors WHERE vendor_id = ? UNION ALL SELECT alias FROM vendor_aliases WHERE vendor_id = ?", (vendor_id, vendor_id))]
+
     def match_vendor(self, name: str | None) -> VendorMatch:
         key = vendor_key(name)
         if not key:
@@ -84,7 +89,7 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
     trace_id TEXT PRIMARY KEY, file TEXT NOT NULL, sha256 TEXT, started_at TEXT NOT NULL, finished_at TEXT,
     invoice_number TEXT, vendor_key TEXT, vendor_name TEXT, invoice_date TEXT, total TEXT, currency TEXT,
-    tier TEXT, outcome TEXT, headline TEXT, confidence REAL, result_json TEXT, lines_sig TEXT);
+    tier TEXT, outcome TEXT, reason TEXT, confidence REAL, result_json TEXT, lines_sig TEXT);
 CREATE TABLE IF NOT EXISTS audit_events (
     trace_id TEXT NOT NULL, seq INTEGER NOT NULL, ts TEXT NOT NULL, stage TEXT NOT NULL, actor TEXT NOT NULL,
     verdict TEXT NOT NULL, evidence_json TEXT NOT NULL, PRIMARY KEY (trace_id, seq));
@@ -127,7 +132,9 @@ class Ledger:
     def prior_runs(self, trace_id: str, vkey: str, invoice_number: str | None, invoice_date: str | None,
                    total: str | None, sha256: str | None, lines_sig: str | None = None, currency: str | None = None) -> list[sqlite3.Row]:
         """Earlier runs that look like the same obligation: same file bytes, same vendor+number,
-        same vendor+date+total, or same vendor+line items+total within RESUBMISSION_WINDOW_DAYS."""
+        same vendor+date+total, or same vendor+line items+total within RESUBMISSION_WINDOW_DAYS.
+        An earlier run whose vendor could not be read matches on line items and total alone, so a copy of a
+        half-read invoice is not paid while the original waits in the review queue."""
         return self.conn.execute(
             """SELECT r.*, p.status AS payment_status FROM runs r
                LEFT JOIN payments p ON p.trace_id = r.trace_id
@@ -136,10 +143,11 @@ class Ledger:
                  OR (r.vendor_key = ? AND ? != '' AND r.invoice_number = ?)
                  OR (r.vendor_key = ? AND ? != '' AND r.invoice_date = ? AND r.total = ? AND r.currency IS ?)
                  OR (r.vendor_key = ? AND ? != '' AND r.lines_sig = ? AND r.total = ? AND r.currency IS ?
-                     AND abs(julianday(r.invoice_date) - julianday(?)) <= ?))
+                     AND abs(julianday(r.invoice_date) - julianday(?)) <= ?)
+                 OR (r.vendor_key = '' AND r.lines_sig = ? AND r.total = ? AND r.currency IS ?))
                ORDER BY r.started_at""",
             (trace_id, sha256, vkey, vkey, invoice_number, vkey, vkey, invoice_date, total, currency, vkey, vkey, lines_sig, total,
-             currency, invoice_date, RESUBMISSION_WINDOW_DAYS)).fetchall()
+             currency, invoice_date, RESUBMISSION_WINDOW_DAYS, lines_sig, total, currency)).fetchall()
 
     def runs(self) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM runs ORDER BY started_at").fetchall()

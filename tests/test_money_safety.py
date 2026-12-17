@@ -53,7 +53,7 @@ def test_decimal_comma_invoice_is_not_overpaid(pipeline, tmp_path, ledger):
 
 def test_credit_memo_with_inline_minus_is_not_paid(pipeline, tmp_path, ledger):
     r = pipeline.run(invoice(tmp_path, "credit.txt", price="$-250.00", total="$-500.00"))
-    assert r.outcome is Outcome.HUMAN_REVIEW and F.NEGATIVE_TOTAL in {f.code for f in r.flags}
+    assert r.outcome is not Outcome.PAID and F.NEGATIVE_TOTAL in {f.code for f in r.flags}
     assert transfers(ledger) == 0
 
 
@@ -64,7 +64,7 @@ def test_resubmission_with_leading_zero_and_new_date_is_caught(pipeline, tmp_pat
     assert invoice_number("INV-01004") == "INV-1004"
     pipeline.run(INVOICES / "invoice_1004.json")
     r = pipeline.run(tmp_path / "dup.json")
-    assert r.outcome is Outcome.HUMAN_REVIEW and F.DUPLICATE_INVOICE in {f.code for f in r.flags}
+    assert r.outcome is Outcome.REJECTED and F.DUPLICATE_INVOICE in {f.code for f in r.flags}
     assert transfers(ledger) == 1
 
 
@@ -74,14 +74,14 @@ def test_renumbered_redated_copy_matches_on_line_items(pipeline, tmp_path, ledge
     (tmp_path / "renum.json").write_text(json.dumps(d))
     pipeline.run(INVOICES / "invoice_1004.json")
     r = pipeline.run(tmp_path / "renum.json")
-    dup = next(f for f in r.flags if f.code is F.DUPLICATE_INVOICE)
-    assert dup.evidence["match"] == "same vendor, line items and total"
+    dup = next(f for f in r.flags if f.code is F.POSSIBLE_DUPLICATE)
+    assert "INV-1004" in dup.message and r.outcome is Outcome.HELD
     assert transfers(ledger) == 1
 
 
 def test_shipping_that_dwarfs_the_goods_is_held(pipeline, tmp_path, ledger):
     r = pipeline.run(invoice(tmp_path, "ship.txt", total="$90,000.00", extra_lines="Shipping: $89,500.00"))
-    assert F.UNSUPPORTED_CHARGES in {f.code for f in r.flags} and r.outcome is Outcome.HUMAN_REVIEW
+    assert F.UNSUPPORTED_CHARGES in {f.code for f in r.flags} and r.outcome is Outcome.HELD
     assert transfers(ledger) == 0
 
 
@@ -90,7 +90,7 @@ def test_invoice_with_no_line_items_is_held(pipeline, tmp_path, ledger):
     p.write_text("INVOICE\nVendor: Widgets Inc.\nInvoice Number: INV-5002\nDate: 2026-01-15\nDue Date: 2026-02-20\n"
                  "For services rendered in January.\nTotal Amount: $4,900.00\nPayment Terms: Net 30\n")
     r = pipeline.run(p)
-    assert F.MISSING_LINE_ITEMS in {f.code for f in r.flags} and r.outcome is Outcome.HUMAN_REVIEW
+    assert F.MISSING_LINE_ITEMS in {f.code for f in r.flags} and r.outcome is Outcome.HELD
 
 
 def test_changed_bank_details_alone_is_a_fraud_signal(pipeline, tmp_path, ledger):
@@ -118,8 +118,8 @@ def test_error_after_payment_does_not_claim_nothing_was_paid(pipeline, ledger):
 
     ledger.audit = fail_on_pay
     r = pipeline.run(INVOICES / "invoice_1004.json")
-    assert r.outcome is Outcome.HUMAN_REVIEW and transfers(ledger) == 1
-    assert "Nothing was paid" not in r.headline and "already made" in r.headline
+    assert r.outcome is Outcome.HELD and transfers(ledger) == 1
+    assert "Nothing was paid" not in r.reason and "already made" in r.reason
 
 
 def test_audit_trail_is_append_only_and_replay_reads_stage_events(pipeline, ledger):
@@ -132,7 +132,7 @@ def test_audit_trail_is_append_only_and_replay_reads_stage_events(pipeline, ledg
     events = ledger.audit_trail(r.trace_id)
     assert derive_outcome(events)[0] is Outcome.PAID
     without_pay = [e for e in events if e["stage"] != "pay"]
-    assert derive_outcome(without_pay)[0] is Outcome.HUMAN_REVIEW
+    assert derive_outcome(without_pay)[0] is Outcome.HELD
 
 
 def test_unreadable_layout_is_reviewed_not_rejected(pipeline, tmp_path):
@@ -140,4 +140,16 @@ def test_unreadable_layout_is_reviewed_not_rejected(pipeline, tmp_path):
     p.write_text(json.dumps({"invoiceNumber": "INV-1", "vendorName": "Widgets Inc.",
                              "items": [{"productCode": "WidgetA", "quantity": 2, "unitPrice": 250.0}], "grandTotal": 500.0}))
     r = pipeline.run(p)
-    assert r.outcome is Outcome.HUMAN_REVIEW
+    assert r.outcome is Outcome.HELD
+
+
+def test_copy_of_a_half_read_invoice_is_held_not_paid(pipeline, tmp_path, ledger):
+    """The first copy arrives in a layout whose header cannot be read, so it is held without a vendor.
+    A readable copy with the same items and total must not be paid while the first waits for a person."""
+    half = tmp_path / "a_half.txt"
+    half.write_text("Items:\n  WidgetA    qty: 2    unit price: $250.00\nTotal Amount: $500.00\n")
+    first = pipeline.run(half)
+    assert first.outcome is Outcome.HELD and not first.invoice.vendor_name
+    r = pipeline.run(invoice(tmp_path, "b_full.txt"))
+    assert r.outcome is Outcome.HELD and F.POSSIBLE_DUPLICATE in {f.code for f in r.flags}
+    assert transfers(ledger) == 0

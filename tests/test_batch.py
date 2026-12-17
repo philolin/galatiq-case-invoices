@@ -20,7 +20,7 @@ def test_corrupt_files_go_to_review_and_batch_completes(pipeline, tmp_path, ledg
     assert by["a_good.pdf"].outcome is Outcome.PAID
     assert by["f_good.csv"].outcome is Outcome.PAID
     for bad in ("b_truncated.pdf", "c_empty.txt", "d_broken.json", "e_binary.txt"):
-        assert by[bad].outcome is Outcome.HUMAN_REVIEW, bad
+        assert by[bad].outcome is Outcome.HELD, bad
         assert by[bad].flags[0].code is FlagCode.UNREADABLE_DOCUMENT, bad
     assert len(ledger.review_queue()) == 4
 
@@ -33,7 +33,7 @@ def test_internal_error_is_contained(pipeline, monkeypatch, ledger):
 
     monkeypatch.setattr(orch, "validate", boom)
     r = pipeline.run(INVOICES / "invoice_1001.txt")
-    assert r.outcome is Outcome.HUMAN_REVIEW and "validator exploded" in r.error
+    assert r.outcome is Outcome.HELD and "validator exploded" in r.error
     stages = [e["stage"] for e in ledger.audit_trail(r.trace_id)]
     assert "error" in stages and stages[-1] == "decision"
 

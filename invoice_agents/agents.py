@@ -113,8 +113,8 @@ class CritiqueOutput(BaseModel):
 
 POLICY_TEXT = f"""Acme AP approval policy (enforced in code before you see the invoice):
 - Under ${AUTO_APPROVE_BELOW:,} with no issues: auto-approved without you. ${AUTO_APPROVE_BELOW:,}-${VP_MAX:,}: VP review. Over ${VP_MAX:,}: CFO review plus a second critique.
-- Always escalated to at least VP: new or unknown vendor, non-USD currency, due date earlier than payment terms allow, unit price over catalog by more than 10%.
-- Blocking problems (unknown items, quantity over stock) and unclear data (missing fields, OCR repairs, duplicates, fraud signals) never reach you; they are rejected or sent to a human by rule.
+- Anything a check flags never reaches you: invalid data, duplicate copies and products we do not buy are rejected by rule; stock shortfalls,
+  unknown items, price over catalog, non-USD currency, unknown vendors, early due dates, fraud signals and missing data are held for a person by rule.
 - You decide approve, reject, or needs_human for what remains. Approve only when the invoice is consistent with inventory, the vendor's history, and the catalog. Payment amount is fixed by code; you cannot change it."""
 
 APPROVER_SYSTEM = {
@@ -198,10 +198,10 @@ def run_critic(llm: LLM, ctx: ApprovalContext, critic: tuple[str, str], decision
 
 def rules_approver(ctx: ApprovalContext) -> Decision:
     """Used when no LLM is available. Everything blocking was already gated, so the rule approves and says why."""
-    escalations = [f.message for f in ctx.flags]
-    reason = f"No blocking or unclear-data issues. {ctx.tier.value.upper()} tier by amount"
-    reason += f"; escalations reviewed and accepted: {'; '.join(escalations)}." if escalations else "."
-    return Decision(actor=f"{ctx.tier.value}-rules", verdict=Verdict.APPROVE, rationale=reason + " (Rules-only mode: no LLM configured.)")
+    notes = [f.message for f in ctx.flags]
+    reason = f"Every check passed. {ctx.tier.value.upper()} tier by amount"
+    reason += f"; notes reviewed: {'; '.join(notes)}." if notes else "."
+    return Decision(actor=f"{ctx.tier.value}-rules", verdict=Verdict.APPROVE, rationale=reason)
 
 
 def approval_loop(llm: LLM, ctx: ApprovalContext, record) -> tuple[list[Decision], Verdict]:

@@ -1,0 +1,14 @@
+Subject: Invoice for your records
+
+Hello Acme AP team,
+
+Please find invoice INV-7110 from Widgets Inc., dated March 11, 2026. Payment is due March 28, 2026 (Net 15).
+
+  * 10 x WidgetA @ $250.00 = $2,500.00
+  * 13 x WidgetB @ $500.00 = $6,500.00
+
+Subtotal $9,000.00, tax $0.00 (0%).
+Total due: $9,000.00
+
+Kind regards,
+Widgets Inc.

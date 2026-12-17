@@ -14,7 +14,7 @@ def test_same_invoice_twice_pays_once(pipeline, ledger):
     first = pipeline.run(INVOICES / "invoice_1004.json")
     second = pipeline.run(INVOICES / "invoice_1004.json")
     assert first.outcome is Outcome.PAID
-    assert second.outcome is Outcome.HUMAN_REVIEW
+    assert second.outcome is Outcome.REJECTED
     assert FlagCode.DUPLICATE_INVOICE in {f.code for f in second.flags}
     assert bank_transfers(ledger) == 1
 
@@ -22,10 +22,10 @@ def test_same_invoice_twice_pays_once(pipeline, ledger):
 def test_revised_invoice_after_payment_is_held(pipeline, ledger):
     pipeline.run(INVOICES / "invoice_1004.json")
     revised = pipeline.run(INVOICES / "invoice_1004_revised.json")
-    assert revised.outcome is Outcome.HUMAN_REVIEW
-    dup = next(f for f in revised.flags if f.code is FlagCode.DUPLICATE_INVOICE)
-    assert dup.evidence["prior_paid"] is True
-    assert "+4050.00" in dup.message
+    assert revised.outcome is Outcome.HELD
+    rev = next(f for f in revised.flags if f.code is FlagCode.REVISED_INVOICE)
+    assert rev.evidence["prior_paid"] is True
+    assert "pay only the $4,050.00 difference" in rev.action
     assert bank_transfers(ledger) == 1
 
 

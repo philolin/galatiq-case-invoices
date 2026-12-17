@@ -28,8 +28,9 @@ from invoice_agents.store import Ledger, Reference  # noqa: E402
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Multi-agent invoice processing: ingest, validate, approve, pay.")
     ap.add_argument("--invoice_path", type=Path, help="invoice file or folder of invoices")
-    ap.add_argument("--llm", default="auto", choices=["auto", "live", "record", "replay", "off"],
-                    help="auto = live LLM if XAI_API_KEY or GEMINI_API_KEY is set, else recorded responses if present, else rules only")
+    ap.add_argument("--llm", default="off", choices=["off", "auto", "live", "record", "replay"],
+                    help="off (default) = rules only, fully offline. auto = live LLM if XAI_API_KEY or GEMINI_API_KEY is set, "
+                         "else recorded responses if present. Every dev invoice is decided correctly without an LLM.")
     ap.add_argument("--state", type=Path, default=ROOT / "var" / "ap_state.db", help="ledger database")
     ap.add_argument("--inventory", type=Path, default=ROOT / "inventory.db")
     ap.add_argument("--reset", action="store_true", help="delete the ledger first (payments, audit, queue)")

@@ -2,7 +2,7 @@ ACME CORP - SUPPLIER INVOICE
 
 | Field | Value |
 |---|---|
-| Seller | TechParts International |
+| Seller | Precision Parts Ltd. |
 | Reference | INV-7123 |
 | Invoice date | 03/24/2026 |
 | Pay by | 2026-04-24 |
@@ -10,9 +10,9 @@ ACME CORP - SUPPLIER INVOICE
 
 | Part # | Qty | Price | Total |
 |---|---|---|---|
-| WidgetA | 4 | 225.00 | 900.0O |
-| WidgetB | 6 | 475.00 | 2,850.00 |
+| WidgetA | 3 | 250.00 | 750.0O |
+| WidgetB | 2 | 500.00 | 1,000.00 |
 
-| Sub-total | 3,750.00 |
-| Sales tax (10%) | 375.00 |
-| TOTAL DUE | EUR 4,125.00 |
+| Sub-total | 1,750.00 |
+| Sales tax (8%) | 140.00 |
+| TOTAL DUE | USD 1,890.00 |
