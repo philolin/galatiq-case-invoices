@@ -1,0 +1,155 @@
+$ offline env CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome PIP_NO_INDEX=1 PIP_FIND_LINKS=/tmp/evidence-wheelhouse python -m pytest e2e -q -s -p no:cacheprovider
+# commit 6256e73 · 2026-12-17T08:21:55Z · run by scripts/evidence.sh
+
+.
+[outcome_paid]
+  a.json               Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+.
+[outcome_paid_vp_tier]
+  a.json               Paid             rule=-                      why: Every check passed. Amounts of $5,000 to $25,000 need VP sign-off; in  | next: No oneNothing to do. The money was sent to Widgets Inc.
+.
+[outcome_held]
+  a.json               Held for review  rule=PRICE_VARIANCE         why: WidgetA is billed at $300.00, 20% above our catalog price of $250.00. | next: PurchasingConfirm the higher price with whoever placed the o
+.
+[outcome_rejected]
+  a.json               Rejected         rule=NONPOSITIVE_QUANTITY   why: WidgetA is billed with a quantity of -2, which is not a real order. | next: Accounts payableAsk the vendor to resend a normal invoice; r
+.
+[rule_unreadable_document]
+  a.pdf                Held for review  rule=UNREADABLE_DOCUMENT    why: The file could not be read (PDF could not be parsed: Stream has ended  | next: Accounts payableOpen the original file and enter the invoice
+.
+[rule_missing_vendor]
+  a.json               Held for review  rule=MISSING_VENDOR         why: The invoice does not say who sent it. | next: Accounts payableFind out which vendor sent it and ask them t
+.
+[rule_missing_invoice_number]
+  a.json               Held for review  rule=MISSING_INVOICE_NUMBER why: The invoice has no invoice number. | next: Accounts payableAsk the vendor for the invoice number.
+.
+[rule_missing_total]
+  a.json               Held for review  rule=MISSING_TOTAL          why: The invoice does not state an amount due. | next: Accounts payableAsk the vendor for a corrected invoice that 
+.
+[rule_missing_due_date]
+  a.json               Held for review  rule=MISSING_DUE_DATE       why: The invoice has no due date. | next: Accounts payableConfirm the due date with the vendor.
+.
+[rule_missing_payment_terms]
+  a.json               Paid             rule=MISSING_PAYMENT_TERMS  why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+.
+[rule_unparseable_date]
+  a.json               Held for review  rule=UNPARSEABLE_DATE       why: The due date is written as 'end of next month', which is not a calenda | next: Accounts payableGet the real due date from the vendor.
+.
+[rule_ocr_correction]
+  a.json               Paid             rule=OCR_CORRECTION         why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+.
+[rule_unknown_vendor]
+  a.json               Held for review  rule=UNKNOWN_VENDOR         why: Brand New Supplies LLC is not on our approved vendor list. | next: Accounts payableVerify the company is real and set it up as 
+.
+[rule_vendor_name_mismatch]
+  a.json               Held for review  rule=VENDOR_NAME_MISMATCH   why: The vendor name 'Widgetz Inc.' is close to, but not the same as, our a | next: SecurityBefore paying, confirm with Widgets Inc. that they s
+.
+[rule_unknown_item]
+  a.json               Held for review  rule=UNKNOWN_ITEM           why: WidgetC is not in our catalog. | next: PurchasingCheck whether we ordered WidgetC: add it to the ca
+.
+[rule_no_catalog_items]
+  a.json               Rejected         rule=NO_CATALOG_ITEMS       why: None of the billed products are in our catalog (SuperGizmo). | next: Accounts payableTell the vendor we have no record of buying 
+.
+[rule_out_of_stock]
+  a.json               Rejected         rule=OUT_OF_STOCK           why: 2 FakeItem billed, but our inventory lists FakeItem with 0 in stock an | next: Accounts payableTell the vendor we do not buy FakeItem.
+.
+[rule_qty_exceeds_stock]
+  a.json               Held for review  rule=QTY_EXCEEDS_STOCK      why: More is billed than inventory holds: 20 WidgetA against 15 in stock. | next: PurchasingCheck the WidgetA quantity against the purchase or
+.
+[rule_nonpositive_quantity]
+  a.json               Rejected         rule=NONPOSITIVE_QUANTITY   why: WidgetA is billed with a quantity of -2, which is not a real order.
+Th | next: Accounts payableAsk the vendor to resend a normal invoice; r
+.
+[rule_line_math_mismatch]
+  a.json               Held for review  rule=LINE_MATH_MISMATCH     why: WidgetA: 2 x $250.00 is $500.00, but the line says $550.00. | next: Accounts payableAsk the vendor for a corrected invoice; the 
+.
+[rule_subtotal_mismatch]
+  a.json               Held for review  rule=SUBTOTAL_MISMATCH      why: The lines add up to $500.00, but the subtotal says $600.00. | next: Accounts payableAsk the vendor for a corrected invoice; the 
+.
+[rule_tax_mismatch]
+  a.json               Held for review  rule=TAX_MISMATCH           why: Tax at 8.00% of $500.00 is $40.00, but the invoice charges $50.00. | next: Accounts payableAsk the vendor for a corrected invoice with 
+.
+[rule_total_mismatch]
+  a.json               Held for review  rule=TOTAL_MISMATCH         why: The total is $550.00, but subtotal, tax and shipping add up to $500.00 | next: Accounts payableAsk the vendor for a corrected invoice; do n
+.
+[rule_negative_total]
+  a.json               Rejected         rule=NEGATIVE_TOTAL         why: The total is -$500.00, which is not an amount we can pay. | next: Accounts payableAsk the vendor to resend a normal invoice; r
+.
+[rule_price_variance]
+  a.json               Held for review  rule=PRICE_VARIANCE         why: WidgetA is billed at $300.00, 20% above our catalog price of $250.00. | next: PurchasingConfirm the higher price with whoever placed the o
+.
+[rule_non_usd_currency]
+  a.json               Held for review  rule=NON_USD_CURRENCY       why: Billed in EUR, not dollars, so its prices could not be compared with o | next: TreasuryTreasury converts 500.00 EUR to dollars at today's r
+.
+[rule_due_before_terms]
+  a.json               Held for review  rule=DUE_BEFORE_TERMS       why: Due Mar 2, 2026, but Net 30 from the invoice date means Apr 1, 2026 (3 | next: Accounts payableSchedule payment for Apr 1, 2026 as the term
+.
+[rule_fraud_signals]
+  a.json               Held for review  rule=FRAUD_SIGNALS          why: The invoice uses pressure tactics typical of invoice fraud: urgency (' | next: SecurityTreat it as possible fraud. Do not pay or reply usin
+.
+[rule_duplicate_invoice]
+  a.json               Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+  b_copy.json          Rejected         rule=DUPLICATE_INVOICE      why: This is another copy of a.json, which was already paid. | next: Accounts payableNothing to pay. File it with a.json.
+.
+[rule_revised_invoice]
+  a.json               Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+  b_revised.json       Held for review  rule=REVISED_INVOICE        why: This revises a.json (INV-9001), which was already paid; the total chan | next: PurchasingConfirm the change with whoever placed the order, 
+.
+[rule_possible_duplicate]
+  a.json               Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+  b_renumbered.json    Held for review  rule=POSSIBLE_DUPLICATE     why: Same vendor and the same items and total as a.json (INV-9001, already  | next: PurchasingConfirm with whoever placed the order that this is
+.
+[rule_missing_line_items]
+  a.json               Held for review  rule=MISSING_LINE_ITEMS     why: No line items could be read, so nothing could be checked against inven | next: Accounts payableOpen the original document and enter the lin
+.
+[rule_unsupported_charges]
+  a.json               Held for review  rule=UNSUPPORTED_CHARGES    why: Shipping of $400.00 is more than 10% of the goods ($500.00). | next: Accounts payableAsk the vendor to justify the shipping charg
+.
+[edge_empty_file]
+  a.txt                Held for review  rule=UNREADABLE_DOCUMENT    why: The file could not be read (file is empty). | next: Accounts payableOpen the original file and enter the invoice
+.
+[edge_binary_file]
+  a.txt                Held for review  rule=UNREADABLE_DOCUMENT    why: The file could not be read (binary content in a text file). | next: Accounts payableOpen the original file and enter the invoice
+.
+[edge_empty_folder]
+  empty folder: No invoice files were found, so nothing was checked and nothing was paid. Put invoice files (PDF, text, JSON, CSV or XML) in the folder and run it again.
+.
+[edge_second_run_pays_once]
+  run 2: 2 bank transfers before and after; 2 decisions in the ledger for 2 files
+  a.json               Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+  b.json               Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
+.
+ID            │ approved by vp-rules        │
+│ invoice_1016.json         │ INV-1016 │ Widgets Inc.                │    $3,233.00 │ AUTO │ HELD FOR REVIEW │ item not in catalog         │
+└───────────────────────────┴──────────┴─────────────────────────────┴──────────────┴──────┴─────────────────┴─────────────────────────────┘
+5 paid ($19,140.00) · 6 rejected · 9 held for review
+Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
+
+Results page: /tmp/pytest-of-root/pytest-12/test_sample_invoices_match_the0/clone/var/dashboard.html
+
+  invoice_1001.txt     Paid             rule=-                      why: Every check passed. Amounts of $5,000 to $25,000 need VP sign-off; in  | next: No oneNothing to do. The money was sent to Widgets Inc.
+  invoice_1002.txt     Held for review  rule=-                      why: More is billed than inventory holds: 20 GadgetX against 5 in stock.
+Du | next: PurchasingCheck the GadgetX quantity against the purchase or
+  invoice_1003.txt     Rejected         rule=-                      why: 100 FakeItem billed, but our inventory lists FakeItem with 0 in stock  | next: SecurityTreat it as possible fraud. Do not pay or reply usin
+  invoice_1004.json    Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Precision Parts L
+  invoice_1004_revised.json Held for review  rule=-                      why: This revises invoice_1004.json (INV-1004), which was already paid; the | next: PurchasingConfirm the change with whoever placed the order, 
+  invoice_1005.json    Held for review  rule=-                      why: More is billed than inventory holds: 8 GadgetX against 5 in stock. | next: PurchasingCheck the GadgetX quantity against the purchase or
+  invoice_1006.csv     Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Acme Industrial S
+  invoice_1007.csv     Held for review  rule=-                      why: More is billed than inventory holds: 20 WidgetA against 15 in stock; 1 | next: PurchasingCheck the WidgetA and WidgetB quantities against t
+  invoice_1008.txt     Rejected         rule=-                      why: None of the billed products are in our catalog (SuperGizmo, MegaSprock | next: Accounts payableTell the vendor we have no record of buying 
+  invoice_1009.json    Rejected         rule=-                      why: WidgetA is billed with a quantity of -5, which is not a real order.
+Th | next: Accounts payableFind out which vendor sent it and ask them t
+  invoice_1010.txt     Held for review  rule=-                      why: WidgetA (rush order) is billed at $300.00, 20% above our catalog price | next: PurchasingConfirm the higher price with whoever placed the o
+  invoice_1011.pdf     Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Summit Manufactur
+  invoice_1011.txt     Rejected         rule=-                      why: This is another copy of invoice_1011.pdf, which was already paid. | next: Accounts payableNothing to pay. File it with invoice_1011.pd
+  invoice_1012.pdf     Held for review  rule=-                      why: The vendor name 'QuickShip Distributers' is close to, but not the same | next: SecurityBefore paying, confirm with QuickShip Distributors t
+  invoice_1012.txt     Rejected         rule=-                      why: This is another copy of invoice_1012.pdf, which was already held for r | next: Accounts payableNothing to pay. File it with invoice_1012.pd
+  invoice_1013.json    Held for review  rule=-                      why: More is billed than inventory holds: 22 WidgetA (lines 1, 4, 7) agains | next: PurchasingCheck the WidgetA, WidgetB and GadgetX quantities 
+  invoice_1013.pdf     Rejected         rule=-                      why: This is another copy of invoice_1013.json, which was already held for  | next: Accounts payableNothing to pay. File it with invoice_1013.js
+  invoice_1014.xml     Held for review  rule=-                      why: Billed in EUR, not dollars, so its prices could not be compared with o | next: TreasuryTreasury converts 4,125.00 EUR to dollars at today's
+  invoice_1015.csv     Paid             rule=-                      why: Every check passed. Amounts of $5,000 to $25,000 need VP sign-off; in  | next: No oneNothing to do. The money was sent to Reliable Componen
+  invoice_1016.json    Held for review  rule=-                      why: WidgetC is not in our catalog. | next: PurchasingCheck whether we ordered WidgetC: add it to the ca
+.
+39 passed in 121.06s (0:02:01)
+
+# exit code 0

@@ -22,7 +22,8 @@ SEVERITY_WORDS = {Severity.BLOCK: "Stops payment", Severity.REVIEW: "Needs a per
 
 # Display order is the order of urgency: what needs a person first.
 DECISIONS = {
-    "held": ("Held for review", "warn", "Nothing was paid. Each card says which team acts next and what they do."),
+    "held": ("Held for review", "warn", "Nothing was paid. Each card says which team acts next. When that is done, accounts payable pays or "
+                                        "turns down the invoice by hand; this system does not do that last step."),
     "rejected": ("Rejected", "bad", "Not paid, and should not be paid as sent."),
     "paid": ("Paid", "ok", "Every check passed and the money was sent once."),
 }
@@ -41,7 +42,7 @@ main{max-width:1060px;margin:0 auto;padding:24px 32px 60px}
 h2{font-size:18px;margin:34px 0 4px}h2 small{font-weight:400;color:var(--muted);font-size:14px}.lead{margin:0 0 12px;color:var(--muted)}
 .inv{background:var(--card);border:1px solid var(--line);border-left:5px solid;border-radius:10px;padding:14px 18px;margin-bottom:12px}
 .inv.warn{border-left-color:var(--warn)}.inv.bad{border-left-color:var(--bad)}.inv.ok{border-left-color:var(--ok)}
-.inv.copy{margin:-6px 0 12px 28px;padding:10px 16px;background:#faf9f6}
+.inv.copy{padding:10px 16px;background:#faf9f6}
 .top{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.top h3{margin:0;font-size:16px;flex:1}.top .amt{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
 .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:12px;letter-spacing:.02em;white-space:nowrap}
 .badge.ok{background:var(--okbg);color:var(--ok)}.badge.bad{background:var(--badbg);color:var(--bad)}.badge.warn{background:var(--warnbg);color:var(--warn)}
@@ -73,28 +74,27 @@ def _copy_of(res: dict) -> str | None:
 def render(ledger: Ledger, run_log: str | None = None) -> str:
     runs = [(r, json.loads(r["result_json"]) if r["result_json"] else {}) for r in ledger.runs() if r["outcome"]]
     files = {r["file"] for r, _ in runs}
-    copies: dict[str, list] = defaultdict(list)  # original file -> copies of it, shown under the original
     by_decision: dict[str, list] = defaultdict(list)
     for r, res in runs:
-        original = _copy_of(res)
-        (copies[original] if original in files else by_decision[r["outcome"]]).append((r, res))
+        by_decision[r["outcome"]].append((r, res))
     later: dict[str, list] = defaultdict(list)  # earlier file -> later files that revise or may repeat it
     for r, res in runs:
         for f in res.get("flags", []):
-            if f["code"] in (FlagCode.REVISED_INVOICE, FlagCode.POSSIBLE_DUPLICATE) and f["evidence"].get("prior_file") in files:
-                later[f["evidence"]["prior_file"]].append((r["file"], "a revision" if f["code"] == FlagCode.REVISED_INVOICE else "a possible repeat", r["outcome"]))
+            kind = {FlagCode.REVISED_INVOICE: "a revision", FlagCode.POSSIBLE_DUPLICATE: "a possible repeat", FlagCode.DUPLICATE_INVOICE: "a duplicate copy"}.get(f["code"])
+            if kind and f["evidence"].get("prior_file") in files:
+                later[f["evidence"]["prior_file"]].append((r["file"], kind, r["outcome"]))
     count = {k: sum(r["outcome"] == k for r, _ in runs) for k in DECISIONS}
     paid_by_ccy: dict[str, Decimal] = defaultdict(Decimal)
     for r, res in runs:
         if r["outcome"] == "paid":
             paid_by_ccy[res["payment"]["currency"]] += Decimal(res["payment"]["amount"])
     paid_total = ", ".join(money(v, k) for k, v in paid_by_ccy.items()) or "$0.00"
-    n_copies = sum(len(v) for v in copies.values())
+    n_copies = sum(_copy_of(res) is not None for _, res in runs)
     sub = {"held": "a team must act before anything is paid", "rejected": "not paid" + (f"; {n_copies} are duplicate copies" if n_copies else ""),
            "paid": f"{paid_total} sent"}
     when = datetime.fromisoformat(runs[-1][0]["finished_at"]).astimezone().strftime("%B %-d, %Y at %-I:%M %p") if runs else None
     intro = (f"{len(runs)} invoice files checked on {when}."
-             + (f" {n_copies} of them are duplicate copies of another file: each is shown under its original and was not paid again." if n_copies else "")
+             + (f" {n_copies} of them are duplicate copies of another file and were not paid again." if n_copies else "")
              if runs else "Nothing has been checked yet.")
 
     out = [f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -116,10 +116,9 @@ def render(ledger: Ledger, run_log: str | None = None) -> str:
         if not items:
             out.append("<p>None.</p>")
         for r, res in items:
-            out.append(_card(ledger, r, res, later.get(r["file"], [])))
-            out += [_copy_card(ledger, c, cres) for c, cres in copies.get(r["file"], [])]
+            out.append(_copy_card(ledger, r, res) if _copy_of(res) else _card(ledger, r, res, later.get(r["file"], [])))
     source = f"<a href='{e(run_log)}'>the output of the run that made it</a>" if run_log else "the output of <span class='mono'>./run.sh</span>"
-    out.append(f"<footer>This page shows the decisions recorded in <span class='mono'>var/ap_state.db</span>; see {source}. "
+    out.append(f"<footer><b>For the people who run this system.</b> The page shows the decisions recorded in <span class='mono'>var/ap_state.db</span>; see {source}. "
                "To recheck one decision from its audit trail, run <span class='mono'>python main.py --replay &lt;trace&gt;</span> "
                "with the trace shown in that invoice's details.</footer></main></body></html>")
     return "".join(out)
@@ -143,13 +142,13 @@ def _details(ledger: Ledger, r, res: dict) -> str:
 def _card(ledger: Ledger, r, res: dict, later: list = ()) -> str:
     label, cls, _ = DECISIONS[r["outcome"]]
     inv = res.get("invoice") or {}
-    vendor = inv.get("vendor_name") or "Sender not printed"  # as printed: a look-alike name must not borrow the approved one
+    vendor = e(inv.get("vendor_name")) if inv.get("vendor_name") else "<i>(no sender printed)</i>"  # as printed: a look-alike name must not borrow the approved one
     number = inv.get("invoice_number") or "no invoice number"
     reasons = "".join(f"<li>{e(x)}</li>" for x in res.get("reasons", []))
     also = res.get("also_found", [])
     notes = [f["message"].rstrip(".") + "." for f in res.get("flags", []) if SEVERITY[FlagCode(f["code"])] is Severity.INFO]
     return (f"<article class='inv {cls}' data-file='{e(r['file'])}' data-decision='{e(r['outcome'])}'>"
-            f"<div class='top'><span class='badge {cls}' data-testid='decision'>{e(label)}</span><h3>{e(vendor)} · {e(number)}</h3>"
+            f"<div class='top'><span class='badge {cls}' data-testid='decision'>{e(label)}</span><h3>{vendor} · {e(number)}</h3>"
             f"<span class='amt'>{money(r['total'], r['currency'])}</span></div>"
             f"<dl class='facts'><dt>Money</dt><dd data-testid='money'>{_money_line(res)}</dd>"
             f"<dt>Why</dt><dd><ul data-testid='reason'>{reasons}</ul></dd>"
@@ -163,10 +162,10 @@ def _card(ledger: Ledger, r, res: dict, later: list = ()) -> str:
 def _copy_card(ledger: Ledger, r, res: dict) -> str:
     label, cls, _ = DECISIONS[r["outcome"]]
     return (f"<section class='inv copy {cls}' data-file='{e(r['file'])}' data-decision='{e(r['outcome'])}'>"
-            f"<div class='top'><span class='badge {cls}' data-testid='decision'>{e(label)}</span><h3>Duplicate copy: {e(r['file'])}</h3></div>"
+            f"<div class='top'><span class='badge {cls}' data-testid='decision'>{e(label)}</span><h3>Duplicate copy of {e(_copy_of(res))}</h3></div>"
             f"<dl class='facts'><dt>Money</dt><dd data-testid='money'>{_money_line(res)}</dd>"
             f"<dt>Why</dt><dd><ul data-testid='reason'>{''.join(f'<li>{e(x)}</li>' for x in res.get('reasons', []))}</ul></dd>"
-            f"<dt>Next step</dt><dd><ol data-testid='next'>{_steps(res)}</ol></dd></dl>{_details(ledger, r, res)}</section>")
+            f"<dt>Next step</dt><dd><ol data-testid='next'>{_steps(res)}</ol></dd></dl><div class='file'>File {e(r['file'])}</div>{_details(ledger, r, res)}</section>")
 
 
 def _read(inv: dict, res: dict) -> str:

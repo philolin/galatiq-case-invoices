@@ -81,7 +81,7 @@ def _required_fields(inv: Invoice) -> list[Flag]:
         out.append(Flag(code=F.MISSING_DUE_DATE, field="due_date", message="The invoice has no due date",
                         action="Confirm the due date with the vendor."))
     if not inv.payment_terms:
-        out.append(Flag(code=F.MISSING_PAYMENT_TERMS, field="payment_terms", message="No payment terms are printed, so the due date could not be checked against them"))
+        out.append(Flag(code=F.MISSING_PAYMENT_TERMS, field="payment_terms", message="No payment terms are printed, so the due date could not be checked against them. That alone does not stop payment"))
     return out
 
 
@@ -90,7 +90,7 @@ def _ocr(inv: Invoice) -> list[Flag]:
         return []
     fields = sorted({c.field for c in inv.corrections})
     detail = ", ".join(f"'{c.raw}' as '{c.corrected}'" for c in inv.corrections)
-    return [Flag(code=F.OCR_CORRECTION, field=",".join(fields), message=f"Scanning errors were repaired: read {detail}. The arithmetic checks run on the repaired values",
+    return [Flag(code=F.OCR_CORRECTION, field=",".join(fields), message=f"Some characters were printed as letters where digits belong, and were read as digits: {detail}. The totals add up with those digits",
                  evidence={"corrections": [c.model_dump() for c in inv.corrections]})]
 
 
@@ -164,7 +164,7 @@ def _items(inv: Invoice, ref: Reference) -> list[Flag]:
                  + f" against {stock} in stock" for sku, qty, stock in short]
         names = [sku for sku, _, _ in short]
         skus = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
-        out.append(Flag(code=F.QTY_EXCEEDS_STOCK, field="line_items", message="More is billed than inventory holds: " + "; ".join(parts),
+        out.append(Flag(code=F.QTY_EXCEEDS_STOCK, field="line_items", message="More units are billed than our inventory records hold: " + "; ".join(parts),
                         action=f"Check the {skus} {'quantity' if len(names) == 1 else 'quantities'} against the purchase order and with the warehouse before paying. If fewer were ordered or delivered, ask the vendor to correct the invoice.",
                         evidence={"short": [{"sku": sku, "billed": str(qty), "stock": stock, "lines": lines_by_sku[sku]} for sku, qty, stock in short]}))
     return out
@@ -212,7 +212,7 @@ def _currency_and_terms(inv: Invoice) -> list[Flag]:
     out = []
     if inv.currency and inv.currency != HOME_CURRENCY:
         out.append(Flag(code=F.NON_USD_CURRENCY, field="currency", message=f"Billed in {inv.currency}, not dollars, so its prices could not be compared with our dollar catalog",
-                        action=f"Treasury converts {money(inv.total, inv.currency)} to dollars at today's rate and approves the payment.",
+                        action=f"Convert {money(inv.total, inv.currency)} to dollars at today's rate and check the prices against our catalog, then approve or turn down the payment.",
                         evidence={"currency": inv.currency}))
     days = norm.net_days(inv.payment_terms)
     if days is not None and inv.invoice_date and inv.due_date:
@@ -231,7 +231,7 @@ def _fraud(text: str) -> list[Flag]:
     if len(hits) < FRAUD_SIGNAL_THRESHOLD and not hits.keys() & STRONG_FRAUD_SIGNALS:
         return []
     return [Flag(code=F.FRAUD_SIGNALS, field="notes", message="The invoice uses pressure tactics typical of invoice fraud: " + ", ".join(f"{k} ('{v}')" for k, v in hits.items()),
-                 action="Treat it as possible fraud. Do not pay or reply using anything printed on the invoice; contact the vendor only through details already in our own records.",
+                 action="Treat it as possible fraud: do not pay it or reply to it. If it names a vendor we already use, check with them using the contact details in our own records; otherwise report it as fraud.",
                  evidence={"signals": hits})]
 
 
