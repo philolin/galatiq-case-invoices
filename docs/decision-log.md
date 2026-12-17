@@ -364,3 +364,73 @@ philo reviewed the pipeline view and asked for four things.
   `eval/gold.json` disagrees with that column.
 - **"Who acts next" stays.** It is the column a manager scans to hand out the work: 8 of the 10 held invoices go
   to Purchasing, Security or Treasury, not accounts payable. Without it, a reader has to open each card to route it.
+
+## 20. Every trap, a fresh held-out seed, and an unattended run (2026-12-17)
+
+Goal from philo: every invoice, including unseen ones, ends paid, held or rejected with no person needed to run or fix
+the pipeline, and nothing is paid that shouldn't be. A hold is right only when a person must act.
+
+**Reading.** All text layouts now become rows of cells read by one interpreter (`ingest._Reader`): header-row tables,
+fixed-width columns mapped by character span, label/value pairs (several per row), inline labelled items, prose and
+email bodies. The file's content decides how it is read, not its extension; UTF-8 with or without a BOM, UTF-16 and
+CRLF all decode. A file holding two invoices is decided as `name#1` and `name#2`; if either lacks its own number or
+total, the whole file is held (`MULTIPLE_INVOICES`) rather than guessed at.
+
+**Calls made in this round** (each has a trap in `eval/traps.py` and a test in `tests/test_traps.py`):
+
+| Situation | Decision | Why |
+|---|---|---|
+| Credit memo | Held (`CREDIT_MEMO`) | Nothing to pay; AP applies the credit against an open invoice. |
+| Text that tells the system to approve | Held for Security (`PROMPT_INJECTION`) | The math may be clean, but text aimed at the approver is an attack. |
+| Urgency alone ("URGENT, pay today") | Paid, with a note (`PRESSURE_LANGUAGE`) | Urgency is common and not by itself a reason to stop. With a bank or remit-to change it becomes `FRAUD_SIGNALS` (held). |
+| Payable-to or remit-to names someone other than the vendor | Held for Security (`PAYEE_MISMATCH`) | The repo has no bank details, so we cannot verify the new payee. |
+| Invoice dated after today | Held (`FUTURE_DATED`) | Not a bill for goods already received. |
+| Two invoices from one vendor within 7 days, each within 10% under $5K or $25K | Second one held for Purchasing (`SPLIT_BELOW_TIER`) | The pattern of splitting an order to avoid approval. The first was clean when it arrived. |
+| Amount in words disagrees with the digits | Held (`AMOUNT_WORDS_MISMATCH`) | Ask the vendor which is right. |
+| Total off by two cents or more | Held (`TOTAL_MISMATCH`) | One cent is accepted as rounding; more is a vendor correction. |
+| 03/04/2026 | Read in the order other dates on the document use; else the order that makes the due date match the terms; else month first | Each non-obvious reading is written on the card (`INTERPRETATION`, a note). |
+| Zero-price sample lines | Not checked against stock | They are not billed. |
+| Part codes WA-100, WB-200, GX-300 | Matched to WidgetA, WidgetB, GadgetX | An assumption added to the seed; the case ships no part numbers. Nothing fuzzier than case, spacing, punctuation and a plural "s" matches. |
+| Look-alike characters in a vendor name (Cyrillic "о") | Held (`VENDOR_NAME_MISMATCH`) | Same rule as 1012: names must match the vendor list exactly after case, spaces and punctuation. |
+| Inventory missing, empty or not a database | Rebuilt, run continues | A lock that does not clear in 5 s holds every file as `INVENTORY_UNAVAILABLE`, and the next run decides them again. |
+| Bank call fails or its answer is lost | Retried with the same idempotency key; if still unconfirmed, held for Treasury (`PAYMENT_NOT_CONFIRMED`) and the next run resumes it | The mock bank dedupes on the key, so a resumed call can never pay twice. |
+
+**No $25,000 trap.** The catalog's stock caps a clean invoice at $12,500, so an exact $25,000 invoice cannot pass the
+stock check. The CFO tier boundary is covered by a unit test of `tier_for` instead.
+
+**Kept held, per philo** (decision cards, 2026-12-17): the 1004 revision stays held, with no automatic payment of the
+$4,050 difference; an early due date stays held rather than being paid on the terms date.
+
+**Held-out seed 4721.** Generated with `python -m eval.traps --seed 4721 --with-blind-layouts` (115 files, 118
+invoices; every trap in at least two layouts; three layouts never used during development). I wrote
+`eval/heldout2/gold.json` by hand from the raw files without opening the generator's intent file, froze the code at
+657f0bf, and scored once: **106/118 decisions, 0 wrong payments** (`docs/evidence/heldout2-first-score.txt`). All 12
+misses were safe holds on the three unseen layouts. After the score I compared my gold with the intent file: they
+agree on every decision, tier, total and number. The general causes, fixed in 44cba90: no reader for an indented
+key/value export; a note after a date ("2026-07-01 (Net 45)"); a number only in the title; a vendor named only in a
+letterhead; labels beside an address in a boxed layout. Rescored: 118/118. That second number is no longer blind.
+
+**A double payment found by the chaos run.** Sweeping `eval/chaos.py` over seed 4721 found that when a bank call
+executed but its answer was lost, a renumbered copy of the same order could be paid in the same run, and the
+original's retry then held itself as the copy's repeat. Two payments for one order. Fixed at the root (a4161e3): money
+the bank may have moved counts as paid for every other file's checks, and a file that reserved a payment is judged
+only against runs that started before its reservation, so its retry resumes the same payment. Regression tests in
+`tests/test_runtime.py`; 64 chaos seeds then held every invariant.
+
+**Independent review (two reviewer agents, 2026-12-17).** The correctness reviewer proved four more ways the
+pending-payment rule could fail, each with a script: a run killed after the bank call left a payment no later check
+could see, so a renumbered copy was paid too; an unconfirmed payment whose file changed hid later history; a retry
+that re-ran the checks after reference data changed held an invoice whose money had already moved; and two runs on one
+ledger at once each paid one of a pair of copies. The premise all four shared was that a payment's fate is read from
+the run that made it. Fixed by asking the bank instead:
+- each batch starts by settling every unconfirmed payment with the bank: executed means sent, not executed means
+  cancelled, so no check counts money that never moved
+- a run's match columns are written before the bank is called, and any run holding a pending or sent payment counts
+  for duplicate, repeat and split checks, finished or not
+- the payment row records which file and bytes reserved it; an invoice whose own payment was sent is paid, whatever
+  the checks say now, because the money cannot be unsent
+- one batch at a time per ledger (a lock file next to it); a second run waits up to 10 s, then stops with a message
+Each proof is now a test in `tests/test_runtime.py`, and each fails on the code before the fix. The code-quality
+reviewer's structural points (move fault injection out of `payment.py`, split the text reader out of `ingest.py`,
+merge the four synonym tables, turn `eval/traps.py` into a package) are real costs but change no behavior; they are
+listed in the PR as follow-ups rather than done here.

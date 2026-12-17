@@ -1,0 +1,43 @@
+{
+  "document": {
+    "type": "invoice",
+    "id": "INV-52966",
+    "issued": "2026-03-11",
+    "due": "2026-04-10",
+    "terms": "Net 30"
+  },
+  "parties": {
+    "seller": {
+      "name": "Precision Parts Ltd.",
+      "address": "742 Evergreen Terrace, Springfield, IL 62704"
+    },
+    "buyer": {
+      "name": "Acme Corp"
+    }
+  },
+  "order": {
+    "currency": "USD",
+    "items": [
+      {
+        "desc": "WidgetB",
+        "qty": -4,
+        "price": 500.0,
+        "net": -2000.0
+      },
+      {
+        "desc": "GadgetX",
+        "qty": 3,
+        "price": 750.0,
+        "net": 2250.0
+      }
+    ]
+  },
+  "amounts": {
+    "net": 250.0,
+    "tax": {
+      "rate_percent": 6.0,
+      "amount": 15.0
+    },
+    "gross": 265.0
+  }
+}

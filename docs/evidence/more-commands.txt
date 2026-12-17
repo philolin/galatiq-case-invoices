@@ -1,5 +1,5 @@
 $ more_commands
-# commit bb8fb90 · 2026-12-17T16:31:39Z · run by scripts/evidence.sh
+# commit 67c7118 · 2026-12-17T16:55:14Z · run by scripts/evidence.sh
 
 + offline python main.py --reset --invoice_path=data/invoices/invoice_1004.json
 + scripts/offline.sh python main.py --reset --invoice_path=data/invoices/invoice_1004.json
@@ -16,30 +16,30 @@ Acme AP pipeline · 1 invoice(s) · LLM: off (rules only: deterministic extracti
 │ Totals                subtotal $1,750.00 · tax $140.00 · total $1,890.00                                                                 │
 │ Checks                ✔ all checks passed                                                                                                │
 │ Approval (AUTO tier)  policy:auto-approve → approve  Total $1,890.00 is under the $5,000 auto-approval limit and no checks failed.       │
-│ Payment               sent · $1,890.00 to Precision Parts Ltd. · transfer TX-ED4683422B · idempotency key feac8edaddac…                  │
-╰─ trace 2ab03f555aff · confidence 1.00 · llm off ─────────────────────────────────────────────────────────────────────────────────────────╯
+│ Payment               sent · $1,890.00 to Precision Parts Ltd. · transfer TX-BA626A6E9F · idempotency key feac8edaddac…                  │
+╰─ trace 793b1cc28f45 · confidence 1.00 · llm off ─────────────────────────────────────────────────────────────────────────────────────────╯
 1 paid ($1,890.00) · 0 rejected · 0 held for review
 Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
 ++ python -c 'import sqlite3; print(sqlite3.connect('\''var/ap_state.db'\'').execute('\''select trace_id from runs'\'').fetchone()[0])'
-+ t=2ab03f555aff
-+ offline python main.py --replay 2ab03f555aff
-+ scripts/offline.sh python main.py --replay 2ab03f555aff
-───────────────────────────────────────────── Replay of trace 2ab03f555aff · invoice_1004.json ─────────────────────────────────────────────
++ t=793b1cc28f45
++ offline python main.py --replay 793b1cc28f45
++ scripts/offline.sh python main.py --replay 793b1cc28f45
+───────────────────────────────────────────── Replay of trace 793b1cc28f45 · invoice_1004.json ─────────────────────────────────────────────
 ┏━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ # ┃ timestamp (UTC)               ┃ stage    ┃ actor               ┃ verdict ┃ evidence                                                  ┃
 ┡━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ 1 │ 2026-12-17T16:31:40.106+00:00 │ ingest   │ reader              │ read    │ {"chars": 487, "kind": "json", "sha256":                  │
+│ 1 │ 2026-12-17T16:55:15.131+00:00 │ ingest   │ reader              │ read    │ {"chars": 487, "kind": "json", "part": null, "sha256":    │
 │   │                               │          │                     │         │ "4cd1081738ded8532a7e5a36107723b26459b165bbf5b6c4bca89c43 │
 │   │                               │          │                     │         │ 7c13b351"}                                                │
-│ 2 │ 2026-12-17T16:31:40.107+00:00 │ extract  │ parser:json         │ parsed  │ INV-1004 · Precision Parts Ltd. · total 1890.00 · 2 lines │
-│ 3 │ 2026-12-17T16:31:40.108+00:00 │ validate │ validator           │ 0 flags │ 0 flags: ; tier auto; confidence 1.0                      │
-│ 4 │ 2026-12-17T16:31:40.108+00:00 │ approve  │ policy:auto-approve │ approve │ Total $1,890.00 is under the $5,000 auto-approval limit   │
+│ 2 │ 2026-12-17T16:55:15.132+00:00 │ extract  │ parser:json         │ parsed  │ INV-1004 · Precision Parts Ltd. · total 1890.00 · 2 lines │
+│ 3 │ 2026-12-17T16:55:15.134+00:00 │ validate │ validator           │ 0 flags │ 0 flags: ; tier auto; confidence 1.0                      │
+│ 4 │ 2026-12-17T16:55:15.135+00:00 │ approve  │ policy:auto-approve │ approve │ Total $1,890.00 is under the $5,000 auto-approval limit   │
 │   │                               │          │                     │         │ and no checks failed.                                     │
-│ 5 │ 2026-12-17T16:31:40.109+00:00 │ pay      │ payment             │ sent    │ {"amount": "1890.00", "currency": "USD",                  │
-│   │                               │          │                     │         │ "first_trace_id": "2ab03f555aff", "idempotency_key":      │
+│ 5 │ 2026-12-17T16:55:15.136+00:00 │ pay      │ payment             │ sent    │ {"amount": "1890.00", "currency": "USD",                  │
+│   │                               │          │                     │         │ "first_trace_id": "793b1cc28f45", "idempotency_key":      │
 │   │                               │          │                     │         │ "feac8edaddacdec2dcb12cdf317c650a", "payee": "Precision   │
 │   │                               │          │                     │         │ Parts Ltd.", "status": "sent", "transfer_id": "TX-        │
-│ 6 │ 2026-12-17T16:31:40.109+00:00 │ decision │ orchestrator        │ paid    │ Every check passed and the amount is under $5,000, so it  │
+│ 6 │ 2026-12-17T16:55:15.136+00:00 │ decision │ orchestrator        │ paid    │ Every check passed and the amount is under $5,000, so it  │
 │   │                               │          │                     │         │ was approved automatically.                               │
 └───┴───────────────────────────────┴──────────┴─────────────────────┴─────────┴───────────────────────────────────────────────────────────┘
 Recorded outcome: paid · re-derived from the stage events alone: paid (approved by policy:auto-approve, paid 1890.00 USD) · ✔ reproduced
@@ -57,19 +57,16 @@ would pay the original amount twice
     - More units are billed than our inventory records hold: 8 GadgetX against 5 in stock
 ● invoice_1007.csv · INV-1007 · MegaWidgets Corp · $15,525.00 · confidence 1.0 · fields ["line_items", "total"]
     - More units are billed than our inventory records hold: 20 WidgetA against 15 in stock; 15 WidgetB against 10 in stock
-    - The total is $15,525.00, but subtotal, tax and shipping add up to $15,635.00 ($110.00 too little)
+    - The total is $15,525.00, but subtotal, tax and charges add up to $15,635.00 ($110.00 too little)
 ● invoice_1010.txt · INV-1010 · Consolidated Materials Group · $7,185.00 · confidence 0.9 · fields ["line_items[3].unit_price"]
-    - WidgetA (rush order) is billed at $300.00, 20% above our catalog price of $250.00 (marked 'rush order')
-● invoice_1012.pdf · INV-1012 · QuickShip Distributers · $9,975.00 · confidence 0.6 · fields ["invoice_date,line_items[1].amount", 
-"vendor_name"]
-    - Some characters were printed as letters where digits belong: '26-Jan-2O26' read as '26-Jan-2026', '$3,500.O0' read as '$3,500.00'. The
-invoice is held until a person confirms those values
+    - WidgetA (rush order) is billed at $300.00 a unit, 20% above our catalog price of $250.00 (marked 'rush order')
+● invoice_1012.pdf · INV-1012 · QuickShip Distributers · $9,975.00 · confidence 0.6 · fields ["vendor_name"]
     - The vendor name 'QuickShip Distributers' is close to, but not the same as, our approved vendor QuickShip Distributors. The invoice 
 also says 'formerly FastShip Ltd.', which only QuickShip Distributors can confirm
 ● invoice_1013.json · INV-1013 · Atlas Industrial Supply · $22,562.80 · confidence 1.0 · fields ["line_items", "total"]
     - More units are billed than our inventory records hold: 22 WidgetA (lines 1, 4, 7) against 15 in stock; 18 WidgetB (lines 2, 5) against
 10 in stock; 9 GadgetX (lines 3, 6, 8) against 5 in stock
-    - The total is $22,562.80, but subtotal, tax and shipping add up to $22,512.80 ($50.00 too much)
+    - The total is $22,562.80, but subtotal, tax and charges add up to $22,512.80 ($50.00 too much)
 ● invoice_1014.xml · INV-1014 · TechParts International · 4,125.00 EUR · confidence 1.0 · fields ["currency"]
     - Billed in EUR, not dollars, so its prices could not be compared with our dollar catalog
 ● invoice_1016.json · INV-1016 · Widgets Inc. · $3,233.00 · confidence 1.0 · fields ["line_items"]
@@ -79,8 +76,8 @@ also says 'formerly FastShip Ltd.', which only QuickShip Distributors can confir
 Wrote /home/user/galatiq-case-invoices/var/dashboard.html
 + tail -3
 ++ mktemp -d
-+ offline python -m eval.mutate --seed 7 --layouts std,alt,alt2 --out /tmp/tmp.vCTdBjuC9Q/heldout
-+ scripts/offline.sh python -m eval.mutate --seed 7 --layouts std,alt,alt2 --out /tmp/tmp.vCTdBjuC9Q/heldout
-Wrote 59 held-out cases to /tmp/tmp.vCTdBjuC9Q/heldout (20 std, 18 alt, 18 alt2, 3 corrupt)
++ offline python -m eval.mutate --seed 7 --layouts std,alt,alt2 --out /tmp/tmp.w7ZYfVOdNb/heldout
++ scripts/offline.sh python -m eval.mutate --seed 7 --layouts std,alt,alt2 --out /tmp/tmp.w7ZYfVOdNb/heldout
+Wrote 59 held-out cases to /tmp/tmp.w7ZYfVOdNb/heldout (19 std, 19 alt, 18 alt2, 3 corrupt)
 
 # exit code 0

@@ -1,0 +1,22 @@
+# billing export
+invoice:
+  id: AI-18853
+  kind: invoice
+  issued: 2026-04-14
+  due: 2026-05-14
+  terms: Net 30
+  currency: USD
+supplier:
+  name: Acme Industrial Supplies
+  address: 15 Foundry Rd, Pittsburgh, PA 15201
+customer: Acme Corp
+lines:
+  - sku: GadgetX
+    qty: 3
+    price: 750.00
+    total: 2250.00
+totals:
+  subtotal: 2250.00
+  tax_rate: 0%
+  tax: 0.00
+  total: 2250.00

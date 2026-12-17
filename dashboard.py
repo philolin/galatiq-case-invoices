@@ -100,8 +100,11 @@ def _copy_of(res: dict) -> str | None:
 
 def render(ledger: Ledger, run_log: str | None = None, batch: list[str] | None = None) -> str:
     """The whole ledger, or only the decisions one run covered (batch: its trace ids)."""
-    runs = [(r, json.loads(r["result_json"]) if r["result_json"] else {}) for r in ledger.runs()
-            if r["outcome"] and (batch is None or r["trace_id"] in batch)]
+    rows = ledger.runs()
+    # a retryable hold that a later run of the same file decided again is history, not a decision
+    retried = {r["trace_id"] for i, r in enumerate(rows) if r["retryable"] and any(x["file"] == r["file"] and x["outcome"] for x in rows[i + 1:])}
+    runs = [(r, json.loads(r["result_json"]) if r["result_json"] else {}) for r in rows
+            if r["outcome"] and r["trace_id"] not in retried and (batch is None or r["trace_id"] in batch)]
     steps = {r["trace_id"]: progress(RunResult.model_validate(res), [ev["stage"] for ev in ledger.audit_trail(r["trace_id"])]) for r, res in runs}
     files = {r["file"] for r, _ in runs}
     by_decision: dict[str, list] = defaultdict(list)

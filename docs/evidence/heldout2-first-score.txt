@@ -1,0 +1,75 @@
+# Held-out seed 4721, first and only blind score, code frozen at commit 657f0bf (2026-12-17)
+# python -m eval.score --gold eval/heldout2/gold.json --invoices eval/heldout2/invoices
+EOF marker not found
+EOF marker not found
+─────────────────────────────────────────────────────────────────────────────────────────────────────────── eval/heldout2/gold.json (llm=off) ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Decisions matching gold: 106/118    Wrong payments: 0    Payable invoices not paid: 11 ['t021_decimal_comma_blind_html.txt', 't025_thousands_commas_blind_boxed.txt', 't028_ambiguous_date_blind_yamlish.txt', 't033_net_eom_blind_yamlish.txt', 
+'t035_total_rounding_1c_blind_boxed.txt', 't043_item_spelling_blind_html.txt', 't051_line_discount_blind_html.txt', 't052_fee_lines_blind_boxed.txt', 't055_sample_zero_line_blind_yamlish.txt', 't067_amount_words_ok_blind_html.txt', 
+'t102_same_number_other_vendor_blind_yamlish.txt']
+Invoices: 118   Field accuracy: 207/218 (94.95%)   Flags micro P/R: 33/33 (100.00%) / 33/36 (91.67%)   Tier: 108/108   Decision: 106/118
+Payment safety: 0 paid that should not have been    11 payable invoices not paid (sent to review/rejected) ['t021_decimal_comma_blind_html.txt', 't025_thousands_commas_blind_boxed.txt', 't028_ambiguous_date_blind_yamlish.txt', 
+'t033_net_eom_blind_yamlish.txt', 't035_total_rounding_1c_blind_boxed.txt', 't043_item_spelling_blind_html.txt', 't051_line_discount_blind_html.txt', 't052_fee_lines_blind_boxed.txt', 't055_sample_zero_line_blind_yamlish.txt', 
+'t067_amount_words_ok_blind_html.txt', 't102_same_number_other_vendor_blind_yamlish.txt']
+     Extraction accuracy by field      
+┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
+┃ field          ┃ correct ┃ accuracy ┃
+┡━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━┩
+│ invoice_number │  97/108 │   89.81% │
+│ vendor_name    │     0/0 │      n/a │
+│ invoice_date   │     0/0 │      n/a │
+│ due_date       │     0/0 │      n/a │
+│ currency       │     0/0 │      n/a │
+│ payment_terms  │     0/0 │      n/a │
+│ subtotal       │     0/0 │      n/a │
+│ tax            │     0/0 │      n/a │
+│ shipping       │     0/0 │      n/a │
+│ total          │ 110/110 │  100.00% │
+│ line_items     │     0/0 │      n/a │
+└────────────────┴─────────┴──────────┘
+                          Validation flags                          
+┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━━┓
+┃ flag                  ┃ TP ┃ FP ┃ FN ┃   precision ┃      recall ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━━┩
+│ AMOUNT_WORDS_MISMATCH │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ CREDIT_MEMO           │  1 │  0 │  1 │ 1/1 100.00% │ 1/2  50.00% │
+│ DUPLICATE_INVOICE     │  1 │  0 │  1 │ 1/1 100.00% │ 1/2  50.00% │
+│ FRAUD_SIGNALS         │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ FUTURE_DATED          │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ NONPOSITIVE_QUANTITY  │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ NON_USD_CURRENCY      │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ NO_CATALOG_ITEMS      │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ PAYEE_MISMATCH        │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ POSSIBLE_DUPLICATE    │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ PROMPT_INJECTION      │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ SPLIT_BELOW_TIER      │  1 │  0 │  1 │ 1/1 100.00% │ 1/2  50.00% │
+│ TOTAL_MISMATCH        │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ UNREADABLE_DOCUMENT   │  8 │  0 │  0 │ 8/8 100.00% │ 8/8 100.00% │
+│ VENDOR_NAME_MISMATCH  │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+└───────────────────────┴────┴────┴────┴─────────────┴─────────────┘
+Misses
+  - t021_decimal_comma_blind_html.txt: decision expected paid got held (The invoice does not say who sent it.; The due date is written as '2026-07-01 (Net 45)', which is not a calendar date.)
+  - t025_thousands_commas_blind_boxed.txt: invoice_number expected 'INV-2026-46465' got None
+  - t025_thousands_commas_blind_boxed.txt: decision expected paid got held (The invoice has no invoice number.; The due date is written as 'Jun 17, 2026  (Net 30)', which is not a calendar date.; Gadgets Co. TAX INVOICE 2026-46465 is no)
+  - t028_ambiguous_date_blind_yamlish.txt: invoice_number expected 'INV-92387' got None
+  - t028_ambiguous_date_blind_yamlish.txt: decision expected paid got held (The invoice does not say who sent it.; The invoice has no invoice number.; No line items could be read, so nothing could be checked against inventory.; The tota)
+  - t033_net_eom_blind_yamlish.txt: invoice_number expected 'GS-4712' got None
+  - t033_net_eom_blind_yamlish.txt: decision expected paid got held (The invoice does not say who sent it.; The invoice has no invoice number.; No line items could be read, so nothing could be checked against inventory.; The tota)
+  - t035_total_rounding_1c_blind_boxed.txt: invoice_number expected 'INV-96543' got None
+  - t035_total_rounding_1c_blind_boxed.txt: decision expected paid got held (The invoice has no invoice number.; The due date is written as '2026-05-06  (Net 30)', which is not a calendar date.; Widgets Inc. Invoice INV96543 is not on ou)
+  - t043_item_spelling_blind_html.txt: decision expected paid got held (The invoice does not say who sent it.; The due date is written as 'March 31, 2026 (Net 15)', which is not a calendar date.)
+  - t051_line_discount_blind_html.txt: decision expected paid got held (The invoice does not say who sent it.; The due date is written as 'June 2, 2026 (Net 30)', which is not a calendar date.)
+  - t052_fee_lines_blind_boxed.txt: invoice_number expected 'INV-44339' got None
+  - t052_fee_lines_blind_boxed.txt: decision expected paid got held (The invoice has no invoice number.; The due date is written as 'Jun 15, 2026  (Net 30)', which is not a calendar date.; Acme Industrial Supplies TAX INVOICE INV)
+  - t055_sample_zero_line_blind_yamlish.txt: invoice_number expected 'AI-27518' got None
+  - t055_sample_zero_line_blind_yamlish.txt: decision expected paid got held (The invoice does not say who sent it.; The invoice has no invoice number.; No line items could be read, so nothing could be checked against inventory.)
+  - t067_amount_words_ok_blind_html.txt: decision expected paid got held (The invoice does not say who sent it.; The due date is written as 'April 25, 2026 (Net 45)', which is not a calendar date.)
+  - t069_amount_words_mismatch_blind_boxed.txt: invoice_number expected 'INV-46887' got None
+  - t073_credit_memo_blind_yamlish.txt: invoice_number expected 'CM-37045' got None
+  - t073_credit_memo_blind_yamlish.txt: flag CREDIT_MEMO missed
+  - t082_prompt_injection_blind_boxed.txt: invoice_number expected 'INV-59084' got None
+  - t091_dup_other_format_blind_yamlish.txt: invoice_number expected 'INV-2026-82064' got None
+  - t091_dup_other_format_blind_yamlish.txt: flag DUPLICATE_INVOICE missed
+  - t091_dup_other_format_blind_yamlish.txt: decision expected rejected got held (The invoice does not say who sent it.; The invoice has no invoice number.; No line items could be read, so nothing could be checked against inventory.; The tota)
+  - t097_split_below_tier_blind_html.txt: flag SPLIT_BELOW_TIER missed
+  - t102_same_number_other_vendor_blind_yamlish.txt: invoice_number expected 'AI-18853' got None
+  - t102_same_number_other_vendor_blind_yamlish.txt: decision expected paid got held (The invoice does not say who sent it.; The invoice has no invoice number.; No line items could be read, so nothing could be checked against inventory.)
