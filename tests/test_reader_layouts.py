@@ -1,6 +1,7 @@
 """Layouts real vendors use, each read from text made up for the test."""
 
 from datetime import date
+from decimal import Decimal
 
 from invoice_agents.ingest import parse_text
 
@@ -52,3 +53,12 @@ def test_a_remit_to_block_names_the_payee_on_the_next_line():
 def test_a_remit_to_line_names_the_vendor_when_nothing_else_does():
     inv = parse_text("Invoice No: RT-6\nTotal: $80.00\nRemit To: Cobalt Hinge Co.\n")
     assert inv.vendor_name == "Cobalt Hinge Co."
+
+
+def test_a_line_item_whose_every_cell_is_labelled():
+    inv = parse_text(
+        "Invoice No: LB-1\nProduct: GadgetX   Qty: 2   Unit: $750.00   Ext: $1,500.00\n"
+        "Item: Brass Elbow   Qty: 5   Price: $4.10   Total: $20.50\nTotal: $1,520.50\n"
+    )
+    assert items(inv) == [("GadgetX", 2, 750), ("BrassElbow", 5, Decimal("4.10"))]
+    assert inv.total == Decimal("1520.50")

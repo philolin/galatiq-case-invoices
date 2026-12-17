@@ -163,7 +163,7 @@ class _Reader:
     def _inline_item(self, cells: list[str]) -> bool:
         """A line item whose cells carry their own labels.
 
-        For example 'WB-200    qty: 3    unit price: $500.00    amount: $1,500.00'."""
+        For example 'WB-200    qty: 3    unit price: $500.00    amount: $1,500.00', or with the item labelled too."""
         labelled: dict[str, str] = {}
         bare: list[str] = []
         i = 0
@@ -175,6 +175,8 @@ class _Reader:
                 continue
             bare.append(cells[i])
             i += 1
+        if "description" in labelled and not any(bare):  # 'Item: WidgetA   Qty: 6   Unit: $250.00'
+            bare = [labelled["description"]]
         if "quantity" not in labelled or not ({"unit_price", "amount"} & labelled.keys()) or len(bare) != 1:
             return False
         self.b.line(
