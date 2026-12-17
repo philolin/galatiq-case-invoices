@@ -19,7 +19,7 @@ Each claim below links to the saved output of the command that backs it. `script
 
 The first run creates `.venv` and installs three packages from `requirements.txt`. Then it checks every invoice and opens the results page. `run.sh` refuses Python older than 3.11. The run needs no API key, and after the install it needs no network: [a fresh clone run with no network route and pip limited to a local wheel folder](docs/evidence/offline-run.txt).
 
-The ledger in `var/ap_state.db` keeps every decision, so a second `./run.sh` over the same files redoes nothing and pays nothing ([output](docs/evidence/second-run.txt)). Delete `var/` to start over.
+The ledger in `var/ap_state.db` keeps every decision, so a second `./run.sh` over the same files redoes nothing and pays nothing ([output](docs/evidence/second-run.txt)). Before this change a second run sent 5 new transfers ([output at the old commit](docs/evidence/second-run-before-fix.txt)). A file keeps its first decision while its name and bytes are unchanged, even if you change settings such as `--llm`; delete `var/` to decide everything again. The results page shows the files of the latest run only.
 
 ![Results page](docs/img/dashboard_top.png)
 

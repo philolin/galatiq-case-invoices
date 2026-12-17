@@ -63,3 +63,12 @@ def test_bank_dedupes_on_key_even_if_ledger_row_is_lost(ledger):
     r2 = mock_payment(ledger, "Precision Parts Ltd.", Decimal("1890.00"), "USD", "k1")
     assert r1["transfer_id"] == r2["transfer_id"] and r2["replayed"] is True
     assert bank_transfers(ledger) == 1
+
+
+def test_a_file_that_cannot_be_read_is_held_and_the_batch_goes_on(pipeline, ledger, tmp_path):
+    gone = tmp_path / "gone.json"
+    gone.symlink_to(tmp_path / "missing.json")
+    first = pipeline.run(gone)
+    second = pipeline.run(INVOICES / "invoice_1004.json")
+    assert first.outcome is Outcome.HELD and first.payment is None
+    assert second.outcome is Outcome.PAID and bank_transfers(ledger) == 1

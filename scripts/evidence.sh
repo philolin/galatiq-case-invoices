@@ -37,9 +37,9 @@ except OSError as e: print('network check: no route out (' + type(e).__name__ + 
   offline env PIP_NO_INDEX=1 PIP_FIND_LINKS="$WHEELS" NO_OPEN=1 ./run.sh
 }
 
-second_run() {
+second_run() {  # second_run [commit]: on a fresh clone at that commit (default HEAD)
   local dir; dir="$(mktemp -d)"
-  git clone --quiet . "$dir/clone" && cd "$dir/clone"
+  git clone --quiet . "$dir/clone" && cd "$dir/clone" && git checkout --quiet "${1:-HEAD}" && echo "commit $(git rev-parse --short HEAD)"
   transfers() { python -c "import sqlite3; c = sqlite3.connect('var/ap_state.db'); print(c.execute('select count(*) from runs').fetchone()[0], 'decisions;', c.execute('select count(*) from bank_transfers').fetchone()[0], 'bank transfers:', ' '.join(r[0] for r in c.execute('select transfer_id from bank_transfers order by transfer_id')))"; }
   echo "== first ./run.sh"; offline env PIP_NO_INDEX=1 PIP_FIND_LINKS="$WHEELS" NO_OPEN=1 ./run.sh | tail -4; transfers
   echo "== second ./run.sh on the same folder"; offline env NO_OPEN=1 ./run.sh | tail -4; transfers
@@ -77,6 +77,7 @@ sel unit-tests    && record unit-tests    offline python -m pytest -q -p no:cach
 sel e2e           && record e2e           offline env CHROMIUM_PATH="${CHROMIUM_PATH:-}" PIP_NO_INDEX=1 PIP_FIND_LINKS="$WHEELS" python -m pytest e2e -q -s -p no:cacheprovider
 sel offline-run   && record offline-run   fresh_clone_offline_run
 sel second-run    && record second-run    second_run
+sel second-run-before-fix && record second-run-before-fix second_run 9d40c95  # PR #2's head, before run.sh stopped resetting the ledger
 sel replay-all    && record replay-all    replay_all
 sel more-commands && record more-commands more_commands
 exit 0

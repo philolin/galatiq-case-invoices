@@ -68,8 +68,11 @@ class Pipeline:
     def run(self, path: Path) -> RunResult:
         """Decide one file. Running the same file again (same name, same bytes) returns the earlier decision
         and redoes nothing, so a second batch run converges on the first one's ledger and pays nothing new."""
-        sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
-        earlier = self.ledger.decided(path.name, sha256)
+        try:
+            sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError:
+            sha256 = None  # unreadable: decided below like any other file, so it is held and the batch goes on
+        earlier = self.ledger.decided(path.name, sha256) if sha256 else None
         if earlier is not None:
             self.ledger.audit(earlier["trace_id"], "rerun", "orchestrator", "already decided", {"file": path.name, "sha256": sha256})
             return RunResult.model_validate_json(earlier["result_json"]).model_copy(update={"decided_earlier": True})

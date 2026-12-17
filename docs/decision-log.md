@@ -290,9 +290,10 @@ Score after both changes: dev 20/20, 0 wrong payments (5 paid, $19,140). Held-ou
 ## 17. Provable results and a page a non-technical reader can act on (2026-12-17)
 
 - **A second `./run.sh` paid again.** `run.sh` passed `--reset`, so each run deleted the ledger and the mock bank and
-  sent 5 new transfers (seen as 5 new transfer IDs on the second run). Now `Pipeline.run` returns the earlier decision
+  sent 5 new transfers (`docs/evidence/second-run-before-fix.txt`, run at PR #2's head 9d40c95). Now `Pipeline.run` returns the earlier decision
   for a file whose name and bytes it already decided, and appends a `rerun` event to that decision's audit trail.
-  A copy under another name is still rejected as a duplicate. Evidence: `docs/evidence/second-run.txt`.
+  A copy under another name is still rejected as a duplicate. Evidence: `docs/evidence/second-run.txt`. The results page
+  shows only the latest run's files (`var/last_batch.json`), so `./run.sh other/folder` does not mix in earlier runs.
 - **`./run.sh` crashed on any possible duplicate.** The terminal summary had no short label for `POSSIBLE_DUPLICATE`.
   Found by the new e2e case `rule_possible_duplicate`; `tests/test_batch.py` now checks every rule has a label.
 - **Default VP and CFO sign-off is a rule.** With `--llm=off` the approver approves any invoice with no flags at any

@@ -50,6 +50,7 @@ class Case:
     files: dict[str, str | bytes]  # file name -> contents, run in name order
     expect: dict[str, Expect]
     runs: int = 1  # how many times ./run.sh runs over the folder
+    earlier: dict[str, str | bytes] = field(default_factory=dict)  # files ./run.sh checks first, from another folder; not on the page
     covers: tuple[str, ...] = field(default=())  # edge cases from the brief that this case answers
 
 
@@ -82,7 +83,7 @@ CASES = [
     Case("rule_out_of_stock", {"a.json": invoice(line_items=lines(("FakeItem", 2, 250.00)))}, {"a.json": Expect("rejected", F.OUT_OF_STOCK)}),
     Case("rule_qty_exceeds_stock", {"a.json": invoice(line_items=lines(("WidgetA", 20, 250.00)), subtotal=5000.00, total=5000.00)},
          {"a.json": Expect("held", F.QTY_EXCEEDS_STOCK)}),
-    Case("rule_nonpositive_quantity", {"a.json": invoice(line_items=lines(("WidgetA", -2, 250.00)), subtotal=-500.00, total=-500.00)},
+    Case("rule_nonpositive_quantity", {"a.json": invoice(line_items=lines(("WidgetA", -1, 250.00), ("WidgetB", 1, 500.00)), subtotal=250.00, total=250.00)},
          {"a.json": Expect("rejected", F.NONPOSITIVE_QUANTITY)}, covers=("negative quantity",)),
     Case("rule_line_math_mismatch", {"a.json": invoice(line_items=lines(("WidgetA", 2, 250.00, 550.00), amounts=True))},
          {"a.json": Expect("held", F.LINE_MATH_MISMATCH)}),
@@ -113,6 +114,8 @@ CASES = [
     Case("edge_empty_folder", {}, {}, covers=("empty input folder",)),
     Case("edge_second_run_pays_once", {"a.json": invoice(), "b.json": invoice(invoice_number="INV-9003", line_items=lines(("WidgetB", 2, 500.00)), subtotal=1000.00, total=1000.00)},
          {"a.json": Expect("paid"), "b.json": Expect("paid")}, runs=2, covers=("second run",)),
+    Case("edge_second_folder_shows_only_its_own_invoices", {"b.json": invoice(invoice_number="INV-9004", line_items=lines(("WidgetB", 2, 500.00)), subtotal=1000.00, total=1000.00)},
+         {"b.json": Expect("paid")}, earlier={"a.json": invoice()}),
 ]
 
 # Rules no case can reach through ./run.sh, with the reason. The coverage test fails if one is left out silently.

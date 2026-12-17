@@ -71,8 +71,10 @@ def _copy_of(res: dict) -> str | None:
     return next((f["evidence"].get("prior_file") for f in res.get("flags", []) if f["code"] == FlagCode.DUPLICATE_INVOICE), None)
 
 
-def render(ledger: Ledger, run_log: str | None = None) -> str:
-    runs = [(r, json.loads(r["result_json"]) if r["result_json"] else {}) for r in ledger.runs() if r["outcome"]]
+def render(ledger: Ledger, run_log: str | None = None, batch: list[str] | None = None) -> str:
+    """The whole ledger, or only the decisions one run covered (batch: its trace ids)."""
+    runs = [(r, json.loads(r["result_json"]) if r["result_json"] else {}) for r in ledger.runs()
+            if r["outcome"] and (batch is None or r["trace_id"] in batch)]
     files = {r["file"] for r, _ in runs}
     by_decision: dict[str, list] = defaultdict(list)
     for r, res in runs:
@@ -208,13 +210,15 @@ def _audit(ledger: Ledger, trace_id: str) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--state", type=Path, default=ROOT / "var" / "ap_state.db")
+    ap.add_argument("--batch", type=Path, help="show only the decisions listed in this file (main.py writes var/last_batch.json)")
     ap.add_argument("--export", type=Path, default=ROOT / "var" / "dashboard.html", help="where to write the page")
     args = ap.parse_args()
     if not args.state.exists():
         raise SystemExit(f"{args.state} not found. Run: python main.py --invoice_path=data/invoices")
     args.export.parent.mkdir(parents=True, exist_ok=True)
     log = args.export.parent / "run.log"
-    args.export.write_text(render(Ledger(args.state), log.name if log.exists() else None))
+    batch = json.loads(args.batch.read_text()) if args.batch else None
+    args.export.write_text(render(Ledger(args.state), log.name if log.exists() else None, batch))
     print(f"Wrote {args.export}")
 
 

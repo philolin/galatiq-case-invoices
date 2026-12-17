@@ -81,6 +81,8 @@ def main(argv: list[str] | None = None) -> int:
             print(result.model_dump_json())
         elif not args.summary_only:
             console.print(render.card(result))
+    batch = args.state.parent / "last_batch.json"  # what this run covered, so the results page shows this run and not the whole ledger
+    batch.write_text(json.dumps([r.trace_id for r in results]))
     if not args.json:
         if len(results) > 1:
             console.print(render.summary(results))

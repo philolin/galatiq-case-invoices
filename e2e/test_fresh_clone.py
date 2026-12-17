@@ -18,7 +18,10 @@ import pytest
 from playwright.sync_api import Page, expect, sync_playwright
 
 from e2e.cases import CASES, UNREACHABLE_BY_RUN_SH, Case
-from invoice_agents.domain import SEVERITY
+from invoice_agents.domain import SEVERITY, Outcome, Severity, gate
+from invoice_agents.orchestrator import Pipeline, collect
+from invoice_agents.store import Ledger, Reference
+from seed_inventory import seed
 
 REPO = Path(__file__).resolve().parents[1]
 LABEL = {"paid": "Paid", "held": "Held for review", "rejected": "Rejected"}
@@ -79,6 +82,25 @@ def check_card(page: Page, file: str, decision: str, rule=None, no_rules=False) 
     return reason
 
 
+@pytest.mark.parametrize("case", [c for c in CASES if any(e.rule and SEVERITY[e.rule] is not Severity.INFO for e in c.expect.values())], ids=lambda c: c.name)
+def test_the_rule_named_by_each_case_is_what_decides_it(case: Case, tmp_path):
+    """Without its rule the invoice would end differently, so the browser check really tests that rule."""
+    folder = tmp_path / "invoices"
+    folder.mkdir()
+    for name, body in case.files.items():
+        (folder / name).write_bytes(body if isinstance(body, bytes) else body.encode())
+    seed(tmp_path / "inventory.db")
+    pipeline = Pipeline(Reference(tmp_path / "inventory.db"), Ledger(tmp_path / "state.db"))
+    results = {p.name: pipeline.run(p) for p in collect(folder)}
+    for file, e in case.expect.items():
+        if not e.rule or SEVERITY[e.rule] is Severity.INFO:
+            continue
+        r = results[file]
+        assert r.outcome.value == e.decision and e.rule in {f.code for f in r.flags}
+        without = gate([f for f in r.flags if f.code != e.rule]) or Outcome.PAID
+        assert without.value != e.decision, f"{file}: {e.rule} is not what made it {e.decision}"
+
+
 def test_every_rule_and_edge_case_has_a_case():
     covered = {e.rule for c in CASES for e in c.expect.values() if e.rule}
     assert set(SEVERITY) - covered - set(UNREACHABLE_BY_RUN_SH) == set(), "rules with no e2e case"
@@ -95,6 +117,13 @@ def test_case(case: Case, tmp_path, browser):
         (folder / name).write_bytes(body if isinstance(body, bytes) else body.encode())
 
     print(f"\n[{case.name}]")
+    if case.earlier:
+        other = tmp_path / "earlier"
+        other.mkdir()
+        for name, body in case.earlier.items():
+            (other / name).write_bytes(body if isinstance(body, bytes) else body.encode())
+        run_sh(clone, str(other))
+    transfers_before = len(bank_transfers(clone))
     out = run_sh(clone, str(folder))
     paid_after_first = bank_transfers(clone)
     for _ in range(case.runs - 1):
@@ -103,7 +132,7 @@ def test_case(case: Case, tmp_path, browser):
         assert "already decided by an earlier run" in " ".join(out.split())
         with sqlite3.connect(clone / "var/ap_state.db") as c:
             decided = c.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
-        assert decided == len(case.files), "a second run recorded new decisions"
+        assert decided == len(case.files) + len(case.earlier), "a second run recorded new decisions"
         print(f"  run {_ + 2}: {len(paid_after_first)} bank transfers before and after; {decided} decisions in the ledger for {len(case.files)} files")
 
     page = open_page(browser, clone)
@@ -115,7 +144,7 @@ def test_case(case: Case, tmp_path, browser):
         expect(page.get_by_test_id(f"tile-{decision}").locator(".n")).to_have_text(str(sum(e.decision == decision for e in case.expect.values())))
     for file, e in case.expect.items():
         check_card(page, file, e.decision, e.rule, e.no_rules)
-    assert len(bank_transfers(clone)) == sum(e.decision == "paid" for e in case.expect.values())
+    assert len(bank_transfers(clone)) - transfers_before == sum(e.decision == "paid" for e in case.expect.values())
     page.close()
 
 

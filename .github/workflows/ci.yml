@@ -55,10 +55,12 @@ jobs:
           done
           echo "all decisions re-derived from the audit trail"
 
-      - name: Paying twice is impossible (same invoice twice, then the revision)
+      - name: Paying twice is impossible (same file twice, a renamed copy, then the revision)
         run: |
           scripts/offline.sh python main.py --reset --invoice_path=data/invoices/invoice_1004.json --summary-only
           scripts/offline.sh python main.py --invoice_path=data/invoices/invoice_1004.json --summary-only
+          cp data/invoices/invoice_1004.json "$RUNNER_TEMP/copy_of_1004.json"
+          scripts/offline.sh python main.py --invoice_path="$RUNNER_TEMP/copy_of_1004.json" --summary-only
           scripts/offline.sh python main.py --invoice_path=data/invoices/invoice_1004_revised.json --summary-only
           n=$(python -c "import sqlite3;print(sqlite3.connect('var/ap_state.db').execute('select count(*) from bank_transfers').fetchone()[0])")
           echo "bank transfers: $n"; test "$n" = "1"
