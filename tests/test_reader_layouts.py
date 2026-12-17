@@ -215,3 +215,10 @@ def test_several_labels_on_one_line_separated_by_single_spaces():
 def test_a_date_line_at_the_top_of_an_invoice_is_not_an_email_header():
     inv = parse_text("INVOICE\nDate: March 3, 2026   Due: April 2, 2026\nInvoice No: DT-1\nTotal: $5.00\n")
     assert (inv.invoice_date, inv.due_date) == (date(2026, 3, 3), date(2026, 4, 2))
+
+
+@pytest.mark.parametrize(
+    ("printed", "terms"), [("15 days net", "Net 15"), ("30 days", "Net 30"), ("2% 10, net 30", "Net 30")]
+)
+def test_terms_written_with_the_days_first(printed, terms):
+    assert parse_text(f"Invoice No: TD-1\nTerms: {printed}\nTotal: $5.00\n").payment_terms == terms
