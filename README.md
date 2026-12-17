@@ -31,7 +31,7 @@ each such card says so. The repo has no bank details, receipts or purchase order
 
 ## Scorecard
 
-SCORECARD
+A reviewer who did not write this code grades the repo against the brief's seven criteria; the grades and their evidence are in [docs/evidence/](docs/evidence/) (grade-before.md, grade-after.md).
 
 ## How a decision is made
 
