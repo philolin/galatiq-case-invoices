@@ -276,3 +276,8 @@ def test_more_column_heading_names():
 def test_a_due_line_that_gives_terms_instead_of_a_date():
     inv = parse_text("Invoice No: DR-1\nInvoice Date: 2026-07-14\nPayment Due: upon receipt\nTotal: $5.00\n")
     assert (inv.payment_terms, inv.due_date, inv.unparsed) == ("Immediate", None, {})
+
+
+def test_a_date_followed_by_more_text_on_its_line():
+    inv = parse_text("Invoice No: DL-1\nInvoice Date: 2026-10-02 Terms Net 30 Due 2026-11-01\nTotal: $5.00\n")
+    assert (inv.invoice_date, inv.unparsed) == (date(2026, 10, 2), {})

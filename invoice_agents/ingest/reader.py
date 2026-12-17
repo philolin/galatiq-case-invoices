@@ -173,6 +173,8 @@ class _Reader:
                 self.assign("payment_terms", value, "")
             return
         elif name in ("invoice_date", "due_date"):
+            if (m := re.match(rf"({_DATE_TEXT})\s+(?!\()\S", value)) and not norm.parse_date(value):
+                value = m.group(1)  # 'March 3, 2026 Terms Net 30': the date, not the fields printed after it
             b.date(name, value)
         elif name in ("subtotal", "tax"):
             b.money(name, value)
