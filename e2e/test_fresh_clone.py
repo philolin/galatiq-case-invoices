@@ -25,6 +25,7 @@ from seed_inventory import seed
 
 REPO = Path(__file__).resolve().parents[1]
 LABEL = {"paid": "Paid", "held": "Held for review", "rejected": "Rejected"}
+STEPS = ("read", "extract", "validate", "approve", "pay")
 KEYS = ("XAI_API_KEY", "GEMINI_API_KEY", "LLM_PROVIDER")
 BRIEF_EDGE_CASES = {"duplicate", "negative quantity", "unknown vendor", "non-USD", "early due date", "unparseable file",
                     "empty input folder", "second run"}
@@ -75,6 +76,10 @@ def check_card(page: Page, file: str, decision: str, rule=None, no_rules=False) 
     assert reason, f"{file}: no reason on the page"
     assert step, f"{file}: no next step on the page"
     expect(card.get_by_test_id("next").locator("li .who").first).not_to_be_empty()
+    pipe = card.get_by_test_id("pipeline")
+    states = [pipe.locator(f"[data-step={s}]").get_attribute("data-state") for s in STEPS]
+    assert states.count("stopped") == (decision != "paid"), f"{file}: steps {states}"
+    expect(card.get_by_test_id("who-next")).not_to_be_empty()
     card.locator("summary").first.click()
     if rule is not None:
         expect(card.locator(f"[data-rule='{rule}']").first).to_be_visible()
@@ -82,6 +87,18 @@ def check_card(page: Page, file: str, decision: str, rule=None, no_rules=False) 
         expect(card.locator("[data-rule]")).to_have_count(0)
     print(f"  {file:20} {LABEL[decision]:16} rule={rule or '-':22} why: {reason[:70]} | next: {step[:60]}")
     return reason
+
+
+def check_steps(page: Page, file: str, stopped_at: str | None, why: str, who: str) -> None:
+    """The card's five steps: done up to the step that stopped it, that step says why, the rest not reached, and who acts next."""
+    pipe = page.locator(f".inv[data-file='{file}']").get_by_test_id("pipeline")
+    for s in STEPS:
+        want = "done" if stopped_at is None or STEPS.index(s) < STEPS.index(stopped_at) else "stopped" if s == stopped_at else "not_reached"
+        expect(pipe.locator(f"[data-step={s}]")).to_have_attribute("data-state", want)
+    if stopped_at:
+        expect(pipe.locator(f"[data-step={stopped_at}]").get_by_test_id("step-why")).to_have_text(why)
+    expect(pipe.get_by_test_id("who-next")).to_contain_text(who)
+    print(f"  steps {file:20} " + " ".join(f"{s}={pipe.locator(f'[data-step={s}]').get_attribute('data-state')}" for s in STEPS) + f" | next: {who}")
 
 
 @pytest.mark.parametrize("case", [c for c in CASES if any(e.rule and SEVERITY[e.rule] is not Severity.INFO for e in c.expect.values())], ids=lambda c: c.name)
@@ -93,7 +110,13 @@ def test_the_rule_named_by_each_case_is_what_decides_it(case: Case, tmp_path):
         (folder / name).write_bytes(body if isinstance(body, bytes) else body.encode())
     seed(tmp_path / "inventory.db")
     pipeline = Pipeline(Reference(tmp_path / "inventory.db"), Ledger(tmp_path / "state.db"))
-    results = {p.name: pipeline.run(p) for p in collect(folder)}
+    if case.earlier:
+        earlier = tmp_path / "earlier"
+        earlier.mkdir()
+        for name, body in case.earlier.items():
+            (earlier / name).write_bytes(body if isinstance(body, bytes) else body.encode())
+        pipeline.run_batch(collect(earlier))
+    results = {r.file: r for r in pipeline.run_batch(collect(folder))}
     for file, e in case.expect.items():
         if not e.rule or SEVERITY[e.rule] is Severity.INFO:
             continue
@@ -160,13 +183,23 @@ def test_sample_invoices_match_the_hand_checked_gold(tmp_path, browser):
         expect(page.get_by_test_id(f"tile-{decision}").locator(".n")).to_have_text(str(sum(g["decision"] == decision for g in gold)))
     for g in gold:
         check_card(page, g["file"], g["decision"])
+    check_steps(page, "invoice_1015.csv", stopped_at=None, why="", who="No one")
+    check_steps(page, "invoice_1005.json", stopped_at="validate", why="Quantity over stock", who="Purchasing")
+    check_steps(page, "invoice_1003.txt", stopped_at="validate", why="Not a product we buy", who="Security")
+    queue = page.get_by_test_id("queue")
+    expect(queue.locator("tr[data-file]")).to_have_count(len(gold))
+    expect(queue.locator("tr[data-file='invoice_1005.json']")).to_contain_text("Quantity over stock")
+    queue.locator("tr[data-file='invoice_1005.json'] a").click()
+    assert page.evaluate("location.hash") == "#card-invoice_1005.json"
 
     if os.environ.get("E2E_ARTIFACTS"):
         out = Path(os.environ["E2E_ARTIFACTS"])
         out.mkdir(parents=True, exist_ok=True)
-        page.reload()
+        page.goto(page.url.split("#")[0])
+        page.evaluate("window.scrollTo(0, 0)")
         page.screenshot(path=out / "dashboard_top.png")
         page.screenshot(path=out / "dashboard_full.png", full_page=True)
+        page.get_by_test_id("queue").screenshot(path=out / "dashboard_queue.png")
         for name, file in (("rejected", "invoice_1003.txt"), ("paid", "invoice_1015.csv"), ("held", "invoice_1012.pdf")):
             card = page.locator(f".inv[data-file='{file}']")
             card.locator("summary").first.click()

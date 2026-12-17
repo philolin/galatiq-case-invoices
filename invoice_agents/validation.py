@@ -89,8 +89,9 @@ def _ocr(inv: Invoice) -> list[Flag]:
     if not inv.corrections:
         return []
     fields = sorted({c.field for c in inv.corrections})
-    detail = ", ".join(f"'{c.raw}' as '{c.corrected}'" for c in inv.corrections)
-    return [Flag(code=F.OCR_CORRECTION, field=",".join(fields), message=f"Some characters were printed as letters where digits belong, and were read as digits: {detail}. The amount checks used those digits",
+    detail = ", ".join(f"'{c.raw}' read as '{c.corrected}'" for c in inv.corrections)
+    return [Flag(code=F.OCR_CORRECTION, field=",".join(fields), message=f"Some characters were printed as letters where digits belong: {detail}. The invoice is held until a person confirms those values",
+                 action="Compare each repaired value with the original document, then pay or ask the vendor for a clean copy.",
                  evidence={"corrections": [c.model_dump() for c in inv.corrections]})]
 
 

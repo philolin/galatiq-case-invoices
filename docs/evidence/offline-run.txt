@@ -1,7 +1,7 @@
 $ fresh_clone_offline_run
-# commit f6186bd · 2026-12-17T08:39:02Z · run by scripts/evidence.sh
+# commit bb8fb90 · 2026-12-17T16:31:14Z · run by scripts/evidence.sh
 
-fresh clone of f6186bd in /tmp/tmp.42D00CGwhy/clone; pip may use only the local wheel folder; no network route
+fresh clone of bb8fb90 in /tmp/tmp.ZkTQqfiduk/clone; pip may use only the local wheel folder; no network route
 network check: no route out (gaierror)
 Setting up (first run only)…
 Acme AP pipeline · 20 invoice(s) · LLM: off (rules only: deterministic extraction and approval) · ledger: var/ap_state.db
@@ -13,7 +13,8 @@ Acme AP pipeline · 20 invoice(s) · LLM: off (rules only: deterministic extract
 │ invoice_1002.txt          │ INV-1002 │ Gadgets Co.                 │   $15,000.00 │  VP  │ HELD FOR REVIEW │ quantity over stock, due    │
 │                           │          │                             │              │      │                 │ earlier than terms          │
 │ invoice_1003.txt          │ INV-1003 │ Fraudster LLC               │  $100,000.00 │ CFO  │ REJECTED        │ not a product we buy        │
-│ invoice_1004.json         │ INV-1004 │ Precision Parts Ltd.        │    $1,890.00 │ AUTO │ PAID            │ auto-approved               │
+│ invoice_1004.json         │ INV-1004 │ Precision Parts Ltd.        │    $1,890.00 │ AUTO │ HELD FOR REVIEW │ revised version in this     │
+│                           │          │                             │              │      │                 │ batch                       │
 │ invoice_1004_revised.json │ INV-1004 │ Precision Parts Ltd.        │    $5,940.00 │  VP  │ HELD FOR REVIEW │ revision of earlier invoice │
 │ invoice_1005.json         │ INV-1005 │ Global Supply Chain         │   $15,225.00 │  VP  │ HELD FOR REVIEW │ quantity over stock         │
 │                           │          │ Partners                    │              │      │                 │                             │
@@ -27,7 +28,9 @@ Acme AP pipeline · 20 invoice(s) · LLM: off (rules only: deterministic extract
 │                           │          │ Group                       │              │      │                 │                             │
 │ invoice_1011.pdf          │ INV-1011 │ Summit Manufacturing Co.    │    $3,000.00 │ AUTO │ PAID            │ auto-approved               │
 │ invoice_1011.txt          │ INV-1011 │ Summit Manufacturing Co.    │    $3,000.00 │ AUTO │ REJECTED        │ duplicate copy              │
-│ invoice_1012.pdf          │ INV-1012 │ QuickShip Distributers      │    $9,975.00 │  VP  │ HELD FOR REVIEW │ vendor name mismatch        │
+│ invoice_1012.pdf          │ INV-1012 │ QuickShip Distributers      │    $9,975.00 │  VP  │ HELD FOR REVIEW │ letters where digits        │
+│                           │          │                             │              │      │                 │ belong, vendor name         │
+│                           │          │                             │              │      │                 │ mismatch                    │
 │ invoice_1012.txt          │ INV-1012 │ QuickShip Distributers      │    $9,975.00 │  VP  │ REJECTED        │ duplicate copy              │
 │ invoice_1013.json         │ INV-1013 │ Atlas Industrial Supply     │   $22,562.80 │  VP  │ HELD FOR REVIEW │ quantity over stock, total  │
 │                           │          │                             │              │      │                 │ doesn't add up              │
@@ -36,9 +39,9 @@ Acme AP pipeline · 20 invoice(s) · LLM: off (rules only: deterministic extract
 │ invoice_1015.csv          │ INV-1015 │ Reliable Components Inc.    │    $6,500.00 │  VP  │ PAID            │ approved by vp-rules        │
 │ invoice_1016.json         │ INV-1016 │ Widgets Inc.                │    $3,233.00 │ AUTO │ HELD FOR REVIEW │ item not in catalog         │
 └───────────────────────────┴──────────┴─────────────────────────────┴──────────────┴──────┴─────────────────┴─────────────────────────────┘
-5 paid ($19,140.00) · 6 rejected · 9 held for review
+4 paid ($17,250.00) · 6 rejected · 10 held for review
 Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
 
-Results page: /tmp/tmp.42D00CGwhy/clone/var/dashboard.html
+Results page: /tmp/tmp.ZkTQqfiduk/clone/var/dashboard.html
 
 # exit code 0

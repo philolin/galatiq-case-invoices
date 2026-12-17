@@ -73,14 +73,13 @@ def main(argv: list[str] | None = None) -> int:
     if not args.json:
         mode = llm.label if llm else "off (rules only: deterministic extraction and approval)"
         console.print(f"[bold]Acme AP pipeline[/bold] · {len(paths)} invoice(s) · LLM: {mode} · ledger: {args.state.relative_to(ROOT) if args.state.is_relative_to(ROOT) else args.state}")
-    results = []
-    for path in paths:
-        result = pipeline.run(path)
-        results.append(result)
+    def show(result) -> None:
         if args.json:
             print(result.model_dump_json())
         elif not args.summary_only:
             console.print(render.card(result))
+
+    results = pipeline.run_batch(paths, show)
     batch = args.state.parent / "last_batch.json"  # what this run covered, so the results page shows this run and not the whole ledger
     batch.write_text(json.dumps([r.trace_id for r in results]))
     if not args.json:

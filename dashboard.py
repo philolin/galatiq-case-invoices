@@ -15,6 +15,9 @@ from decimal import Decimal
 from pathlib import Path
 
 from invoice_agents.domain import SEVERITY, FlagCode, Severity, money as _money
+from invoice_agents.orchestrator import RunResult
+from invoice_agents.progress import STEPS, Progress, Step, StepState, progress
+from invoice_agents.render import SHORT
 from invoice_agents.store import Ledger
 
 ROOT = Path(__file__).resolve().parent
@@ -27,6 +30,12 @@ DECISIONS = {
     "rejected": ("Rejected", "bad", "Not paid, and should not be paid as sent."),
     "paid": ("Paid", "ok", "Every check passed and the money was sent once."),
 }
+
+# The five steps every invoice goes through, as a client reads them.
+STEP_NAMES = {Step.READ: "Read", Step.EXTRACT: "Extract", Step.VALIDATE: "Validate", Step.APPROVE: "Approve", Step.PAY: "Pay"}
+STEP_MEANS = {Step.READ: "open the file", Step.EXTRACT: "find vendor, items, amounts", Step.VALIDATE: "check stock, prices, vendor, math",
+              Step.APPROVE: "sign-off by amount", Step.PAY: "send the money once"}
+ICON = {StepState.DONE: "✓", StepState.STOPPED: "✕", StepState.NOT_REACHED: ""}
 
 CSS = """
 :root{--bg:#f6f5f1;--card:#fff;--ink:#1c1b18;--muted:#625f58;--line:#e3e1da;--ok:#1d6b45;--okbg:#e3f2e9;--bad:#a8231a;--badbg:#fbe9e7;
@@ -54,8 +63,26 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--muted);font-size:13px}
 .detail{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}.detail .full{grid-column:1/-1}.detail h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:500}
 .num{text-align:right;font-variant-numeric:tabular-nums}.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace}
+.steps{display:grid;grid-template-columns:repeat(5,1fr) 1.15fr;margin:12px 0 2px;align-items:start}
+.step{position:relative;text-align:center;padding:0 6px}
+.step:before{content:"";position:absolute;top:11px;left:-50%;width:100%;height:3px;background:var(--line);z-index:0}
+.step:first-child:before{display:none}.step.done:before,.step.stopped:before{background:var(--ok)}
+.dot{position:relative;z-index:1;display:flex;margin:0 auto;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;font:800 13px/1 system-ui,sans-serif;
+border:3px solid var(--line);background:var(--card);color:#fff}
+.done .dot{background:var(--ok);border-color:var(--ok)}.stopped .dot{background:var(--warn);border-color:var(--warn)}.rejected .stopped .dot{background:var(--bad);border-color:var(--bad)}
+.step .nm{font-weight:700;font-size:13px;margin-top:3px}.step .note{font-size:12px;color:var(--muted);line-height:1.3;margin-top:1px}
+.step.stopped .note{color:var(--warn);font-weight:700}.rejected .step.stopped .note{color:var(--bad)}.step.not_reached .nm,.step.not_reached .note{color:#a19e96}
+.nextcell{border-left:1px solid var(--line);padding:0 0 0 12px;font-size:13px}.nextcell .l{color:var(--muted);font-size:12px;display:block}
+.queue{background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:13px;overflow:hidden}
+.queue th{background:#f1efe9;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;padding:7px 8px}.queue td{padding:7px 8px;vertical-align:middle}
+.queue tr:hover td{background:#faf9f6}.queue a{color:inherit;text-decoration:none}.queue a b{text-decoration:underline;text-decoration-color:var(--line)}
+.queue .c{text-align:center;width:54px;padding-left:2px;padding-right:2px}.queue .f{color:var(--muted);font-size:12px}.queue .why{min-width:200px}.queue .why b{display:block}
+.ic{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;color:#fff;font:800 11px/1 system-ui,sans-serif;border:2px solid var(--line)}
+.ic.done{background:var(--ok);border-color:var(--ok)}.ic.stopped{background:var(--warn);border-color:var(--warn)}.rejected .ic.stopped{background:var(--bad);border-color:var(--bad)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:0 0 10px}.legend span{display:inline-flex;gap:6px;align-items:center}
 footer{color:var(--muted);font-size:13px;margin-top:40px}
-@media (max-width:720px){.tiles{grid-template-columns:1fr}.detail{grid-template-columns:1fr}dl.facts{grid-template-columns:1fr}main,header{padding-left:16px;padding-right:16px}}
+@media (max-width:720px){.tiles{grid-template-columns:1fr}.steps{grid-template-columns:repeat(5,1fr)}.nextcell{grid-column:1/-1;border:0;padding:8px 0 0}
+.step .note{display:none}.queue .f,.queue .why{display:none}.detail{grid-template-columns:1fr}dl.facts{grid-template-columns:1fr}main,header{padding-left:16px;padding-right:16px}}
 """
 
 
@@ -75,6 +102,7 @@ def render(ledger: Ledger, run_log: str | None = None, batch: list[str] | None =
     """The whole ledger, or only the decisions one run covered (batch: its trace ids)."""
     runs = [(r, json.loads(r["result_json"]) if r["result_json"] else {}) for r in ledger.runs()
             if r["outcome"] and (batch is None or r["trace_id"] in batch)]
+    steps = {r["trace_id"]: progress(RunResult.model_validate(res), [ev["stage"] for ev in ledger.audit_trail(r["trace_id"])]) for r, res in runs}
     files = {r["file"] for r, _ in runs}
     by_decision: dict[str, list] = defaultdict(list)
     for r, res in runs:
@@ -107,6 +135,8 @@ def render(ledger: Ledger, run_log: str | None = None, batch: list[str] | None =
         out.append(f"<a class='tile {cls}' href='#{key}' data-testid='tile-{key}'><div class='n'>{count[key]}</div>"
                    f"<div class='l'>{e(label)}</div><div class='s'>{e(sub[key])}</div></a>")
     out.append("</div>")
+    if runs:
+        out.append(_queue([(r, res, steps[r["trace_id"]]) for key in DECISIONS for r, res in by_decision[key]], later))
     if not runs:
         out.append("<p data-testid='empty'>No invoice files were found, so nothing was checked and nothing was paid. "
                    "Put invoice files (PDF, text, JSON, CSV or XML) in the folder and run it again.</p>")
@@ -118,12 +148,91 @@ def render(ledger: Ledger, run_log: str | None = None, batch: list[str] | None =
         if not items:
             out.append("<p>None.</p>")
         for r, res in items:
-            out.append(_copy_card(ledger, r, res) if _copy_of(res) else _card(ledger, r, res, later.get(r["file"], [])))
+            p = steps[r["trace_id"]]
+            out.append(_copy_card(ledger, r, res, p) if _copy_of(res) else _card(ledger, r, res, p, later.get(r["file"], [])))
     source = f"<a href='{e(run_log)}'>the output of the run that made it</a>" if run_log else "the output of <span class='mono'>./run.sh</span>"
     out.append(f"<footer><b>For the people who run this system.</b> The page shows the decisions recorded in <span class='mono'>var/ap_state.db</span>; see {source}. "
                "To recheck one decision from its audit trail, run <span class='mono'>python main.py --replay &lt;trace&gt;</span> "
                "with the trace shown in that invoice's details.</footer></main></body></html>")
     return "".join(out)
+
+
+def _anchor(file: str) -> str:
+    return "card-" + "".join(c if c.isalnum() or c in "-_." else "-" for c in file)
+
+
+def _who_next(res: dict) -> str:
+    return (res.get("next_steps") or [{"who": "No one"}])[0]["who"]
+
+
+def _stopped_why(res: dict) -> str:
+    """The stopped step's reason in a few words: the rules that decided it, or the approver's or payment's own words."""
+    deciding = {Severity.BLOCK} if res["outcome"] == "rejected" else {Severity.REVIEW, Severity.BLOCK}
+    short = list(dict.fromkeys(SHORT[FlagCode(f["code"])] for f in res.get("flags", []) if SEVERITY[FlagCode(f["code"])] in deciding))
+    if short:
+        text = ", ".join(short)
+        return text[0].upper() + text[1:]
+    return (res.get("reasons") or [""])[0]
+
+
+def _step_note(step: Step, state: StepState, res: dict) -> str:
+    inv, flags, pay = res.get("invoice") or {}, res.get("flags", []), res.get("payment")
+    if state is StepState.NOT_REACHED:
+        return "not reached"
+    if state is StepState.STOPPED:
+        return _stopped_why(res)
+    last = (res.get("decisions") or [{}])[-1].get("actor", "")
+    return {Step.READ: f"read the {res.get('kind') or 'file'}",
+            Step.EXTRACT: f"{_lines(len(inv.get('line_items', [])))}, {money(inv.get('total'), inv.get('currency'))}" if inv else "",
+            Step.VALIDATE: "every check passed" if not flags else f"passed, {len(flags)} note{'s' if len(flags) > 1 else ''}",
+            Step.APPROVE: "automatic, under $5,000" if last == "policy:auto-approve" else
+                          f"{(res.get('tier') or '').upper()} sign-off rule, no person" if last.endswith("-rules") else "AI approver and critic",
+            Step.PAY: f"sent {money(pay['amount'], pay['currency'])}" if pay else ""}[step]
+
+
+def _lines(n: int) -> str:
+    return f"{n} item line{'' if n == 1 else 's'}"
+
+
+def _pipeline(res: dict, p: Progress) -> str:
+    """The five steps on one card, then who acts next."""
+    cells = "".join(f"<div class='step {p.state(s)}' data-step='{s}' data-state='{p.state(s)}' title='{STEP_NAMES[s]}: {STEP_MEANS[s]}'>"
+                    f"<span class='dot'>{ICON[p.state(s)]}</span><div class='nm'>{STEP_NAMES[s]}</div>"
+                    f"<div class='note'{' data-testid=step-why' if p.state(s) is StepState.STOPPED else ''}>{e(_step_note(s, p.state(s), res))}</div></div>"
+                    for s in STEPS)
+    where = "Done" if p.stopped_at is None else f"Stopped at {STEP_NAMES[p.stopped_at]}"
+    who = _who_next(res)
+    nxt = "No one: nothing to do" if who == "No one" else f"<span class='who'>{e(who)}</span>"
+    return (f"<div class='steps' data-testid='pipeline' data-stopped='{p.stopped_at or ''}' aria-label='{where}'>{cells}"
+            f"<div class='nextcell'><span class='l'>Who acts next</span><span data-testid='who-next'>{nxt}</span></div></div>")
+
+
+def _queue(rows: list, later: dict) -> str:
+    """Every invoice in one table, in the same order as the cards: its five steps, where it stopped and why, and who acts next."""
+    head = "".join(f"<th class='c' title='{STEP_MEANS[s]}'>{STEP_NAMES[s]}</th>" for s in STEPS)
+    body = []
+    for r, res, p in rows:
+        label, cls, _ = DECISIONS[r["outcome"]]
+        inv = res.get("invoice") or {}
+        name = inv.get("vendor_name") or ("Duplicate copy" if _copy_of(res) else "(no sender printed)")
+        icons = "".join(f"<td class='c'><span class='ic {p.state(s)}' title='{STEP_NAMES[s]}: {p.state(s).replace('_', ' ')}'>{ICON[p.state(s)]}</span></td>" for s in STEPS)
+        copy_of = _copy_of(res)
+        why = (f"<b>{STEP_NAMES[p.stopped_at]}</b>" + (f"Duplicate copy of {e(copy_of)}" if copy_of else e(_stopped_why(res)))) if p.stopped_at else "Paid, every step done"
+        why += "".join(f"<div class='f' data-testid='related'>{e(f)} is {kind} of this file</div>" for f, kind, _ in later.get(r["file"], []))
+        why += "".join(f"<div class='f' data-testid='related'>{verb} {e(f['evidence']['prior_file'])}</div>" for f in res.get("flags", [])
+                       for code, verb in ((FlagCode.REVISED_INVOICE, "Revises"), (FlagCode.POSSIBLE_DUPLICATE, "May repeat"))
+                       if f["code"] == code and f["evidence"].get("prior_file"))
+        who = _who_next(res)
+        body.append(f"<tr class='{r['outcome']}' data-file='{e(r['file'])}'><td><a href='#{_anchor(r['file'])}'><b>{e(name)}</b><div class='f'>{e(r['file'])}</div></a></td>"
+                    f"<td><span class='badge {cls}'>{e(label)}</span></td><td class='num'>{money(r['total'], r['currency'])}</td>{icons}"
+                    f"<td class='why'>{why}</td><td>{'No one' if who == 'No one' else f'<span class=who>{e(who)}</span>'}</td></tr>")
+    return ("<h2 id='queue'>Every invoice, step by step</h2>"
+            "<p class='lead'>Each invoice goes through five steps: read the file, extract the details, validate them against inventory and the vendor list, "
+            "approve by amount, and pay. A cross marks the step that stopped it. Click a row for the full story.</p>"
+            "<div class='legend'><span><span class='ic done'>✓</span>done</span><span class='held'><span class='ic stopped'>✕</span>stopped, held for a person</span>"
+            "<span class='rejected'><span class='ic stopped'>✕</span>stopped, rejected</span><span><span class='ic'></span>not reached</span></div>"
+            f"<table class='queue' data-testid='queue'><tr><th>Invoice</th><th>Decision</th><th class='num'>Amount</th>{head}<th>Stopped at, because</th><th>Who acts next</th></tr>"
+            + "".join(body) + "</table>")
 
 
 def _steps(res: dict) -> str:
@@ -141,7 +250,7 @@ def _details(ledger: Ledger, r, res: dict) -> str:
             f"{_audit(ledger, r['trace_id'])}</div></details>")
 
 
-def _card(ledger: Ledger, r, res: dict, later: list = ()) -> str:
+def _card(ledger: Ledger, r, res: dict, p: Progress, later: list = ()) -> str:
     label, cls, _ = DECISIONS[r["outcome"]]
     inv = res.get("invoice") or {}
     vendor = e(inv.get("vendor_name")) if inv.get("vendor_name") else "<i>(no sender printed)</i>"  # as printed: a look-alike name must not borrow the approved one
@@ -149,9 +258,9 @@ def _card(ledger: Ledger, r, res: dict, later: list = ()) -> str:
     reasons = "".join(f"<li>{e(x)}</li>" for x in res.get("reasons", []))
     also = res.get("also_found", [])
     notes = [f["message"].rstrip(".") + "." for f in res.get("flags", []) if SEVERITY[FlagCode(f["code"])] is Severity.INFO]
-    return (f"<article class='inv {cls}' data-file='{e(r['file'])}' data-decision='{e(r['outcome'])}'>"
+    return (f"<article class='inv {cls} {r['outcome']}' id='{_anchor(r['file'])}' data-file='{e(r['file'])}' data-decision='{e(r['outcome'])}'>"
             f"<div class='top'><span class='badge {cls}' data-testid='decision'>{e(label)}</span><h3>{vendor} · {e(number)}</h3>"
-            f"<span class='amt'>{money(r['total'], r['currency'])}</span></div>"
+            f"<span class='amt'>{money(r['total'], r['currency'])}</span></div>{_pipeline(res, p)}"
             f"<dl class='facts'><dt>Money</dt><dd data-testid='money'>{_money_line(res)}</dd>"
             f"<dt>Why</dt><dd><ul data-testid='reason'>{reasons}</ul></dd>"
             + (f"<dt>Also found</dt><dd><ul>{''.join(f'<li>{e(x)}</li>' for x in also)}</ul></dd>" if also else "")
@@ -161,10 +270,10 @@ def _card(ledger: Ledger, r, res: dict, later: list = ()) -> str:
             + f"</dl><div class='file'>File {e(r['file'])}</div>{_details(ledger, r, res)}</article>")
 
 
-def _copy_card(ledger: Ledger, r, res: dict) -> str:
+def _copy_card(ledger: Ledger, r, res: dict, p: Progress) -> str:
     label, cls, _ = DECISIONS[r["outcome"]]
-    return (f"<section class='inv copy {cls}' data-file='{e(r['file'])}' data-decision='{e(r['outcome'])}'>"
-            f"<div class='top'><span class='badge {cls}' data-testid='decision'>{e(label)}</span><h3>Duplicate copy of {e(_copy_of(res))}</h3></div>"
+    return (f"<section class='inv copy {cls} {r['outcome']}' id='{_anchor(r['file'])}' data-file='{e(r['file'])}' data-decision='{e(r['outcome'])}'>"
+            f"<div class='top'><span class='badge {cls}' data-testid='decision'>{e(label)}</span><h3>Duplicate copy of {e(_copy_of(res))}</h3></div>{_pipeline(res, p)}"
             f"<dl class='facts'><dt>Money</dt><dd data-testid='money'>{_money_line(res)}</dd>"
             f"<dt>Why</dt><dd><ul data-testid='reason'>{''.join(f'<li>{e(x)}</li>' for x in res.get('reasons', []))}</ul></dd>"
             f"<dt>Next step</dt><dd><ol data-testid='next'>{_steps(res)}</ol></dd></dl><div class='file'>File {e(r['file'])}</div>{_details(ledger, r, res)}</section>")

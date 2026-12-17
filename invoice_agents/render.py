@@ -82,7 +82,7 @@ def _verdict_style(v: Verdict) -> str:
 SHORT = {
     FlagCode.UNREADABLE_DOCUMENT: "file unreadable", FlagCode.MISSING_VENDOR: "no vendor", FlagCode.MISSING_INVOICE_NUMBER: "no invoice number",
     FlagCode.MISSING_TOTAL: "no total", FlagCode.MISSING_DUE_DATE: "no due date", FlagCode.MISSING_PAYMENT_TERMS: "no terms",
-    FlagCode.UNPARSEABLE_DATE: "date not a real date", FlagCode.OCR_CORRECTION: "scan errors repaired", FlagCode.LOW_CONFIDENCE: "low confidence",
+    FlagCode.UNPARSEABLE_DATE: "date not a real date", FlagCode.OCR_CORRECTION: "letters where digits belong", FlagCode.LOW_CONFIDENCE: "low confidence",
     FlagCode.UNKNOWN_VENDOR: "unknown vendor", FlagCode.VENDOR_NAME_MISMATCH: "vendor name mismatch",
     FlagCode.UNKNOWN_ITEM: "item not in catalog", FlagCode.NO_CATALOG_ITEMS: "no catalog items",
     FlagCode.OUT_OF_STOCK: "not a product we buy", FlagCode.QTY_EXCEEDS_STOCK: "quantity over stock", FlagCode.NONPOSITIVE_QUANTITY: "negative quantity",
@@ -91,6 +91,7 @@ SHORT = {
     FlagCode.NON_USD_CURRENCY: "non-USD", FlagCode.DUE_BEFORE_TERMS: "due earlier than terms", FlagCode.FRAUD_SIGNALS: "fraud signals",
     FlagCode.DUPLICATE_INVOICE: "duplicate copy", FlagCode.REVISED_INVOICE: "revision of earlier invoice", FlagCode.POSSIBLE_DUPLICATE: "possible duplicate",
     FlagCode.MISSING_LINE_ITEMS: "no line items", FlagCode.UNSUPPORTED_CHARGES: "unsupported charges",
+    FlagCode.SUPERSEDED_BY_REVISION: "revised version in this batch",
 }
 
 

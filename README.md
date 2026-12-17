@@ -6,7 +6,7 @@ The [case brief](docs/CASE.md) says Acme loses $2M a year to manual invoice proc
 - **Held for review**: nothing was paid, and a named team has a specific step to take.
 - **Rejected**: it should not be paid as sent.
 
-Every invoice on the results page shows its decision, the reason, the next step, and which team takes it.
+Every invoice on the results page shows its decision, the reason, the next step, and which team takes it. It also shows how far the invoice got through the five steps (read, extract, validate, approve, pay), which step stopped it, and why.
 
 Each claim below links to the saved output of the command that backs it. `scripts/evidence.sh` reruns every one of those commands and rewrites [`docs/evidence/`](docs/evidence/); each file starts with its command and the commit it ran on.
 
@@ -23,6 +23,8 @@ The ledger in `var/ap_state.db` keeps every decision, so a second `./run.sh` ove
 
 ![Results page](docs/img/dashboard_top.png)
 
+The top of the page lists every invoice with its five steps. A check means the step is done, a cross marks the step that stopped the invoice, and an empty circle means the invoice never reached that step. The last two columns give the reason in a few words and the team that acts next. Each row links to that invoice's card ([whole table](docs/img/dashboard_queue.png)). Each card repeats the five steps, with a short note under each one: a [paid card](docs/img/dashboard_paid_card.png), a [rejected card](docs/img/dashboard_rejected_card.png), and the held card below.
+
 A held invoice with its details open. The details show what was read from the file, every check that raised something, the approval, and the audit trail:
 
 ![A held invoice](docs/img/dashboard_held_card.png)
@@ -33,17 +35,17 @@ Before changing any code, I read all 20 files by hand and wrote down the expecte
 
 | Decision | Invoices |
 |---|---|
-| Paid, $19,140 in total | 1001, 1004, 1006, 1011 (PDF), 1015 |
-| Held for review | 1002, 1004 revision, 1005, 1007, 1010, 1012 (PDF), 1013 (JSON), 1014, 1016 |
+| Paid, $17,250 in total | 1001, 1006, 1011 (PDF), 1015 |
+| Held for review | 1002, 1004 and its revision, 1005, 1007, 1010, 1012 (PDF), 1013 (JSON), 1014, 1016 |
 | Rejected | 1003, 1008, 1009, and the second copies of 1011, 1012 and 1013 |
 
 The pipeline matches all 20, with 0 wrong payments: [score output](docs/evidence/dev-score.txt).
 
 ## The policy
 
-One table, `SEVERITY` in [`invoice_agents/domain.py`](invoice_agents/domain.py), maps each of the 30 checks to "note", "needs a person" (held) or "stops payment" (rejected). `OWNER` in the same file names the team that acts on each. [`e2e/cases.py`](e2e/cases.py) holds one end-to-end case per check, and [the e2e output](docs/evidence/e2e.txt) shows each check's invoice getting the expected decision on the page.
+One table, `SEVERITY` in [`invoice_agents/domain.py`](invoice_agents/domain.py), maps each of the 31 checks to "note", "needs a person" (held) or "stops payment" (rejected). `OWNER` in the same file names the team that acts on each. [`e2e/cases.py`](e2e/cases.py) holds one end-to-end case per check, and [the e2e output](docs/evidence/e2e.txt) shows each check's invoice getting the expected decision on the page.
 
-- **Held** when a person can fix or confirm something: more units billed than we stock, an unknown item, a price more than 10% over catalog, a foreign currency, a due date earlier than the terms allow, an unknown vendor, a vendor name that does not exactly match the vendor list, fraud warning signs, a revision of an invoice already handled, or the same goods and total under a new invoice number.
+- **Held** when a person can fix or confirm something: more units billed than we stock, an unknown item, a price more than 10% over catalog, a foreign currency, a due date earlier than the terms allow, letters printed where digits belong (such as `2O26`), an unknown vendor, a vendor name that does not exactly match the vendor list, fraud warning signs, a revision of an invoice already handled, an original whose revision is in the same batch (the batch is grouped by vendor and invoice number before anything is decided), or the same goods and total under a new invoice number.
 - **Rejected** when there is nothing to fix: a negative quantity or total, no product we buy, a product listed with no price, or an exact copy of an invoice already handled.
 - **Paid** only when nothing is held or rejected.
 
@@ -53,14 +55,18 @@ One table, `SEVERITY` in [`invoice_agents/domain.py`](invoice_agents/domain.py),
 
 | What | Result | Output |
 |---|---|---|
+| Verify scorecard: fresh clone, `./run.sh` twice offline, every card checked in Chromium against the hand check | dev 20/20, flags 20/20, 0 wrong payments, 0 duplicate payments, 0 crashed files, 20/20 cards | [before the pipeline view](docs/evidence/verify-before.txt), [after](docs/evidence/verify-after.txt), [latest](docs/evidence/verify.txt), [history](docs/evidence/verify-scores.tsv) |
+| The scorecard catches a planted mistake | stock shortfall made a note and the step map broken: dev 19/20, 1 wrong payment, 15 cards fail; reverted: all clean | [planted](docs/evidence/verify-planted.txt), [reverted](docs/evidence/verify-reverted.txt) |
 | Sample invoices vs. hand-checked gold | 20/20 decisions, 0 wrong payments | [dev-score.txt](docs/evidence/dev-score.txt) |
-| Blind held-out set (59 generated invoices, seed 31337) | 54/59 decisions, 0 wrong payments | [heldout-score.txt](docs/evidence/heldout-score.txt) |
+| Held-out set (59 generated invoices, seed 31337; blind when first scored at 54/59) | 55/59 decisions, 0 wrong payments | [heldout-score.txt](docs/evidence/heldout-score.txt) |
 | End to end: `./run.sh` on a fresh clone, page checked in Chromium, one test per outcome, per check, and per edge case | see file | [e2e.txt](docs/evidence/e2e.txt) |
 | Unit and integration tests | see file | [unit-tests.txt](docs/evidence/unit-tests.txt) |
 | Every decision re-derived from its audit trail | 20/20 reproduced | [replay-all.txt](docs/evidence/replay-all.txt) |
-| Second `./run.sh` on the same files | same 5 bank transfers before and after | [second-run.txt](docs/evidence/second-run.txt) |
+| Second `./run.sh` on the same files | same 4 bank transfers before and after | [second-run.txt](docs/evidence/second-run.txt) |
 
-A payment counts as wrong if it pays an invoice the gold does not pay, or pays the wrong amount. The 5 held-out misses are all held instead of decided: h02, h04 and h19 should have been paid, and h46 and h47 should have been rejected (lines starting `decision expected` in [heldout-score.txt](docs/evidence/heldout-score.txt)).
+The scorecard is a project skill, [`.claude/skills/verify/`](.claude/skills/verify/SKILL.md). Run `python .claude/skills/verify/scorecard.py --note "what changed"`. It clones the working tree, runs `./run.sh` twice with no network route, and reads the money from the mock bank's table. It then opens the results page in Chromium and compares every card with [docs/hand-check.md](docs/hand-check.md). Each problem it reports names the file, the check, the expected and actual values, and a screenshot or log. Each run adds a row to [verify-scores.tsv](docs/evidence/verify-scores.tsv) and says which numbers got better or worse since the previous row.
+
+A payment counts as wrong if it pays an invoice the gold does not pay, or pays the wrong amount. The 4 held-out misses are all held instead of decided: h02 and h04 should have been paid, and h46 and h47 should have been rejected (lines starting `decision expected` in [heldout-score.txt](docs/evidence/heldout-score.txt)).
 
 The e2e cases include a duplicate copy, a negative quantity, an unknown vendor, a euro invoice, an early due date, an empty file, a binary file, a truncated PDF, an empty input folder, and a second run over the same folder. One check, `LOW_CONFIDENCE`, cannot fire in `./run.sh`: it needs the optional LLM to read a field differently from the rules parser. `tests/test_llm.py::test_parser_and_llm_disagreeing_on_a_key_field_holds_the_invoice` covers it instead.
 
@@ -120,6 +126,7 @@ invoice_agents/
   normalize.py          dates, money, scan-error repairs, SKUs, invoice numbers
   validation.py         every check, each with a plain message and next step
   orchestrator.py       one invoice end to end; builds the reason and next steps
+  progress.py           the five steps and the one that stopped an invoice, for the results page
   agents.py, llm.py     optional LLM extraction, approver and critic
   payment.py            idempotent payment and mock bank
   store.py              SQLite reference data and ledger
@@ -127,5 +134,6 @@ invoice_agents/
 eval/                   gold.json, score.py, mutate.py, heldout/, results/
 e2e/                    fresh-clone end-to-end cases
 scripts/evidence.sh     reruns every quoted command into docs/evidence/
+.claude/skills/verify/  the verify scorecard and its feature map
 docs/                   hand check, decision log, case brief, evidence, screenshots
 ```
