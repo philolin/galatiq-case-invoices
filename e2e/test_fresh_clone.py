@@ -189,7 +189,8 @@ def test_sample_invoices_match_the_hand_checked_gold(tmp_path, browser):
     if os.environ.get("E2E_ARTIFACTS"):
         out = Path(os.environ["E2E_ARTIFACTS"])
         out.mkdir(parents=True, exist_ok=True)
-        page.reload()
+        page.goto(page.url.split("#")[0])
+        page.evaluate("window.scrollTo(0, 0)")
         page.screenshot(path=out / "dashboard_top.png")
         page.screenshot(path=out / "dashboard_full.png", full_page=True)
         page.get_by_test_id("queue").screenshot(path=out / "dashboard_queue.png")

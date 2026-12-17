@@ -1,6 +1,6 @@
 $ git checkout -- invoice_agents   # revert the planted mistakes
 $ python .claude/skills/verify/scorecard.py --note "planted mistakes reverted"
-verify scorecard · 7012e27+local changes · 2026-12-17T16:06:05Z
+verify scorecard · 60b1437 · 2026-12-17T16:06:39Z
   offline           yes: ./run.sh ran with no network route, pip limited to a local wheel folder
   dev score         20/20 decisions match docs/hand-check.md
   wrong payments    0   (5 bank transfers after run 1)
@@ -11,27 +11,27 @@ verify scorecard · 7012e27+local changes · 2026-12-17T16:06:05Z
   trend             vs 2026-12-17T16:05:49Z (7012e27+local changes): dev 19/20 -> 20/20 (better); wrong_payments 1 -> 0 (better); ui_failures 15/20 -> 0/20 (better); problems 34 -> 0 (better)
 
 per invoice (hand check -> page):
-  ok   invoice_1001.txt             want paid     | Paid | Paid $5,000.00 to Widgets Inc. (transfer TX-BF36146535) | steps read=done extract=done validate=done approve=done pay=done
+  ok   invoice_1001.txt             want paid     | Paid | Paid $5,000.00 to Widgets Inc. (transfer TX-93AA6DE345) | steps read=done extract=done validate=done approve=done pay=done
   ok   invoice_1002.txt             want held     | Held for review | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
   ok   invoice_1003.txt             want rejected | Rejected | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
-  ok   invoice_1004.json            want paid     | Paid | Paid $1,890.00 to Precision Parts Ltd. (transfer TX-C562D206 | steps read=done extract=done validate=done approve=done pay=done
+  ok   invoice_1004.json            want paid     | Paid | Paid $1,890.00 to Precision Parts Ltd. (transfer TX-9ABB5190 | steps read=done extract=done validate=done approve=done pay=done
   ok   invoice_1004_revised.json    want held     | Held for review | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
   ok   invoice_1005.json            want held     | Held for review | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
-  ok   invoice_1006.csv             want paid     | Paid | Paid $2,750.00 to Acme Industrial Supplies (transfer TX-02BC | steps read=done extract=done validate=done approve=done pay=done
+  ok   invoice_1006.csv             want paid     | Paid | Paid $2,750.00 to Acme Industrial Supplies (transfer TX-B0A9 | steps read=done extract=done validate=done approve=done pay=done
   ok   invoice_1007.csv             want held     | Held for review | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
   ok   invoice_1008.txt             want rejected | Rejected | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
   ok   invoice_1009.json            want rejected | Rejected | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
   ok   invoice_1010.txt             want held     | Held for review | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
-  ok   invoice_1011.pdf             want paid     | Paid | Paid $3,000.00 to Summit Manufacturing Co. (transfer TX-2AE0 | steps read=done extract=done validate=done approve=done pay=done
+  ok   invoice_1011.pdf             want paid     | Paid | Paid $3,000.00 to Summit Manufacturing Co. (transfer TX-F2ED | steps read=done extract=done validate=done approve=done pay=done
   ok   invoice_1011.txt             want rejected | Rejected | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
   ok   invoice_1012.pdf             want held     | Held for review | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
   ok   invoice_1012.txt             want rejected | Rejected | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
   ok   invoice_1013.json            want held     | Held for review | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
   ok   invoice_1013.pdf             want rejected | Rejected | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
   ok   invoice_1014.xml             want held     | Held for review | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
-  ok   invoice_1015.csv             want paid     | Paid | Paid $6,500.00 to Reliable Components Inc. (transfer TX-2EDF | steps read=done extract=done validate=done approve=done pay=done
+  ok   invoice_1015.csv             want paid     | Paid | Paid $6,500.00 to Reliable Components Inc. (transfer TX-9487 | steps read=done extract=done validate=done approve=done pay=done
   ok   invoice_1016.json            want held     | Held for review | Not paid | steps read=done extract=done validate=stopped approve=not_reached pay=not_reached
 
-evidence: /home/user/galatiq-case-invoices/var/verify/2026-12-17T160605Z (screenshots in shots/, run logs, ledger copy, page copy)
+evidence: /home/user/galatiq-case-invoices/var/verify/2026-12-17T160639Z (screenshots in shots/, run logs, ledger copy, page copy)
 scores:   /home/user/galatiq-case-invoices/docs/evidence/verify-scores.tsv
 # exit code 0

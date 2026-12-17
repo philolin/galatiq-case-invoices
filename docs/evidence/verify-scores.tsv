@@ -2,3 +2,4 @@ when	commit	offline	dev	wrong_payments	duplicate_payments	crashed	ui_failures	pr
 2026-12-17T16:01:12Z	89e5962	yes	20/20	0	0	0	0/20	1	baseline, before the pipeline view	var/verify/2026-12-17T160112Z
 2026-12-17T16:05:34Z	7012e27	yes	20/20	0	0	0	0/20	0	after the pipeline view	var/verify/2026-12-17T160534Z
 2026-12-17T16:05:49Z	7012e27+local changes	yes	19/20	1	0	0	15/20	34	PLANTED: stock shortfall is a note; gate not mapped to validate	var/verify/2026-12-17T160549Z
+2026-12-17T16:06:39Z	60b1437	yes	20/20	0	0	0	0/20	0	planted mistakes reverted	var/verify/2026-12-17T160639Z
