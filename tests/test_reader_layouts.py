@@ -111,3 +111,17 @@ def test_a_row_of_headings_with_one_unknown_heading_still_labels_the_row_below()
         "Invoice No.     Invoice Date     Account Code\nKT-5520         2026-05-04       CUST-88\nTotal: $5.00\n"
     )
     assert (inv.invoice_number, inv.invoice_date) == ("KT-5520", date(2026, 5, 4))
+
+
+def test_a_table_row_printed_over_two_lines():
+    inv = parse_text(
+        "Invoice No: TL-2\n\n"
+        "Description              Qty    Unit Price      Amount\n"
+        "Copper Fitting 1/2in\n"
+        "                          12        3.00        36.00\n"
+        "Valve Seat\n"
+        " (spare)                   2       10.00        20.00\n"
+        "                       Subtotal                 56.00\n"
+        "Total: $56.00\n"
+    )
+    assert items(inv) == [("CopperFitting1/2in", 12, 3), ("ValveSeat", 2, 10)]

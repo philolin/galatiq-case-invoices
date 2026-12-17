@@ -17,6 +17,7 @@ class _Reader:
     table: list[str | None] | None = None
     header_spans: list[tuple[int, int]] | None = None  # where each heading sits on a fixed-width header line
     pending_fields: list[str | None] | None = None
+    pending_item: dict[str, str] | None = None  # a table row with a description and no numbers yet
     pending_block: str | None = None  # 'Remit To:' alone on its line: the name is on the next line
     candidates: dict[str, str] = field(
         default_factory=dict
@@ -96,7 +97,7 @@ class _Reader:
             if name is None or not values or (self.table is not None and name not in _SUMMARY | {"ignore"}):
                 return handled
             if name in ("total", "subtotal", "tax"):
-                self.table = None
+                self.end_table()
             if name != "ignore":
                 self.assign(
                     name,
@@ -107,6 +108,15 @@ class _Reader:
                 )
             handled, i = True, j
         return handled
+
+    def end_table(self) -> None:
+        self.flush_item()
+        self.table = None
+
+    def flush_item(self) -> None:
+        if self.pending_item is not None:
+            values, self.pending_item = self.pending_item, None
+            self._add_item(values)
 
     def assign(self, name: str, value: str, label: str) -> None:
         b, value = self.b, value.strip()
@@ -226,13 +236,26 @@ class _Reader:
                     )
                 ),
             }
+        numbers = {"quantity", "unit_price", "amount"} & values.keys()
         desc = values.get("description")
+        if self.pending_item is not None and numbers and (not desc or re.fullmatch(r"\(.*\)", desc)):
+            values = {**self.pending_item, **values, "description": self.pending_item["description"]}
+            self.pending_item = None  # an item printed over two lines: its name, then its numbers
+            desc = values["description"]
+        self.flush_item()
         if (
             not desc
             or not re.search(r"[^\W\d_]", desc)
             or _label_name(desc.rstrip(":")) in ("total", "subtotal", "tax")
         ):
             return False
+        if not numbers:
+            self.pending_item = values
+            return True
+        return self._add_item(values)
+
+    def _add_item(self, values: dict[str, str]) -> bool:
+        desc = values["description"]
         for role, value in values.items():
             if role.startswith("field:") and role[6:] not in self.seen:
                 self.assign(role[6:], value, "")

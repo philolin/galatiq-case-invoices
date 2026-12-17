@@ -123,6 +123,7 @@ def _is_letterhead(line: str) -> bool:
 
 
 def _finish_text(reader: _Reader, text: str) -> Invoice:
+    reader.flush_item()
     b, c = reader.b, reader.candidates
     first = next((ln.strip().strip('"') for ln in text.split("\n") if ln.strip()), "")
     if _is_letterhead(first):  # the name printed at the top of the page
