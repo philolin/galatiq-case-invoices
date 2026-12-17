@@ -371,7 +371,8 @@ def _duplicates(inv: Invoice, vendor: VendorMatch, ledger: Ledger, trace_id: str
         return []
     p = prior[-1]
     paid = any(r["payment_status"] for r in prior)
-    status = "already paid" if paid else {"held": "already held for review", "rejected": "already rejected"}.get(p["outcome"], p["outcome"])
+    pending = paid and not any(r["payment_status"] == "sent" for r in prior)
+    status = "being paid (the bank has not confirmed yet)" if pending else "already paid" if paid else {"held": "already held for review", "rejected": "already rejected"}.get(p["outcome"], p["outcome"])
     evidence = {"prior_trace_id": p["trace_id"], "prior_file": p["file"], "prior_outcome": p["outcome"], "prior_paid": paid}
     same_content = p["total"] == total and p["lines_sig"] == sig and p["currency"] == inv.currency
     if p["sha256"] == sha256 or (same_content and p["invoice_number"] == inv.invoice_number):

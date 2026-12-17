@@ -59,10 +59,11 @@ def chaos(invoices: Path, seed: int, fail: float, timeout: float) -> list[str]:
     work = Path(tempfile.mkdtemp(prefix="chaos-"))
     folder, state, inventory = work / "invoices", work / "state.db", work / "inventory.db"
     shutil.copytree(invoices, folder)
-    files = sorted(p.name for p in folder.iterdir() if p.is_file())
-
     clean_state = work / "clean.db"
     main_py(folder, clean_state, inventory)
+    with sqlite3.connect(clean_state) as db:  # decision units: a file holding two invoices is decided as name#1 and name#2
+        files = sorted({r[0] for r in db.execute("SELECT file FROM runs")})
+    unrun = [p.name for p in folder.iterdir() if p.is_file() and not any(f.split("#")[0] == p.name for f in files)]
     clean = {f: r["outcome"] if r else None for f, r in final_runs(clean_state, files).items()}
     n_paid = sum(o == "paid" for o in clean.values())
     print(f"fault-free run: {n_paid} paid, {sum(o == 'held' for o in clean.values())} held, {sum(o == 'rejected' for o in clean.values())} rejected")
@@ -74,7 +75,7 @@ def chaos(invoices: Path, seed: int, fail: float, timeout: float) -> list[str]:
     with sqlite3.connect(state) as db:
         killed = [r[0] for r in db.execute("SELECT file FROM runs WHERE outcome IS NULL")]
     print(f"  exit {code}{' (killed as planned)' if code == 137 else ''} while deciding {', '.join(killed) or 'nothing'}; pending payments left: {pending}")
-    violations = [] if code in (0, 137) else [f"run 1 exited {code}"]
+    violations = [f"{f} got no decision in the fault-free run" for f in unrun] + ([] if code in (0, 137) else [f"run 1 exited {code}"])
     if code == 0:
         print("  NOTE: no payment after the chosen one reached the crash point, so this run was not killed")
 

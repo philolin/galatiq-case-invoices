@@ -161,6 +161,16 @@ CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_events BEGIN
 """
 
 
+# Which earlier runs a check may compare against. A run counts once it is final, or once it left a pending payment
+# (a bank call whose answer was lost, or a crash): that money may have moved. And when this file itself left a pending
+# payment, it was approved before any run that started after the reservation, so those runs do not count: the retry
+# then reaches the same decision as the first attempt and resumes the same payment, as a fault-free run would.
+# Both ? are the current trace id.
+_COMMITTED = """(NOT r.retryable OR (p.status = 'pending' AND r.file != (SELECT file FROM runs WHERE trace_id = ?)))
+    AND r.started_at < COALESCE((SELECT MIN(p2.created_at) FROM payments p2 JOIN runs r2 ON r2.trace_id = p2.trace_id
+        WHERE p2.status = 'pending' AND r2.file = (SELECT file FROM runs WHERE trace_id = ?)), '9999')"""
+
+
 class Ledger:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -191,11 +201,12 @@ class Ledger:
         same vendor+date+total, or same vendor+line items+total within RESUBMISSION_WINDOW_DAYS.
         An earlier run whose vendor could not be read matches on line items and total alone, so a copy of a
         half-read invoice is not paid while the original waits in the review queue.
-        A retryable run decided nothing, so it is not an earlier copy of anything."""
+        A retryable run decided nothing, so it is not an earlier copy of anything, unless it left a payment the bank
+        may have executed: that money counts as paid until the file's own retry settles it."""
         return self.conn.execute(
-            """SELECT r.*, p.status AS payment_status FROM runs r
+            f"""SELECT r.*, p.status AS payment_status FROM runs r
                LEFT JOIN payments p ON p.trace_id = r.trace_id
-               WHERE r.trace_id != ? AND r.outcome IS NOT NULL AND NOT r.retryable AND (
+               WHERE r.trace_id != ? AND r.outcome IS NOT NULL AND {_COMMITTED} AND (
                     (r.sha256 = ?)
                  OR (r.vendor_key = ? AND ? != '' AND r.invoice_number = ?)
                  OR (r.vendor_key = ? AND ? != '' AND r.invoice_date = ? AND r.total = ? AND r.currency IS ?)
@@ -203,15 +214,16 @@ class Ledger:
                      AND abs(julianday(r.invoice_date) - julianday(?)) <= ?)
                  OR (r.vendor_key = '' AND r.lines_sig = ? AND r.total = ? AND r.currency IS ?))
                ORDER BY r.started_at""",
-            (trace_id, sha256, vkey, vkey, invoice_number, vkey, vkey, invoice_date, total, currency, vkey, vkey, lines_sig, total,
+            (trace_id, trace_id, trace_id, sha256, vkey, vkey, invoice_number, vkey, vkey, invoice_date, total, currency, vkey, vkey, lines_sig, total,
              currency, invoice_date, RESUBMISSION_WINDOW_DAYS, lines_sig, total, currency)).fetchall()
 
     def vendor_runs_near(self, trace_id: str, vkey: str, invoice_date: str, days: int) -> list[sqlite3.Row]:
         """Final decisions for the same vendor whose invoice date is within `days` of this one."""
         return self.conn.execute(
-            """SELECT * FROM runs WHERE trace_id != ? AND vendor_key = ? AND ? != '' AND outcome IS NOT NULL AND retryable = 0
-               AND abs(julianday(invoice_date) - julianday(?)) <= ? ORDER BY started_at""",
-            (trace_id, vkey, vkey, invoice_date, days)).fetchall()
+            f"""SELECT r.* FROM runs r LEFT JOIN payments p ON p.trace_id = r.trace_id
+               WHERE r.trace_id != ? AND r.vendor_key = ? AND ? != '' AND r.outcome IS NOT NULL
+               AND abs(julianday(r.invoice_date) - julianday(?)) <= ? AND {_COMMITTED} ORDER BY r.started_at""",
+            (trace_id, vkey, vkey, invoice_date, days, trace_id, trace_id)).fetchall()
 
     def decided(self, file: str, sha256: str) -> sqlite3.Row | None:
         """The final decision for these bytes under this name. A retryable hold is not one: the file is decided again."""

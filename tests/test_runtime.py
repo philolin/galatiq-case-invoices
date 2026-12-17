@@ -164,17 +164,34 @@ def test_unconfirmed_payment_is_held_for_treasury_and_the_next_run_pays_it_once(
     ("invoice_1004.json", "invoice_1004_revised.json", Outcome.HELD),  # a revision of the unconfirmed invoice
     ("invoice_1011.pdf", "invoice_1011.txt", Outcome.REJECTED),  # a copy of it
 ])
-def test_while_a_payment_is_unconfirmed_another_file_for_it_waits(pipeline, ledger, monkeypatch, first, second, second_ends):
+def test_an_unconfirmed_payment_counts_as_paid_for_every_other_file(pipeline, ledger, monkeypatch, first, second, second_ends):
     """Found by eval/chaos.py: the second file used to take over the pending payment (or be refused for good), so the
-    first file then ended as its duplicate or revision, the reverse of a fault-free run."""
+    first file then ended as its duplicate or revision, the reverse of a fault-free run. Money the bank may have moved
+    counts as paid: the second file is decided against it at once, and the first file's retry resumes its payment."""
     monkeypatch.setenv("ACME_BANK_FAULTS", "timeout_first=3")  # the first file's bank calls all execute, unanswered
-    held = pipeline.run_batch([INVOICES / first, INVOICES / second])
-    assert all(FlagCode.PAYMENT_NOT_CONFIRMED in codes(r) for r in held)
+    held, other = pipeline.run_batch([INVOICES / first, INVOICES / second])
+    assert FlagCode.PAYMENT_NOT_CONFIRMED in codes(held) and other.outcome is second_ends and other.payment is None
     monkeypatch.delenv("ACME_BANK_FAULTS")
     final = pipeline.run_batch([INVOICES / first, INVOICES / second])
     assert [r.outcome for r in final] == [Outcome.PAID, second_ends]
     assert bank_rows(ledger) == [final[0].payment["transfer_id"]]
     assert payment_rows(ledger) == [("sent", final[0].payment["transfer_id"])]
+
+
+def test_a_renumbered_copy_is_not_paid_while_the_original_payment_is_unconfirmed(pipeline, ledger, monkeypatch, tmp_path):
+    """Found by eval/chaos.py on held-out seed 4721: the original's bank call executed but its answer was lost, the
+    same goods under a new number were paid in the same run, and the original's retry then held it as their repeat,
+    leaving its executed transfer pending. Two payments for one order."""
+    original = json.loads((INVOICES / "invoice_1004.json").read_text())
+    (tmp_path / "a.json").write_text(json.dumps(original))
+    (tmp_path / "b.json").write_text(json.dumps({**original, "invoice_number": "INV-7777"}))
+    monkeypatch.setenv("ACME_BANK_FAULTS", "timeout_first=3")
+    first = pipeline.run_batch([tmp_path / "a.json", tmp_path / "b.json"])
+    assert [r.outcome for r in first] == [Outcome.HELD, Outcome.HELD] and FlagCode.POSSIBLE_DUPLICATE in codes(first[1])
+    monkeypatch.delenv("ACME_BANK_FAULTS")
+    final = pipeline.run_batch([tmp_path / "a.json", tmp_path / "b.json"])
+    assert [r.outcome for r in final] == [Outcome.PAID, Outcome.HELD]
+    assert bank_rows(ledger) == [final[0].payment["transfer_id"]] and payment_rows(ledger) == [("sent", final[0].payment["transfer_id"])]
 
 
 def run_until_final(pipeline, paths, runs=5):
