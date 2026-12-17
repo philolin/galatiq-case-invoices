@@ -130,9 +130,9 @@ CASES = [
          {"a.txt": Expect("held", F.MULTIPLE_INVOICES)}),
 
     # edge cases
-    Case("edge_two_invoices_in_one_file", {"a.json": "[" + invoice() + "," + invoice(invoice_number="INV-9005", line_items=lines(("WidgetB", 1, 500.00))) + "]"},
+    Case("edge_two_invoices_in_one_file", {"a.json": "[" + invoice() + "," + invoice(invoice_number="INV-9005", date="2026-03-09", due_date="2026-04-08", line_items=lines(("WidgetB", 1, 500.00))) + "]"},
          {"a.json#1": Expect("paid"), "a.json#2": Expect("paid")}, covers=("two invoices in one file",)),
-    Case("edge_wrong_extension_and_utf16", {"a.txt": invoice().encode("utf-16"), "b.csv": invoice(invoice_number="INV-9006").encode()},
+    Case("edge_wrong_extension_and_utf16", {"a.txt": invoice().encode("utf-16"), "b.csv": invoice(invoice_number="INV-9006", date="2026-03-09", due_date="2026-04-08", line_items=lines(("WidgetB", 1, 500.00))).encode()},
          {"a.txt": Expect("paid"), "b.csv": Expect("paid")}, covers=("wrong extension", "UTF-16")),
     Case("edge_empty_file", {"a.txt": b""}, {"a.txt": Expect("held", F.UNREADABLE_DOCUMENT)}, covers=("unparseable file",)),
     Case("edge_binary_file", {"a.txt": bytes(range(256)) * 4}, {"a.txt": Expect("held", F.UNREADABLE_DOCUMENT)}, covers=("unparseable file",)),
