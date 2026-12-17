@@ -1,0 +1,29 @@
+{
+  "invoice_id": "INV-7137",
+  "supplier": {
+    "legal_name": "TechParts International"
+  },
+  "issued": "2026-04-07",
+  "payment_due": "2026-04-15",
+  "ccy": "EUR",
+  "lines": [
+    {
+      "sku": "WidgetA",
+      "qty": 4,
+      "price": "225.00",
+      "ext": "900.00"
+    },
+    {
+      "sku": "WidgetB",
+      "qty": 6,
+      "price": "475.00",
+      "ext": "2850.00"
+    }
+  ],
+  "amounts": {
+    "net": "3750.00",
+    "vat": "375.00",
+    "gross": "4125.00"
+  },
+  "terms": "Net 30"
+}

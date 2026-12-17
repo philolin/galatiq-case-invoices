@@ -1,0 +1,23 @@
+field,value
+document_type,invoice
+invoice_number,INV85984
+vendor,Summit Manufacturing Co.
+date,2026-04-30
+due_date,2026-05-30
+currency,USD
+item,WidgetB
+quantity,3
+unit_price,"500,00"
+line_total,"1.500,00"
+item,GadgetX
+quantity,1
+unit_price,"750,00"
+line_total,"750,00"
+item,WidgetA
+quantity,6
+unit_price,"250,00"
+line_total,"1.500,00"
+subtotal,"3.750,00"
+tax,"0,00"
+total,"3.750,00"
+payment_terms,Net 30

@@ -58,7 +58,7 @@ def test_tool_agent_runs_tools_and_retries_invalid_final_answer(inventory):
 
 
 def test_critique_can_change_the_outcome(inventory, ledger):
-    """VP approver approves INV-1010; the controller critic objects to the rush premium; the approver reflects and rejects."""
+    """VP approver approves clean INV-1015; the controller critic objects; the approver reflects and rejects."""
     def by_role(messages):
         system = messages[0]["content"]
         done = any(m["role"] == "tool" for m in messages)
@@ -67,15 +67,15 @@ def test_critique_can_change_the_outcome(inventory, ledger):
                 return call("lookup_inventory", sku="WidgetA")
             reflecting = "A reviewer disagrees" in messages[1]["content"]
             return call("submit_decision", verdict="reject" if reflecting else "approve",
-                        rationale="Stock and vendor check out." if not reflecting else "Agreed with the controller: the $300 rush price was never authorized.",
+                        rationale="Stock and vendor check out." if not reflecting else "Agreed with the controller: there is no purchase order behind this.",
                         evidence=["WidgetA stock 15"], concerns=[])
         if not done:
             return call("lookup_inventory", sku="WidgetA")
-        return call("submit_critique", agree=False, verdict="reject", issues=["WidgetA rush line billed at $300 vs catalog $250 with no PO authorizing a premium"],
-                    rationale="A 20% premium needs buyer sign-off before payment.")
+        return call("submit_critique", agree=False, verdict="reject", issues=["No purchase order on file for 2 GadgetX"],
+                    rationale="Payment needs a matching purchase order first.")
 
     llm = Script(*([by_role] * 20))
-    r = Pipeline(Reference(inventory), ledger, llm).run(INVOICES / "invoice_1010.txt")
+    r = Pipeline(Reference(inventory), ledger, llm).run(INVOICES / "invoice_1015.csv")
     actors = [(d.actor, d.verdict, d.changed_from) for d in r.decisions]
     assert actors == [("vp-approver", Verdict.APPROVE, None), ("critic:controller", Verdict.REJECT, None),
                       ("vp-approver", Verdict.REJECT, Verdict.APPROVE)]
@@ -89,8 +89,8 @@ def test_no_consensus_goes_to_a_human(inventory, ledger):
             return call("submit_decision", verdict="approve", rationale="Everything checks out against inventory.", evidence=[], concerns=[])
         return call("submit_critique", agree=False, verdict="reject", issues=["premium"], rationale="Premium not authorized by any PO.")
 
-    r = Pipeline(Reference(inventory), ledger, Script(*([stubborn] * 20))).run(INVOICES / "invoice_1010.txt")
-    assert r.outcome is Outcome.HUMAN_REVIEW and r.decisions[-1].actor == "policy:no-consensus"
+    r = Pipeline(Reference(inventory), ledger, Script(*([stubborn] * 20))).run(INVOICES / "invoice_1015.csv")
+    assert r.outcome is Outcome.HELD and r.decisions[-1].actor == "policy:no-consensus"
 
 
 def test_cassette_records_then_replays_identically(tmp_path):
@@ -153,3 +153,16 @@ def test_auto_mode_picks_the_provider_whose_key_is_set(monkeypatch, tmp_path):
     assert isinstance(llm_mod.make_llm("auto", tmp_path), llm_mod.GeminiLLM)
     monkeypatch.delenv("GEMINI_API_KEY")
     assert llm_mod.make_llm("auto", tmp_path) is None
+
+
+def test_parser_and_llm_disagreeing_on_a_key_field_holds_the_invoice(inventory, ledger):
+    """The only way LOW_CONFIDENCE fires: the rules parser and the LLM read a key field differently."""
+    from invoice_agents.domain import FlagCode
+    read = {"invoice_number": "INV-1001", "vendor_name": "Widgets Inc.", "invoice_date": "2026-01-15", "due_date": "2026-01-31",
+            "due_date_as_printed": None, "currency": "USD", "payment_terms": "Net 15", "subtotal": "5000.00", "tax": "0.00", "shipping": None,
+            "total": "5000.00", "notes": None, "corrections": [],
+            "line_items": [{"description": "WidgetA", "quantity": "10", "unit_price": "250.00", "amount": "2500.00", "note": None},
+                           {"description": "WidgetB", "quantity": "5", "unit_price": "500.00", "amount": "2500.00", "note": None}]}
+    r = Pipeline(Reference(inventory), ledger, Script(Reply(content=json.dumps(read)))).run(INVOICES / "invoice_1001.txt")
+    low = next(f for f in r.flags if f.code is FlagCode.LOW_CONFIDENCE)
+    assert low.field == "due_date" and r.outcome is Outcome.HELD and r.payment is None

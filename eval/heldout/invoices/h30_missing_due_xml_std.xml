@@ -1,2 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<invoice><header><invoice_number>INV-7130</invoice_number><vendor>Precision Parts Ltd.</vendor><date>2026-03-31</date><due_date></due_date><currency>USD</currency></header><line_items><item><name>WidgetA</name><quantity>3</quantity><unit_price>250.00</unit_price></item><item><name>WidgetB</name><quantity>2</quantity><unit_price>500.00</unit_price></item></line_items><totals><subtotal>1750.00</subtotal><tax_rate>0.08</tax_rate><tax_amount>140.00</tax_amount><total>1890.00</total></totals><payment_terms>Net 30</payment_terms></invoice>

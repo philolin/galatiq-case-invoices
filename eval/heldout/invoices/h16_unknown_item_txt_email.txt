@@ -1,0 +1,15 @@
+Subject: Invoice for your records
+
+Hello Acme AP team,
+
+Please find invoice INV-7116 from Widgets Inc., dated March 17, 2026. Payment is due April 3, 2026 (Net 15).
+
+  * 10 x WidgetA @ $250.00 = $2,500.00
+  * 5 x WidgetB @ $500.00 = $2,500.00
+  * 2 x SprocketPro @ $199.00 = $398.00
+
+Subtotal $5,398.00, tax $0.00 (0%).
+Total due: $5,398.00
+
+Kind regards,
+Widgets Inc.

@@ -1,0 +1,22 @@
+# billing export
+invoice:
+  id: GS-4712
+  kind: invoice
+  issued: 2026-04-16
+  due: 2026-05-30
+  terms: Net 30 EOM
+  currency: USD
+supplier:
+  name: Global Supply Chain Partners
+  address: 500 Logistics Way, Memphis, TN 38118
+customer: Acme Corp
+lines:
+  - sku: GadgetX
+    qty: 2
+    price: 750.00
+    total: 1500.00
+totals:
+  subtotal: 1500.00
+  tax_rate: 7%
+  tax: 105.00
+  total: 1605.00

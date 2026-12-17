@@ -5,15 +5,19 @@ and the orchestrator only acts on verdicts the deterministic gate already allows
 """
 from __future__ import annotations
 
+import calendar
 import json
+import re
 from collections import Counter
 from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from . import ingest, normalize as norm
-from .domain import (AUTO_APPROVE_BELOW, VP_MAX, Correction, Decision, Flag, Invoice, Tier, Verdict,
+from .domain import (AUTO_APPROVE_BELOW, VP_MAX, Correction, Decision, Flag, FlagCode, Invoice, Tier, Verdict,
                      critique_rounds)
 from .llm import LLM, Tool, run_tool_agent, structured
 from .store import Ledger, Reference
@@ -21,7 +25,17 @@ from .store import Ledger, Reference
 # --- extraction -----------------------------------------------------------------------------------
 
 
+def _keep_schema(schema: dict) -> None:
+    schema.pop("additionalProperties", None)
+
+
+# A key the model invents fails validation, so it is retried and then falls back like any schema failure.
+# The schema sent to the model stays as it was, so recorded requests (fixtures/llm) still match.
+STRICT = ConfigDict(extra="forbid", json_schema_extra=_keep_schema)
+
+
 class LLMLine(BaseModel):
+    model_config = STRICT
     description: str = Field(description="Item name exactly as printed, without the note")
     quantity: str = Field(description="Quantity as a decimal string, sign preserved")
     unit_price: str | None = Field(None, description="Unit price as a decimal string, no currency symbol")
@@ -30,6 +44,7 @@ class LLMLine(BaseModel):
 
 
 class LLMExtraction(BaseModel):
+    model_config = STRICT
     invoice_number: str | None
     revision: str | None = None
     vendor_name: str | None = Field(description="The seller's name exactly as printed (keep misspellings); never the buyer")
@@ -70,13 +85,18 @@ def llm_extract(llm: LLM, text: str) -> tuple[Invoice, int]:
     return inv, retries
 
 
-def reconcile(det: Invoice, llm_inv: Invoice) -> tuple[Invoice, list[str]]:
-    """Deterministic parse wins where it found a value; the LLM fills gaps; any disagreement lowers confidence."""
+def reconcile(det: Invoice, llm_inv: Invoice, text: str) -> tuple[Invoice, list[str], list[Flag]]:
+    """Deterministic parse wins where it found a value; the LLM fills gaps; any disagreement lowers confidence.
+    A value the LLM would fill in that does not appear in the document is not used and is flagged instead."""
     merged = det.model_copy(deep=True)
     disagreements = []
+    ungrounded: list[tuple[str, object]] = []
     for name in _RECONCILED:
         d, l = getattr(det, name), getattr(llm_inv, name)
         if d is None and l is not None and name not in det.unparsed:
+            if name in _GROUNDED and not grounded(l, text):
+                ungrounded.append((name, l))
+                continue
             setattr(merged, name, l)
             merged.confidence[name] = llm_inv.confidence.get(name, 0.85)
         elif d is not None and l is not None and d != l:
@@ -84,20 +104,91 @@ def reconcile(det: Invoice, llm_inv: Invoice) -> tuple[Invoice, list[str]]:
             merged.confidence[name] = min(merged.confidence.get(name, 1.0), 0.5)
     key = lambda inv: Counter((x.sku.lower(), x.quantity, x.unit_price) for x in inv.line_items)
     if not det.line_items and llm_inv.line_items:
-        merged.line_items = llm_inv.line_items
+        for i, line in enumerate(llm_inv.line_items):
+            bad = [(f"line_items[{i}].{f}", v) for f, v in (("sku", line.sku), ("quantity", line.quantity), ("unit_price", line.unit_price))
+                   if v is not None and not grounded(v, text)]
+            ungrounded += bad
+            if not bad:
+                merged.line_items.append(line)
         merged.confidence["line_items"] = 0.85
     elif llm_inv.line_items and key(det) != key(llm_inv):
         disagreements.append("line_items")
         merged.confidence["line_items"] = 0.5
     seen = {(c.field, c.raw) for c in merged.corrections}
     merged.corrections += [c for c in llm_inv.corrections if (c.field, c.raw) not in seen and not any(c.raw == s[1] for s in seen)]
-    return merged, disagreements
+    flags = [Flag(code=FlagCode.UNGROUNDED_EXTRACTION, field=name.split("[")[0], evidence={"field": name, "value": str(value)},
+                  message=f"The AI reader reported {name} as '{value}', which does not appear in the document; it was not used",
+                  action="Read the field off the original document and enter it by hand.") for name, value in ungrounded]
+    return merged, disagreements, flags
+
+
+# Values the LLM may contribute that must be found in the source text. Currency and terms are inferred, not copied.
+_GROUNDED = ("invoice_number", "vendor_name", "invoice_date", "due_date", "subtotal", "tax", "shipping", "total")
+_DIGIT_LOOKALIKES = str.maketrans("OoIl", "0011")  # the OCR repairs the extraction prompt allows inside numbers
+_MONTHS = {name[:3].lower(): i for i, name in enumerate(calendar.month_name) if name}
+
+
+def grounded(value: object, text: str) -> bool:
+    """Whether `value` is printed in `text`, comparing normalized forms: amounts by numeric value with any
+    separators, dates in any common printed form, names and codes ignoring case, spaces and punctuation."""
+    if isinstance(value, Decimal):
+        return abs(value) in _numbers(text)
+    if isinstance(value, date):
+        return value in _dates(text)
+    v, t = _squash(str(value)), _squash(text)
+    if v and v in t:
+        return True
+    m = re.fullmatch(r"INV-(\d+)", str(value))  # invoice numbers are normalized to INV-<number>, leading zeros dropped
+    return bool(m) and re.search(rf"(?<!\d)0*{m.group(1)}(?!\d)", text) is not None
+
+
+def _squash(s: str) -> str:
+    return re.sub(r"[^0-9a-z]", "", s.lower())
+
+
+def _numbers(text: str) -> set[Decimal]:
+    out: set[Decimal] = set()
+    for token in re.findall(r"[0-9OolI][0-9OolI.,' ]*", text):
+        if not re.search(r"\d", token):
+            continue
+        for piece in {token.replace(" ", ""), *token.split()}:
+            piece = piece.translate(_DIGIT_LOOKALIKES).strip(".,'")
+            for form in (piece.replace(",", "").replace("'", ""), piece.replace(".", "").replace("'", "").replace(",", ".")):
+                try:
+                    out.add(abs(Decimal(form)))
+                except InvalidOperation:
+                    pass
+    return out
+
+
+def _dates(text: str) -> set[date]:
+    found: set[date] = set()
+
+    def add(y: int, m: int, d: int) -> None:
+        try:
+            found.add(date(y + 2000 if y < 100 else y, m, d))
+        except ValueError:
+            pass
+
+    for a, b, c in re.findall(r"(\d{1,4})[-/. ](\d{1,2})[-/. ](\d{1,4})", text.translate(_DIGIT_LOOKALIKES)):
+        a, b, c = int(a), int(b), int(c)
+        add(a, b, c)  # year first
+        add(c, a, b)  # month first
+        add(c, b, a)  # day first
+    for mon, d, y in re.findall(r"([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{2,4})", text):
+        if mon[:3].lower() in _MONTHS:
+            add(int(y), _MONTHS[mon[:3].lower()], int(d))
+    for d, mon, y in re.findall(r"(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+(\d{2,4})", text):
+        if mon[:3].lower() in _MONTHS:
+            add(int(y), _MONTHS[mon[:3].lower()], int(d))
+    return found
 
 
 # --- approval -------------------------------------------------------------------------------------
 
 
 class ApprovalOutput(BaseModel):
+    model_config = STRICT
     verdict: Literal["approve", "reject", "needs_human"]
     rationale: str = Field(min_length=20, description="Two to four sentences a non-expert can follow")
     evidence: list[str] = Field(description="Facts you verified with tools, e.g. 'GadgetX stock 5 (lookup_inventory)'")
@@ -105,6 +196,7 @@ class ApprovalOutput(BaseModel):
 
 
 class CritiqueOutput(BaseModel):
+    model_config = STRICT
     agree: bool
     verdict: Literal["approve", "reject", "needs_human"] = Field(description="The verdict you believe is correct")
     issues: list[str] = Field(description="Specific problems with the decision or its evidence; empty if none")
@@ -113,8 +205,8 @@ class CritiqueOutput(BaseModel):
 
 POLICY_TEXT = f"""Acme AP approval policy (enforced in code before you see the invoice):
 - Under ${AUTO_APPROVE_BELOW:,} with no issues: auto-approved without you. ${AUTO_APPROVE_BELOW:,}-${VP_MAX:,}: VP review. Over ${VP_MAX:,}: CFO review plus a second critique.
-- Always escalated to at least VP: new or unknown vendor, non-USD currency, due date earlier than payment terms allow, unit price over catalog by more than 10%.
-- Blocking problems (unknown items, quantity over stock) and unclear data (missing fields, OCR repairs, duplicates, fraud signals) never reach you; they are rejected or sent to a human by rule.
+- Anything a check flags never reaches you: invalid data, duplicate copies and products we do not buy are rejected by rule; stock shortfalls,
+  unknown items, price over catalog, non-USD currency, unknown vendors, early due dates, fraud signals and missing data are held for a person by rule.
 - You decide approve, reject, or needs_human for what remains. Approve only when the invoice is consistent with inventory, the vendor's history, and the catalog. Payment amount is fixed by code; you cannot change it."""
 
 APPROVER_SYSTEM = {
@@ -198,10 +290,10 @@ def run_critic(llm: LLM, ctx: ApprovalContext, critic: tuple[str, str], decision
 
 def rules_approver(ctx: ApprovalContext) -> Decision:
     """Used when no LLM is available. Everything blocking was already gated, so the rule approves and says why."""
-    escalations = [f.message for f in ctx.flags]
-    reason = f"No blocking or unclear-data issues. {ctx.tier.value.upper()} tier by amount"
-    reason += f"; escalations reviewed and accepted: {'; '.join(escalations)}." if escalations else "."
-    return Decision(actor=f"{ctx.tier.value}-rules", verdict=Verdict.APPROVE, rationale=reason + " (Rules-only mode: no LLM configured.)")
+    notes = [f.message for f in ctx.flags]
+    reason = f"Every check passed. {ctx.tier.value.upper()} tier by amount"
+    reason += f"; notes reviewed: {'; '.join(notes)}." if notes else "."
+    return Decision(actor=f"{ctx.tier.value}-rules", verdict=Verdict.APPROVE, rationale=reason)
 
 
 def approval_loop(llm: LLM, ctx: ApprovalContext, record) -> tuple[list[Decision], Verdict]:

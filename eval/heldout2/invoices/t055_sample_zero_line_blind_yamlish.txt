@@ -1,0 +1,26 @@
+# billing export
+invoice:
+  id: AI-27518
+  kind: invoice
+  issued: 2026-04-19
+  due: 2026-05-19
+  terms: Net 30
+  currency: USD
+supplier:
+  name: Atlas Industrial Supply
+  address: 1600 Atlas Dr, Gary, IN 46402
+customer: Acme Corp
+lines:
+  - sku: WidgetA
+    qty: 5
+    price: 250.00
+    total: 1250.00
+  - sku: WidgetB (Sample)
+    qty: 1
+    price: 0.00
+    total: 0.00
+totals:
+  subtotal: 1250.00
+  tax_rate: 0%
+  tax: 0.00
+  total: 1250.00

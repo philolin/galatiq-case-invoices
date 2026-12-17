@@ -1,0 +1,29 @@
+{
+  "invoice_number": "INV-7145",
+  "vendor": {
+    "name": "Precision Parts Ltd.",
+    "address": null
+  },
+  "date": "2026-04-15",
+  "due_date": "2026-05-16",
+  "line_items": [
+    {
+      "item": "WidgetA",
+      "quantity": 3,
+      "unit_price": 250.0,
+      "amount": 750.0
+    },
+    {
+      "item": "WidgetB",
+      "quantity": -2,
+      "unit_price": 500.0,
+      "amount": -1000.0
+    }
+  ],
+  "subtotal": -250.0,
+  "tax_rate": 0.08,
+  "tax_amount": -20.0,
+  "total": -270.0,
+  "currency": "USD",
+  "payment_terms": "Net 30"
+}

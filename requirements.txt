@@ -1,5 +1,3 @@
 pydantic>=2.7
 rich>=13.7
 pypdf>=5.0
-# Live Grok calls only; offline and replay runs never import it.
-xai-sdk>=1.21

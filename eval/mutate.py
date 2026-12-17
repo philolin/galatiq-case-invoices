@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from invoice_agents.domain import ESCALATES_TIER, FlagCode as F, Outcome, Severity, SEVERITY, Tier, tier_for, Flag  # noqa: E402
+from invoice_agents.domain import Flag, FlagCode as F, Outcome, gate, tier_for  # noqa: E402
 
 GOLD = {g["file"]: g for g in json.loads((ROOT / "eval/gold.json").read_text())["invoices"]}
 BASES = ["invoice_1004.json", "invoice_1006.csv", "invoice_1011.txt", "invoice_1001.txt", "invoice_1015.csv", "invoice_1014.xml"]
@@ -444,18 +444,47 @@ def expected(c: Case) -> dict:
     if c.expect_unreadable:
         return {"file": c.name, "invoice_number": None, "vendor_name": None, "invoice_date": None, "due_date": None, "currency": None,
                 "payment_terms": None, "subtotal": None, "tax": None, "shipping": None, "total": None, "line_items": [],
-                "flags": ["UNREADABLE_DOCUMENT"], "tier": None, "decision": "human_review", "mutation": c.mutation, "layout": c.layout}
+                "flags": ["UNREADABLE_DOCUMENT"], "tier": None, "decision": "held", "mutation": c.mutation, "layout": c.layout}
     f = c.fields
     total = stated_total(f)
     flags = sorted(c.flags | implied_flags(f) | ({"NEGATIVE_TOTAL"} if total <= 0 else set()))
-    tier = tier_for(total, [Flag(code=F(x), message="") for x in flags]).value
-    sev = {SEVERITY[F(x)] for x in flags}
-    decision = Outcome.REJECTED if Severity.BLOCK in sev else Outcome.HUMAN_REVIEW if Severity.REVIEW in sev else Outcome.PAID
+    tier = tier_for(total).value
+    decision = gate([Flag(code=F(x), message="") for x in flags]) or Outcome.PAID
     return {"file": c.name, "invoice_number": f["invoice_number"], "vendor_name": f["vendor_name"], "invoice_date": str(f["invoice_date"]),
             "due_date": str(f["due_date"]) if f["due_date"] else None, "currency": f["currency"], "payment_terms": f["payment_terms"],
             "subtotal": str(f["subtotal"]), "tax": str(stated_tax(f)), "shipping": None, "total": str(total),
             "line_items": [[s, q, str(p)] for s, q, p, _ in f["lines"]], "flags": flags, "tier": tier, "decision": decision.value,
             "mutation": c.mutation, "layout": c.layout, "base": f["base"]}
+
+
+def label_duplicates(cases: list[Case]) -> None:
+    """Label every case that repeats an earlier one, from the documents' own content, with the matching rule
+    AP uses (store.Ledger.prior_runs): same file, same vendor and number, same vendor/date/total, or same
+    vendor/items/total within the resubmission window. Accidental look-alikes between cases count too."""
+    from invoice_agents.normalize import vendor_key
+    from invoice_agents.store import RESUBMISSION_WINDOW_DAYS, Reference
+    ref = Reference(ROOT / "inventory.db")
+    seen: list[dict] = []
+    for c in cases:
+        f = c.fields
+        m = ref.match_vendor(f["vendor_name"])
+        me = {"vkey": m.vendor_id or vendor_key(f["vendor_name"]), "number": f["invoice_number"], "date": f["invoice_date"],
+              "total": stated_total(f), "currency": f["currency"], "bytes": c.raw_bytes,
+              "lines": sorted((s.lower(), Decimal(q), Decimal(p)) for s, q, p, *_ in f["lines"])}
+        for p in reversed(seen):
+            same_content = p["lines"] == me["lines"] and p["total"] == me["total"] and p["currency"] == me["currency"]
+            if p["bytes"] == me["bytes"] or (me["vkey"] and p["vkey"] == me["vkey"] and p["number"] == me["number"] and same_content):
+                c.flags.add("DUPLICATE_INVOICE")
+            elif not p["vkey"] and same_content:
+                c.flags.add("POSSIBLE_DUPLICATE")
+            elif me["vkey"] and p["vkey"] == me["vkey"] and p["number"] != me["number"] and p["currency"] == me["currency"] and (
+                    (p["date"] == me["date"] and p["total"] == me["total"])
+                    or (same_content and abs((p["date"] - me["date"]).days) <= RESUBMISSION_WINDOW_DAYS)):
+                c.flags.add("POSSIBLE_DUPLICATE")
+            else:
+                continue
+            break
+        seen.append(me)
 
 
 def build(seed: int, layouts: tuple[str, ...] = ("std", "alt")) -> tuple[list[Case], list[dict]]:
@@ -483,11 +512,11 @@ def build(seed: int, layouts: tuple[str, ...] = ("std", "alt")) -> tuple[list[Ca
     paid = [c for c, g in zip(cases, golds) if g["decision"] == "paid"]
     original = rng.choice(paid)
     dup = Case(name=f"h{k:02d}_dup_exact_of_{original.name.split('_')[0]}{Path(original.name).suffix}", mutation="dup_exact", layout=original.layout,
-               fields=copy.deepcopy(original.fields), flags=original.flags | {"DUPLICATE_INVOICE"}, note_text=original.note_text, raw_bytes=original.raw_bytes)
+               fields=copy.deepcopy(original.fields), flags=set(original.flags), note_text=original.note_text, raw_bytes=original.raw_bytes)
     cases.append(dup)
     k += 1
     second = rng.choice([c for c in paid if c is not original])
-    renum = Case(name="", mutation="dup_renumbered", layout="std", fields=copy.deepcopy(second.fields), flags=second.flags | {"DUPLICATE_INVOICE"})
+    renum = Case(name="", mutation="dup_renumbered", layout="std", fields=copy.deepcopy(second.fields), flags=set(second.flags))
     renum.fields["invoice_number"] = f"INV-{8800 + k}"
     ext, body = r_json_std(renum)
     renum.name = f"h{k:02d}_dup_renumbered_of_{second.name.split('_')[0]}{ext}"
@@ -495,6 +524,7 @@ def build(seed: int, layouts: tuple[str, ...] = ("std", "alt")) -> tuple[list[Ca
     cases.append(renum)
     k += 1
     pdf_bytes = next(c.raw_bytes for c in cases if c.name.endswith(".pdf"))
+    label_duplicates(cases)
     for label, raw in (("truncated_pdf", pdf_bytes[: len(pdf_bytes) // 3]), ("empty_txt", b""), ("binary_txt", bytes(range(256)))):
         ext = ".pdf" if "pdf" in label else ".txt"
         cases.append(Case(name=f"h{k:02d}_corrupt_{label}{ext}", mutation="corrupt", layout="corrupt", fields={}, raw_bytes=raw, expect_unreadable=True))

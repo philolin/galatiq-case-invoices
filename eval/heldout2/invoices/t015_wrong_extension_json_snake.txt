@@ -1,0 +1,27 @@
+{
+  "invoice_number": "INV70834",
+  "vendor": "Precision Parts Ltd.",
+  "bill_to": "Acme Corp",
+  "date": "2026-04-24",
+  "due_date": "2026-05-09",
+  "payment_terms": "Net 15",
+  "currency": "USD",
+  "line_items": [
+    {
+      "item": "GadgetX",
+      "quantity": 3,
+      "unit_price": 750.0,
+      "amount": 2250.0
+    },
+    {
+      "item": "WidgetA",
+      "quantity": 5,
+      "unit_price": 250.0,
+      "amount": 1250.0
+    }
+  ],
+  "subtotal": 3500.0,
+  "tax_rate": 0.06,
+  "tax_amount": 210.0,
+  "total": 3710.0
+}

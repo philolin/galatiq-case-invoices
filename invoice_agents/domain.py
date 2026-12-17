@@ -21,10 +21,9 @@ HOME_CURRENCY = "USD"
 
 
 class Severity(StrEnum):
-    INFO = "info"
-    ESCALATE = "escalate"
-    REVIEW = "review"
-    BLOCK = "block"
+    INFO = "info"  # worth showing the reviewer, changes nothing
+    REVIEW = "review"  # a person can fix or confirm it: the invoice is held
+    BLOCK = "block"  # the invoice should never be paid as sent: rejected
 
 
 class FlagCode(StrEnum):
@@ -40,6 +39,7 @@ class FlagCode(StrEnum):
     UNKNOWN_VENDOR = "UNKNOWN_VENDOR"
     VENDOR_NAME_MISMATCH = "VENDOR_NAME_MISMATCH"
     UNKNOWN_ITEM = "UNKNOWN_ITEM"
+    NO_CATALOG_ITEMS = "NO_CATALOG_ITEMS"
     OUT_OF_STOCK = "OUT_OF_STOCK"
     QTY_EXCEEDS_STOCK = "QTY_EXCEEDS_STOCK"
     NONPOSITIVE_QUANTITY = "NONPOSITIVE_QUANTITY"
@@ -53,8 +53,23 @@ class FlagCode(StrEnum):
     DUE_BEFORE_TERMS = "DUE_BEFORE_TERMS"
     FRAUD_SIGNALS = "FRAUD_SIGNALS"
     DUPLICATE_INVOICE = "DUPLICATE_INVOICE"
+    REVISED_INVOICE = "REVISED_INVOICE"
+    POSSIBLE_DUPLICATE = "POSSIBLE_DUPLICATE"
     MISSING_LINE_ITEMS = "MISSING_LINE_ITEMS"
     UNSUPPORTED_CHARGES = "UNSUPPORTED_CHARGES"
+    SUPERSEDED_BY_REVISION = "SUPERSEDED_BY_REVISION"
+    INTERPRETATION = "INTERPRETATION"
+    AMOUNT_WORDS_MISMATCH = "AMOUNT_WORDS_MISMATCH"
+    CREDIT_MEMO = "CREDIT_MEMO"
+    PAYEE_MISMATCH = "PAYEE_MISMATCH"
+    PROMPT_INJECTION = "PROMPT_INJECTION"
+    PRESSURE_LANGUAGE = "PRESSURE_LANGUAGE"
+    SPLIT_BELOW_TIER = "SPLIT_BELOW_TIER"
+    FUTURE_DATED = "FUTURE_DATED"
+    UNGROUNDED_EXTRACTION = "UNGROUNDED_EXTRACTION"
+    MULTIPLE_INVOICES = "MULTIPLE_INVOICES"
+    INVENTORY_UNAVAILABLE = "INVENTORY_UNAVAILABLE"
+    PAYMENT_NOT_CONFIRMED = "PAYMENT_NOT_CONFIRMED"
 
 
 S = Severity
@@ -66,35 +81,78 @@ SEVERITY: dict[FlagCode, Severity] = {
     FlagCode.MISSING_DUE_DATE: S.REVIEW,
     FlagCode.MISSING_PAYMENT_TERMS: S.INFO,
     FlagCode.UNPARSEABLE_DATE: S.REVIEW,
-    FlagCode.OCR_CORRECTION: S.REVIEW,
+    FlagCode.OCR_CORRECTION: S.REVIEW,  # a letter printed where a digit belongs: a person compares the repaired value with the original
     FlagCode.LOW_CONFIDENCE: S.REVIEW,
     FlagCode.UNKNOWN_VENDOR: S.REVIEW,
     FlagCode.VENDOR_NAME_MISMATCH: S.REVIEW,
-    FlagCode.UNKNOWN_ITEM: S.BLOCK,
+    FlagCode.UNKNOWN_ITEM: S.REVIEW,
+    FlagCode.NO_CATALOG_ITEMS: S.BLOCK,
     FlagCode.OUT_OF_STOCK: S.BLOCK,
-    FlagCode.QTY_EXCEEDS_STOCK: S.BLOCK,
-    FlagCode.NONPOSITIVE_QUANTITY: S.REVIEW,
+    FlagCode.QTY_EXCEEDS_STOCK: S.REVIEW,
+    FlagCode.NONPOSITIVE_QUANTITY: S.BLOCK,
     FlagCode.LINE_MATH_MISMATCH: S.REVIEW,
     FlagCode.SUBTOTAL_MISMATCH: S.REVIEW,
     FlagCode.TAX_MISMATCH: S.REVIEW,
     FlagCode.TOTAL_MISMATCH: S.REVIEW,
-    FlagCode.NEGATIVE_TOTAL: S.REVIEW,
-    FlagCode.PRICE_VARIANCE: S.ESCALATE,
-    FlagCode.NON_USD_CURRENCY: S.ESCALATE,
-    FlagCode.DUE_BEFORE_TERMS: S.ESCALATE,
+    FlagCode.NEGATIVE_TOTAL: S.BLOCK,
+    FlagCode.PRICE_VARIANCE: S.REVIEW,
+    FlagCode.NON_USD_CURRENCY: S.REVIEW,
+    FlagCode.DUE_BEFORE_TERMS: S.REVIEW,
     FlagCode.FRAUD_SIGNALS: S.REVIEW,
-    FlagCode.DUPLICATE_INVOICE: S.REVIEW,
+    FlagCode.DUPLICATE_INVOICE: S.BLOCK,
+    FlagCode.REVISED_INVOICE: S.REVIEW,
+    FlagCode.POSSIBLE_DUPLICATE: S.REVIEW,  # same goods and total under a new number: a repeat order or a renumbered copy
     FlagCode.MISSING_LINE_ITEMS: S.REVIEW,
     FlagCode.UNSUPPORTED_CHARGES: S.REVIEW,
+    FlagCode.SUPERSEDED_BY_REVISION: S.REVIEW,  # a revised version of this invoice is in the same batch: pay neither until one is confirmed
+    FlagCode.INTERPRETATION: S.INFO,  # how an ambiguous printed value was read (pack size, date order, SKU code); the math checks confirm it
+    FlagCode.AMOUNT_WORDS_MISMATCH: S.REVIEW,
+    FlagCode.CREDIT_MEMO: S.REVIEW,  # nothing to pay; accounts payable books the credit, which this system cannot do
+    FlagCode.PAYEE_MISMATCH: S.REVIEW,
+    FlagCode.PROMPT_INJECTION: S.REVIEW,
+    FlagCode.PRESSURE_LANGUAGE: S.INFO,  # urgency alone; with a second warning sign it becomes FRAUD_SIGNALS
+    FlagCode.SPLIT_BELOW_TIER: S.REVIEW,
+    FlagCode.FUTURE_DATED: S.REVIEW,
+    FlagCode.UNGROUNDED_EXTRACTION: S.REVIEW,
+    FlagCode.MULTIPLE_INVOICES: S.REVIEW,
+    FlagCode.INVENTORY_UNAVAILABLE: S.REVIEW,  # infrastructure, not the invoice: the next run decides it again
+    FlagCode.PAYMENT_NOT_CONFIRMED: S.REVIEW,  # the bank did not confirm; the next run retries with the same key
 }
+
+
+class Team(StrEnum):
+    """Who does a next step. Named for the reader of the results page, so the values are display text."""
+    AP = "Accounts payable"
+    PURCHASING = "Purchasing"
+    TREASURY = "Treasury"
+    SECURITY = "Security"
+
+
+# Who acts on each rule's next step; accounts payable owns every rule not listed.
+OWNER: dict[FlagCode, Team] = {
+    FlagCode.UNKNOWN_ITEM: Team.PURCHASING,
+    FlagCode.QTY_EXCEEDS_STOCK: Team.PURCHASING,
+    FlagCode.PRICE_VARIANCE: Team.PURCHASING,
+    FlagCode.REVISED_INVOICE: Team.PURCHASING,
+    FlagCode.SUPERSEDED_BY_REVISION: Team.PURCHASING,
+    FlagCode.POSSIBLE_DUPLICATE: Team.PURCHASING,
+    FlagCode.NON_USD_CURRENCY: Team.TREASURY,
+    FlagCode.FRAUD_SIGNALS: Team.SECURITY,
+    FlagCode.VENDOR_NAME_MISMATCH: Team.SECURITY,
+    FlagCode.PAYEE_MISMATCH: Team.SECURITY,
+    FlagCode.PROMPT_INJECTION: Team.SECURITY,
+    FlagCode.SPLIT_BELOW_TIER: Team.PURCHASING,
+    FlagCode.PAYMENT_NOT_CONFIRMED: Team.TREASURY,
+}
+# Holds caused by our own infrastructure rather than the invoice. Such a decision is not final: a later run
+# over the same file decides it again instead of returning the earlier hold.
+RETRYABLE = {FlagCode.INVENTORY_UNAVAILABLE, FlagCode.PAYMENT_NOT_CONFIRMED}
 # When the extraction itself is in doubt, a blocking check may be wrong too, so a human decides.
 UNCERTAIN_EXTRACTION = {FlagCode.UNREADABLE_DOCUMENT, FlagCode.MISSING_INVOICE_NUMBER, FlagCode.MISSING_TOTAL,
-                        FlagCode.MISSING_LINE_ITEMS, FlagCode.LOW_CONFIDENCE, FlagCode.OCR_CORRECTION}
+                        FlagCode.MISSING_LINE_ITEMS, FlagCode.LOW_CONFIDENCE, FlagCode.UNGROUNDED_EXTRACTION,
+                        FlagCode.MULTIPLE_INVOICES}
 MAX_SHIPPING_SHARE = Decimal("0.10")
 MAX_TAX_RATE = Decimal("0.15")
-# Product rule: a new or unknown vendor always escalates, in addition to needing onboarding review.
-ESCALATES_TIER = {code for code, sev in SEVERITY.items() if sev is S.ESCALATE} | {
-    FlagCode.UNKNOWN_VENDOR, FlagCode.MISSING_VENDOR}
 
 
 class Tier(StrEnum):
@@ -106,7 +164,7 @@ class Tier(StrEnum):
 class Outcome(StrEnum):
     PAID = "paid"
     REJECTED = "rejected"
-    HUMAN_REVIEW = "human_review"
+    HELD = "held"
 
 
 class Verdict(StrEnum):
@@ -115,7 +173,7 @@ class Verdict(StrEnum):
     NEEDS_HUMAN = "needs_human"
 
 
-VERDICT_OUTCOME = {Verdict.APPROVE: Outcome.PAID, Verdict.REJECT: Outcome.REJECTED, Verdict.NEEDS_HUMAN: Outcome.HUMAN_REVIEW}
+VERDICT_OUTCOME = {Verdict.APPROVE: Outcome.PAID, Verdict.REJECT: Outcome.REJECTED, Verdict.NEEDS_HUMAN: Outcome.HELD}
 
 
 class Correction(BaseModel):
@@ -124,13 +182,23 @@ class Correction(BaseModel):
     corrected: str
 
 
+class LineKind(StrEnum):
+    GOODS = "goods"  # a product, checked against the catalog
+    CHARGE = "charge"  # shipping, freight, handling, a fee: money, not a product
+    DISCOUNT = "discount"  # an invoice-level discount or credit line with a negative amount
+
+
 class LineItem(BaseModel):
     description: str
     sku: str
-    quantity: Decimal
-    unit_price: Decimal | None = None
+    quantity: Decimal = Field(description="Units, after converting packs ('2 boxes of 10' is 20)")
+    unit_price: Decimal | None = Field(None, description="Per unit, before any line discount")
     amount: Decimal | None = None
     note: str | None = None
+    kind: LineKind = LineKind.GOODS
+    discount: Decimal | None = Field(None, description="Money taken off this line, as a positive amount")
+    tax: Decimal | None = Field(None, description="Tax printed on this line, when tax is charged per line")
+    pack: int | None = Field(None, description="Units per pack as printed ('box of 10'); quantity and unit_price are per unit")
 
 
 class Invoice(BaseModel):
@@ -147,17 +215,24 @@ class Invoice(BaseModel):
     subtotal: Decimal | None = None
     tax_rate: Decimal | None = None
     tax: Decimal | None = None
-    shipping: Decimal | None = None
+    shipping: Decimal | None = Field(None, description="Shipping, freight and fees printed outside the line items, summed")
+    discount: Decimal | None = Field(None, description="An invoice-level discount printed below the lines, as a positive amount")
     total: Decimal | None = None
     notes: str | None = None
+    document_type: str = Field("invoice", description="invoice or credit_memo")
+    amount_in_words: str | None = Field(None, description="The total as written out in words, as printed")
+    payee: str | None = Field(None, description="Who the invoice asks us to pay, when it names someone ('payable to ...')")
+    part: int | None = Field(None, description="Position in a file that holds several invoices, from 1")
     unparsed: dict[str, str] = Field(default_factory=dict, description="Fields present on the document whose value could not be parsed")
     corrections: list[Correction] = Field(default_factory=list)
+    interpretations: list[str] = Field(default_factory=list, description="How ambiguous printed values were read, for the reviewer")
     confidence: dict[str, float] = Field(default_factory=dict)
 
 
 class Flag(BaseModel):
     code: FlagCode
-    message: str
+    message: str = Field(description="What is wrong, in plain English")
+    action: str | None = Field(None, description="What a reviewer does about it")
     field: str | None = None
     evidence: dict[str, Any] = Field(default_factory=dict)
 
@@ -174,13 +249,11 @@ class Decision(BaseModel):
     changed_from: Verdict | None = None
 
 
-def tier_for(amount: Decimal | None, flags: list[Flag]) -> Tier:
-    base = Tier.AUTO if amount is not None and amount < AUTO_APPROVE_BELOW else Tier.VP
+def tier_for(amount: Decimal | None) -> Tier:
+    """Who signs off, by amount alone. Anything a check flags is held for a person whatever the tier."""
     if amount is not None and amount > VP_MAX:
-        base = Tier.CFO
-    if base is Tier.AUTO and any(f.code in ESCALATES_TIER for f in flags):
-        return Tier.VP
-    return base
+        return Tier.CFO
+    return Tier.AUTO if amount is not None and amount < AUTO_APPROVE_BELOW else Tier.VP
 
 
 def critique_rounds(tier: Tier) -> int:
@@ -188,13 +261,21 @@ def critique_rounds(tier: Tier) -> int:
 
 
 def gate(flags: list[Flag]) -> Outcome | None:
-    """Deterministic precedence: any BLOCK rejects, else any REVIEW holds for a human, else approval decides.
-    A BLOCK found on an uncertain extraction is held for a human instead, since the check may rest on misread data."""
+    """Any BLOCK rejects, else any REVIEW holds for a person, else approval decides.
+    A BLOCK found on an uncertain extraction is held instead, since the check may rest on misread data."""
     severities = {f.severity for f in flags}
     if S.BLOCK in severities and any(f.code in UNCERTAIN_EXTRACTION for f in flags):
-        return Outcome.HUMAN_REVIEW
+        return Outcome.HELD
     if S.BLOCK in severities:
         return Outcome.REJECTED
     if S.REVIEW in severities:
-        return Outcome.HUMAN_REVIEW
+        return Outcome.HELD
     return None
+
+
+def money(amount: Decimal | str | None, currency: str | None = None) -> str:
+    if amount in (None, ""):
+        return "an unknown amount"
+    a = Decimal(str(amount))
+    sign = "-" if a < 0 else ""
+    return f"{sign}${abs(a):,.2f}" if currency in (None, HOME_CURRENCY) else f"{sign}{abs(a):,.2f} {currency}"

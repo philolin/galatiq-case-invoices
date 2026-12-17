@@ -22,14 +22,15 @@ sys.path.insert(0, str(ROOT))
 from invoice_agents import render  # noqa: E402
 from invoice_agents.llm import make_llm  # noqa: E402
 from invoice_agents.orchestrator import Pipeline, collect  # noqa: E402
-from invoice_agents.store import Ledger, Reference  # noqa: E402
+from invoice_agents.store import Ledger, LedgerBusy, Reference  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Multi-agent invoice processing: ingest, validate, approve, pay.")
     ap.add_argument("--invoice_path", type=Path, help="invoice file or folder of invoices")
-    ap.add_argument("--llm", default="auto", choices=["auto", "live", "record", "replay", "off"],
-                    help="auto = live LLM if XAI_API_KEY or GEMINI_API_KEY is set, else recorded responses if present, else rules only")
+    ap.add_argument("--llm", default="off", choices=["off", "auto", "live", "record", "replay"],
+                    help="off (default) = rules only, fully offline. auto = live LLM if XAI_API_KEY or GEMINI_API_KEY is set, "
+                         "else recorded responses if present. Every dev invoice is decided correctly without an LLM.")
     ap.add_argument("--state", type=Path, default=ROOT / "var" / "ap_state.db", help="ledger database")
     ap.add_argument("--inventory", type=Path, default=ROOT / "inventory.db")
     ap.add_argument("--reset", action="store_true", help="delete the ledger first (payments, audit, queue)")
@@ -43,9 +44,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.reset:
         for suffix in ("", "-wal", "-shm"):
             Path(f"{args.state}{suffix}").unlink(missing_ok=True)
-    if not args.inventory.exists():
-        from seed_inventory import seed
-        seed(args.inventory)
     ledger = Ledger(args.state)
 
     if args.replay:
@@ -73,13 +71,18 @@ def main(argv: list[str] | None = None) -> int:
         mode = llm.label if llm else "off (rules only: deterministic extraction and approval)"
         console.print(f"[bold]Acme AP pipeline[/bold] · {len(paths)} invoice(s) · LLM: {mode} · ledger: {args.state.relative_to(ROOT) if args.state.is_relative_to(ROOT) else args.state}")
     results = []
-    for path in paths:
-        result = pipeline.run(path)
-        results.append(result)
-        if args.json:
-            print(result.model_dump_json())
-        elif not args.summary_only:
-            console.print(render.card(result))
+    try:
+        for result in pipeline.decide(paths):
+            results.append(result)
+            if args.json:
+                print(result.model_dump_json())
+            elif not args.summary_only:
+                console.print(render.card(result))
+    except LedgerBusy as e:
+        console.print(f"[red]{e}[/red]")
+        return 1
+    batch = args.state.parent / "last_batch.json"  # what this run covered, so the results page shows this run and not the whole ledger
+    batch.write_text(json.dumps([r.trace_id for r in results]))
     if not args.json:
         if len(results) > 1:
             console.print(render.summary(results))
