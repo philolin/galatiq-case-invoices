@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Prove the Acme invoice pipeline works the way a client sees it. Clones the repo, runs ./run.sh offline twice, drives the results page (var/dashboard.html) in Chromium, and prints one scorecard against docs/hand-check.md (dev score, flags per invoice, flags per invoice, wrong payments, duplicate payments, crashed files, per-invoice page checks), appending a row to docs/evidence/verify-scores.tsv. Use before and after any change to the pipeline, the policy, or the results page, and to tell whether a change made things better or worse.
+description: Prove the Acme invoice pipeline works the way a client sees it. Clones the repo, runs ./run.sh offline twice, drives the results page (var/dashboard.html) in Chromium, and prints one scorecard against docs/hand-check.md (dev score, flags per invoice, wrong payments, duplicate payments, crashed files, per-invoice page checks), appending a row to docs/evidence/verify-scores.tsv. Use before and after any change to the pipeline, the policy, or the results page, and to tell whether a change made things better or worse.
 ---
 
 # Verify the invoice pipeline

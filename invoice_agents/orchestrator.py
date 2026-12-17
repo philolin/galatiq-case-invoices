@@ -284,7 +284,8 @@ def explain(r: RunResult) -> tuple[list[str], list[str], list[Step]]:
 
 def _steps(flags: list[Flag]) -> list[Step]:
     seen = dict.fromkeys((OWNER.get(f.code, Team.AP), f.action) for f in flags if f.action)
-    return [Step(who=who, what=what) for who, what in seen]
+    # A suspected impersonation or fraud is checked before anyone works on the rest of the invoice.
+    return [Step(who=who, what=what) for who, what in sorted(seen, key=lambda s: s[0] is not Team.SECURITY)]
 
 
 def _sentences(parts: list[str]) -> str:

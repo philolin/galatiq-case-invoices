@@ -219,6 +219,9 @@ def _queue(rows: list, later: dict) -> str:
         copy_of = _copy_of(res)
         why = (f"<b>{STEP_NAMES[p.stopped_at]}</b>" + (f"Duplicate copy of {e(copy_of)}" if copy_of else e(_stopped_why(res)))) if p.stopped_at else "Paid, every step done"
         why += "".join(f"<div class='f' data-testid='related'>{e(f)} is {kind} of this file</div>" for f, kind, _ in later.get(r["file"], []))
+        why += "".join(f"<div class='f' data-testid='related'>{verb} {e(f['evidence']['prior_file'])}</div>" for f in res.get("flags", [])
+                       for code, verb in ((FlagCode.REVISED_INVOICE, "Revises"), (FlagCode.POSSIBLE_DUPLICATE, "May repeat"))
+                       if f["code"] == code and f["evidence"].get("prior_file"))
         who = _who_next(res)
         body.append(f"<tr class='{r['outcome']}' data-file='{e(r['file'])}'><td><a href='#{_anchor(r['file'])}'><b>{e(name)}</b><div class='f'>{e(r['file'])}</div></a></td>"
                     f"<td><span class='badge {cls}'>{e(label)}</span></td><td class='num'>{money(r['total'], r['currency'])}</td>{icons}"
