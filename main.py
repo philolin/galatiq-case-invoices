@@ -44,9 +44,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.reset:
         for suffix in ("", "-wal", "-shm"):
             Path(f"{args.state}{suffix}").unlink(missing_ok=True)
-    if not args.inventory.exists():
-        from seed_inventory import seed
-        seed(args.inventory)
     ledger = Ledger(args.state)
 
     if args.replay:

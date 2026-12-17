@@ -160,9 +160,6 @@ def report(s: dict, title: str) -> None:
 
 def run(gold_path: Path, invoices: Path, llm_mode: str, inventory: Path) -> tuple[dict, list[RunResult]]:
     gold = json.loads(gold_path.read_text())["invoices"]
-    if not inventory.exists():
-        from seed_inventory import seed
-        seed(inventory)
     with tempfile.TemporaryDirectory() as tmp:
         pipeline = Pipeline(Reference(inventory), Ledger(Path(tmp) / "score.db"), make_llm(llm_mode))
         results = pipeline.run_batch([invoices / g["file"] for g in gold])

@@ -12,7 +12,7 @@ from typing import Any
 from pydantic import BaseModel, Field, computed_field
 
 from . import agents, normalize as norm
-from .domain import (OWNER, UNCERTAIN_EXTRACTION, VERDICT_OUTCOME, Decision, Flag, FlagCode, Invoice, Outcome, Severity, Team, Tier, Verdict,
+from .domain import (OWNER, RETRYABLE, UNCERTAIN_EXTRACTION, VERDICT_OUTCOME, Decision, Flag, FlagCode, Invoice, Outcome, Severity, Team, Tier, Verdict,
                      gate, money, tier_for)
 from .ingest import UnreadableDocument, parse, read_document
 from .llm import LLM, CassetteMiss, LLMError, StructuredOutputError
@@ -119,6 +119,15 @@ class Pipeline:
         if self.llm is not None and doc.kind in ("text", "pdf"):
             inv = self._llm_extract(inv, doc.text, audit)
 
+        if self.ref.unavailable:  # nothing can be checked against inventory or the vendor master: hold, and decide again next run
+            flag = Flag(code=FlagCode.INVENTORY_UNAVAILABLE, field="inventory",
+                        message=f"The inventory and vendor records could not be read ({self.ref.unavailable}), so nothing was checked and nothing was paid",
+                        action="Nothing for now: the next run checks this invoice again. If it stays held, make inventory.db readable.")
+            audit("validate", "reference", "unavailable", {"reason": self.ref.unavailable})
+            r = RunResult(trace_id=trace_id, file=path.name, kind=doc.kind, invoice=inv, flags=[flag], tier=tier_for(inv.total),
+                          outcome=Outcome.HELD, llm=llm_label)
+            r.reasons, r.also_found, r.next_steps = explain(r)
+            return r
         val = validate(inv, doc.text, self.ref, self.ledger, trace_id, doc.sha256)
         flags = val.flags
         tier = tier_for(inv.total)
@@ -218,7 +227,9 @@ class Pipeline:
                                vendor_name=inv.vendor_name if inv else None, invoice_date=str(inv.invoice_date) if inv and inv.invoice_date else None,
                                total=str(inv.total) if inv and inv.total is not None else None, currency=inv.currency if inv else None,
                                tier=r.tier.value if r.tier else None, outcome=r.outcome.value, reason=r.reason,
-                               confidence=r.confidence, result_json=r.model_dump_json(), lines_sig=lines_signature(inv) if inv else None)
+                               confidence=r.confidence, result_json=r.model_dump_json(), lines_sig=lines_signature(inv) if inv else None,
+                               retryable=any(f.code in RETRYABLE for f in r.flags))
+        self.ledger.close_retried(r.trace_id, r.file)
         if r.outcome is Outcome.HELD:
             review_flags = [f for f in r.flags if f.severity in (Severity.REVIEW, Severity.BLOCK)] or r.flags
             self.ledger.enqueue_review(r.trace_id, file=r.file, invoice_number=inv.invoice_number if inv else None,

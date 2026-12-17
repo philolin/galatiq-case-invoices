@@ -6,9 +6,12 @@ refuses a second payment for the same vendor invoice.
 """
 from __future__ import annotations
 
+import contextlib
 import difflib
 import json
 import sqlite3
+import sys
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -45,43 +48,89 @@ class VendorMatch:
 
 
 class Reference:
-    """Read-only view of inventory.db."""
+    """Read-only snapshot of inventory.db, loaded once at startup so nothing later can hit a lock.
 
-    def __init__(self, path: Path):
-        if not path.exists():
-            raise FileNotFoundError(f"{path} not found. Run: python seed_inventory.py")
-        self.conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-        self.conn.row_factory = sqlite3.Row
+    A missing or unseeded inventory.db is reseeded from seed_inventory.py. A locked one is waited for,
+    up to `wait` seconds. If it still cannot be read, `unavailable` says why and holds every invoice."""
+
+    def __init__(self, path: Path, wait: float = 5.0):
+        self.unavailable: str | None = None
+        self._items: dict[str, CatalogItem] = {}
+        self._vendors: list[tuple[str, str, str]] = []
+        try:
+            snapshot = _read_reference(path, wait)
+            if snapshot is None:
+                _reseed(path)
+                snapshot = _read_reference(path, wait)
+            if snapshot is None:
+                raise sqlite3.DatabaseError("still empty after reseeding")
+        except sqlite3.Error as e:
+            self.unavailable = f"{path.name} could not be read ({e})"
+            return
+        items, self._vendors = snapshot
+        self._items = {r[0].lower(): CatalogItem(r[0], r[1], Decimal(r[2]) if r[2] else None) for r in items}
 
     def item(self, sku: str) -> CatalogItem | None:
-        row = self.conn.execute("SELECT item, stock, unit_price FROM inventory WHERE lower(item) = lower(?)", (sku,)).fetchone()
-        if row is None:
-            return None
-        return CatalogItem(row["item"], row["stock"], Decimal(row["unit_price"]) if row["unit_price"] else None)
+        return self._items.get(sku.lower())
 
     def items(self) -> list[CatalogItem]:
-        return [self.item(r[0]) for r in self.conn.execute("SELECT item FROM inventory ORDER BY item")]
+        return sorted(self._items.values(), key=lambda i: i.sku)
 
     def match_vendor(self, name: str | None) -> VendorMatch:
         key = vendor_key(name)
         if not key:
             return VendorMatch(None, None, "none", 0.0)
-        rows = self.conn.execute("SELECT vendor_id, name, currency FROM vendors").fetchall()
         best: VendorMatch = VendorMatch(None, None, "none", 0.0)
-        for r in rows:
-            score = difflib.SequenceMatcher(None, key, vendor_key(r["name"])).ratio()
+        for vendor_id, vname, currency in self._vendors:
+            score = difflib.SequenceMatcher(None, key, vendor_key(vname)).ratio()
             if score == 1.0:
-                return VendorMatch(r["vendor_id"], r["name"], "exact", 1.0, r["currency"])
+                return VendorMatch(vendor_id, vname, "exact", 1.0, currency)
             if score > best.score:
-                best = VendorMatch(r["vendor_id"], r["name"], "fuzzy", score, r["currency"])
+                best = VendorMatch(vendor_id, vname, "fuzzy", score, currency)
         return best if best.score >= 0.85 else VendorMatch(None, None, "none", best.score, closest=best.name)
+
+
+def _read_reference(path: Path, wait: float) -> tuple[list, list] | None:
+    """Inventory and vendor rows, or None when the file is missing, not a database, or has no inventory.
+    A lock held by another writer is retried with backoff until `wait` runs out, then raised."""
+    deadline, delay = time.monotonic() + wait, 0.05
+    while True:
+        if not path.exists():
+            return None
+        try:
+            conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=min(delay, wait))
+            try:
+                tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+                if not {"inventory", "vendors"} <= tables:
+                    return None
+                items = conn.execute("SELECT item, stock, unit_price FROM inventory").fetchall()
+                vendors = conn.execute("SELECT vendor_id, name, currency FROM vendors").fetchall()
+            finally:
+                conn.close()
+            return (items, vendors) if items and vendors else None
+        except sqlite3.OperationalError:  # locked or busy: another writer holds it
+            if time.monotonic() + delay > deadline:
+                raise
+            time.sleep(delay)
+            delay = min(delay * 2, 1.0)
+        except sqlite3.DatabaseError:  # not a database at all: rebuild it like an empty one
+            return None
+
+
+def _reseed(path: Path) -> None:
+    from seed_inventory import seed
+
+    print(f"{path} is missing or has no inventory data; rebuilding it from seed_inventory.py", file=sys.stderr)
+    with contextlib.redirect_stdout(sys.stderr):  # keep stdout clean for --json
+        seed(path)
 
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
     trace_id TEXT PRIMARY KEY, file TEXT NOT NULL, sha256 TEXT, started_at TEXT NOT NULL, finished_at TEXT,
     invoice_number TEXT, vendor_key TEXT, vendor_name TEXT, invoice_date TEXT, total TEXT, currency TEXT,
-    tier TEXT, outcome TEXT, reason TEXT, confidence REAL, result_json TEXT, lines_sig TEXT);
+    tier TEXT, outcome TEXT, reason TEXT, confidence REAL, result_json TEXT, lines_sig TEXT,
+    retryable INTEGER NOT NULL DEFAULT 0);  -- 1: held for an infrastructure fault, not a final decision
 CREATE TABLE IF NOT EXISTS audit_events (
     trace_id TEXT NOT NULL, seq INTEGER NOT NULL, ts TEXT NOT NULL, stage TEXT NOT NULL, actor TEXT NOT NULL,
     verdict TEXT NOT NULL, evidence_json TEXT NOT NULL, PRIMARY KEY (trace_id, seq));
@@ -110,6 +159,8 @@ class Ledger:
         columns = {r[1] for r in self.conn.execute("PRAGMA table_info(runs)")}
         if "lines_sig" not in columns:  # ledgers created before this column existed
             self.conn.execute("ALTER TABLE runs ADD COLUMN lines_sig TEXT")
+        if "retryable" not in columns:
+            self.conn.execute("ALTER TABLE runs ADD COLUMN retryable INTEGER NOT NULL DEFAULT 0")
 
     # runs ----------------------------------------------------------------------------------
     def start_run(self, trace_id: str, file: str, sha256: str | None) -> None:
@@ -126,11 +177,12 @@ class Ledger:
         """Earlier runs that look like the same obligation: same file bytes, same vendor+number,
         same vendor+date+total, or same vendor+line items+total within RESUBMISSION_WINDOW_DAYS.
         An earlier run whose vendor could not be read matches on line items and total alone, so a copy of a
-        half-read invoice is not paid while the original waits in the review queue."""
+        half-read invoice is not paid while the original waits in the review queue.
+        A retryable run decided nothing, so it is not an earlier copy of anything."""
         return self.conn.execute(
             """SELECT r.*, p.status AS payment_status FROM runs r
                LEFT JOIN payments p ON p.trace_id = r.trace_id
-               WHERE r.trace_id != ? AND r.outcome IS NOT NULL AND (
+               WHERE r.trace_id != ? AND r.outcome IS NOT NULL AND NOT r.retryable AND (
                     (r.sha256 = ?)
                  OR (r.vendor_key = ? AND ? != '' AND r.invoice_number = ?)
                  OR (r.vendor_key = ? AND ? != '' AND r.invoice_date = ? AND r.total = ? AND r.currency IS ?)
@@ -142,8 +194,9 @@ class Ledger:
              currency, invoice_date, RESUBMISSION_WINDOW_DAYS, lines_sig, total, currency)).fetchall()
 
     def decided(self, file: str, sha256: str) -> sqlite3.Row | None:
-        return self.conn.execute("SELECT * FROM runs WHERE file = ? AND sha256 = ? AND result_json IS NOT NULL ORDER BY started_at LIMIT 1",
-                                 (file, sha256)).fetchone()
+        """The final decision for these bytes under this name. A retryable hold is not one: the file is decided again."""
+        return self.conn.execute("SELECT * FROM runs WHERE file = ? AND sha256 = ? AND result_json IS NOT NULL AND NOT retryable "
+                                 "ORDER BY started_at LIMIT 1", (file, sha256)).fetchone()
 
     def runs(self) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM runs ORDER BY started_at").fetchall()
@@ -165,6 +218,11 @@ class Ledger:
         cols = {"trace_id": trace_id, "created_at": now(), **cols}
         self.conn.execute(f"INSERT OR REPLACE INTO review_queue ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
                           tuple(cols.values()))
+
+    def close_retried(self, trace_id: str, file: str) -> None:
+        """This run decided the file again, so the earlier retryable holds for it need no person."""
+        self.conn.execute("UPDATE review_queue SET status = 'retried' WHERE status = 'open' AND trace_id IN "
+                          "(SELECT trace_id FROM runs WHERE file = ? AND retryable AND trace_id != ?)", (file, trace_id))
 
     def review_queue(self) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM review_queue WHERE status = 'open' ORDER BY created_at").fetchall()

@@ -4,6 +4,8 @@ Re-running rebuilds it from scratch, so the file always matches this script.
 Usage: python seed_inventory.py [--db inventory.db]
 """
 import argparse
+import contextlib
+import os
 import sqlite3
 from pathlib import Path
 
@@ -37,8 +39,10 @@ VENDORS = [
 
 
 def seed(db_path: Path) -> None:
-    db_path.unlink(missing_ok=True)
-    with sqlite3.connect(db_path) as conn:
+    """Build the file beside the target and rename it into place, so a reader never sees a half-built one."""
+    tmp = db_path.with_name(f".{db_path.name}.{os.getpid()}.tmp")
+    tmp.unlink(missing_ok=True)
+    with contextlib.closing(sqlite3.connect(tmp)) as conn, conn:
         conn.executescript("""
             CREATE TABLE inventory (item TEXT PRIMARY KEY, stock INTEGER NOT NULL CHECK (stock >= 0),
                                     unit_price TEXT, category TEXT);
@@ -46,6 +50,9 @@ def seed(db_path: Path) -> None:
         """)
         conn.executemany("INSERT INTO inventory VALUES (?, ?, ?, ?)", INVENTORY)
         conn.executemany("INSERT INTO vendors VALUES (?, ?, ?)", VENDORS)
+    for stale in ("-journal", "-wal", "-shm"):  # left by an old file; they would be replayed into the new one
+        Path(f"{db_path}{stale}").unlink(missing_ok=True)
+    os.replace(tmp, db_path)
     print(f"Seeded {db_path}: {len(INVENTORY)} inventory items, {len(VENDORS)} vendors")
 
 
