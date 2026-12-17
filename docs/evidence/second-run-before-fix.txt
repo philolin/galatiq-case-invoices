@@ -1,0 +1,18 @@
+$ second_run 9d40c95
+# commit f6186bd · 2026-12-17T08:39:12Z · run by scripts/evidence.sh
+
+commit 9d40c95
+== first ./run.sh
+5 paid ($19,140.00) · 6 rejected · 9 held for review
+Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
+
+Results page: /tmp/tmp.dgqjdmfJOe/clone/var/dashboard.html
+20 decisions; 5 bank transfers: TX-5C8B7E458B TX-7F620A08DB TX-86ED3CA5E8 TX-EBCBC1B6A8 TX-F74093C7D2
+== second ./run.sh on the same folder
+5 paid ($19,140.00) · 6 rejected · 9 held for review
+Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
+
+Results page: /tmp/tmp.dgqjdmfJOe/clone/var/dashboard.html
+20 decisions; 5 bank transfers: TX-571CAE615B TX-57C4CAFF5F TX-735D7571FC TX-82542FA1E0 TX-FC3BEF700A
+
+# exit code 0
