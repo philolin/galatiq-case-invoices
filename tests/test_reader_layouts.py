@@ -89,3 +89,18 @@ def test_terms_and_due_dates_written_as_sentences(sentence, terms, due):
 def test_an_iso_date_does_not_decide_the_order_of_a_slash_date():
     inv = parse_text("Invoice No: TS-5\nInvoice Date: 2026-04-01\nTerms: Net 10\nDue Date: 04/11/2026\nTotal: $10.00\n")
     assert inv.due_date == date(2026, 4, 11)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Hex Bolt M8 x 40 @ 0.35 = 14.00",
+        "Hex Bolt M8 ......... 40 pcs x $0.35 ......... $14.00",
+        "  - 40 Hex Bolt M8 units at $0.35 each ...... $14.00",
+        "* 40 Hex Bolt M8 at 0.35 each",
+    ],
+)
+def test_line_items_written_as_prose(line):
+    inv = parse_text(f"Invoice No: PR-9\n\n{line}\n\nTotal: $14.00\n")
+    assert [(li.quantity, li.unit_price) for li in inv.line_items] == [(40, Decimal("0.35"))]
+    assert inv.line_items[0].description.startswith("Hex Bolt M8")
