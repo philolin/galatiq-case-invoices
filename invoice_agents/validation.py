@@ -117,6 +117,9 @@ def _required_fields(inv: Invoice, today: date) -> list[Flag]:
                         action="Confirm the due date with the vendor."))
     if not inv.payment_terms:
         out.append(Flag(code=F.MISSING_PAYMENT_TERMS, field="payment_terms", message="No payment terms are printed, so the due date could not be checked against them. That alone does not stop payment"))
+    if "document" in inv.unparsed:
+        out.append(Flag(code=F.MULTIPLE_INVOICES, field="document", message=f"The file seems to hold several invoices ({inv.unparsed['document']}), so they could not be separated safely",
+                        action="Split the file into one invoice each and process them again, or ask the vendor to send them separately."))
     if inv.invoice_date and inv.invoice_date > today:
         out.append(Flag(code=F.FUTURE_DATED, field="invoice_date", message=f"The invoice is dated {inv.invoice_date:%b %-d, %Y}, which is in the future",
                         action="Ask the vendor why the invoice is dated ahead; do not pay before the goods and the date are confirmed.",

@@ -872,7 +872,9 @@ def parse(doc: Document) -> list[Invoice]:
         parts = _split_invoices(doc.text)
         invoices = [parse_text(p) for p in parts]
         if len(invoices) > 1 and not all(inv.invoice_number and inv.total is not None for inv in invoices):
-            invoices = [parse_text(doc.text)]
+            whole = parse_text(doc.text)
+            whole.unparsed["document"] = f"{len(parts)} invoice numbers, but not every one has its own total"
+            invoices = [whole]
     if len(invoices) > 1:
         for i, inv in enumerate(invoices, 1):
             inv.part = i
