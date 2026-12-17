@@ -89,7 +89,7 @@ SHORT = {
     FlagCode.LINE_MATH_MISMATCH: "line math wrong", FlagCode.SUBTOTAL_MISMATCH: "subtotal wrong", FlagCode.TAX_MISMATCH: "tax wrong",
     FlagCode.TOTAL_MISMATCH: "total doesn't add up", FlagCode.NEGATIVE_TOTAL: "non-positive total", FlagCode.PRICE_VARIANCE: "price over catalog",
     FlagCode.NON_USD_CURRENCY: "non-USD", FlagCode.DUE_BEFORE_TERMS: "due earlier than terms", FlagCode.FRAUD_SIGNALS: "fraud signals",
-    FlagCode.DUPLICATE_INVOICE: "duplicate copy", FlagCode.REVISED_INVOICE: "revision of earlier invoice",
+    FlagCode.DUPLICATE_INVOICE: "duplicate copy", FlagCode.REVISED_INVOICE: "revision of earlier invoice", FlagCode.POSSIBLE_DUPLICATE: "possible duplicate",
     FlagCode.MISSING_LINE_ITEMS: "no line items", FlagCode.UNSUPPORTED_CHARGES: "unsupported charges",
 }
 

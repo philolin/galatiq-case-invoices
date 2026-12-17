@@ -111,7 +111,7 @@ CASES = [
     Case("edge_empty_file", {"a.txt": b""}, {"a.txt": Expect("held", F.UNREADABLE_DOCUMENT)}, covers=("unparseable file",)),
     Case("edge_binary_file", {"a.txt": bytes(range(256)) * 4}, {"a.txt": Expect("held", F.UNREADABLE_DOCUMENT)}, covers=("unparseable file",)),
     Case("edge_empty_folder", {}, {}, covers=("empty input folder",)),
-    Case("edge_second_run_pays_once", {"a.json": invoice(), "b.json": invoice(invoice_number="INV-9003", line_items=lines(("WidgetB", 1, 500.00)))},
+    Case("edge_second_run_pays_once", {"a.json": invoice(), "b.json": invoice(invoice_number="INV-9003", line_items=lines(("WidgetB", 2, 500.00)), subtotal=1000.00, total=1000.00)},
          {"a.json": Expect("paid"), "b.json": Expect("paid")}, runs=2, covers=("second run",)),
 ]
 
