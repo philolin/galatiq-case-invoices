@@ -104,3 +104,10 @@ def test_line_items_written_as_prose(line):
     inv = parse_text(f"Invoice No: PR-9\n\n{line}\n\nTotal: $14.00\n")
     assert [(li.quantity, li.unit_price) for li in inv.line_items] == [(40, Decimal("0.35"))]
     assert inv.line_items[0].description.startswith("Hex Bolt M8")
+
+
+def test_a_row_of_headings_with_one_unknown_heading_still_labels_the_row_below():
+    inv = parse_text(
+        "Invoice No.     Invoice Date     Account Code\nKT-5520         2026-05-04       CUST-88\nTotal: $5.00\n"
+    )
+    assert (inv.invoice_number, inv.invoice_date) == ("KT-5520", date(2026, 5, 4))

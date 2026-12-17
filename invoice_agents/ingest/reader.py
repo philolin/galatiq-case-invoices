@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from .. import normalize as norm
 from .builder import _Builder
-from .labels import _DATE_TEXT, _LABELS, _ROLE_WORDS, _SUMMARY, _TITLE_NUMBER, _column_role, _label_name
+from .labels import _DATE_TEXT, _ROLE_WORDS, _SUMMARY, _TITLE_NUMBER, _column_role, _label_name
 
 
 @dataclass
@@ -53,11 +53,11 @@ class _Reader:
             self.table, self.pending_fields = roles, None
             self.header_spans = _spans(line, cells)
             return
-        if (
+        names = [_label_name(c) for c in nonempty]
+        if (  # a row of headings over a row of values; a heading we do not know ('Customer ID') is skipped
             len(nonempty) >= 2
-            and all(_label_name(c) in _LABELS and not c.endswith(":") for c in nonempty)
-            and not any(re.search(r"\d", c) for c in nonempty)
-            and any(_label_name(c) not in ("ignore", None) for c in nonempty)
+            and not any(c.endswith(":") or re.search(r"\d", c) for c in nonempty)
+            and sum(n not in ("ignore", None) for n in names) >= max(1, names.count(None) * 2)
         ):
             self.pending_fields = [_label_name(c) for c in cells]
             return
