@@ -305,3 +305,13 @@ def test_the_four_letter_september_abbreviation(raw):
     from invoice_agents import normalize
 
     assert normalize.parse_date(raw) == date(2026, 9, 4)
+
+
+def test_an_export_whose_invoice_number_column_is_headed_invoice(tmp_path):
+    path = tmp_path / "export.csv"
+    path.write_text(
+        "Vendor,Invoice,Date,Description,Quantity,Rate,Amount\n"
+        "Pine Ridge Supply,PR-9,2026-09-20,Gasket Kit,4,12.50,50.00\n,,,,,Total,50.00\n"
+    )
+    inv = parse_csv(read_document(path))
+    assert (inv.invoice_number, inv.vendor_name, inv.total) == ("PR-9", "Pine Ridge Supply", Decimal("50.00"))
