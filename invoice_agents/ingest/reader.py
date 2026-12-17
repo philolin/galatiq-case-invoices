@@ -413,6 +413,11 @@ _ITEM_PATTERNS = [
         rf"(?:\s*(?:=|,?\s*total)\s*(?P<amount>{_NUM}))?(?:\s*\((?P<note>[^)]*)\))?\s*$",
         re.I,
     ),
+    re.compile(  # 'WidgetA, qty 5, $250.00 each, $1,250.00'
+        rf"^\s*(?:[-•*]\s+)?(?P<desc>[A-Za-z][\w \-–./&#]*?),\s*(?:qty|quantity)\s*:?\s*(?P<qty>\d+),\s*"
+        rf"(?:(?:at|@)\s*)?(?P<price>{_NUM})(?:\s*(?:ea|each))?(?:,\s*(?:total\s*)?(?P<amount>{_NUM}))?\s*$",
+        re.I,
+    ),
     re.compile(  # 'WidgetB (qty 2) ...... $1,000.00', 'WidgetB (2 @ $500.00) $1,000.00'
         rf"^\s*(?:[-•*]\s+)?(?P<desc>[A-Za-z][\w \-–./&#]*?)\s*\((?:qty|quantity)?:?\s*(?P<qty>\d+)"
         rf"(?:\s*(?:pcs?|units?))?(?:\s*(?:@|x|at)\s*(?P<price>{_NUM})(?:\s*(?:ea|each))?)?\)\s*=?\s*(?P<amount>{_NUM})\s*$",

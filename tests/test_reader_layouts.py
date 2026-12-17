@@ -315,3 +315,9 @@ def test_an_export_whose_invoice_number_column_is_headed_invoice(tmp_path):
     )
     inv = parse_csv(read_document(path))
     assert (inv.invoice_number, inv.vendor_name, inv.total) == ("PR-9", "Pine Ridge Supply", Decimal("50.00"))
+
+
+@pytest.mark.parametrize("line", ["Gasket Kit, qty 4, $12.50 each, $50.00", "- Gasket Kit, quantity 4, at 12.50"])
+def test_a_line_item_written_as_a_comma_list(line):
+    inv = parse_text(f"Invoice No: CL-1\n\n{line}\n\nTotal: $50.00\n")
+    assert items(inv) == [("GasketKit", 4, Decimal("12.50"))]
