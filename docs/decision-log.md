@@ -286,3 +286,23 @@ details already on record before the first payment.
 Score after both changes: dev 20/20, 0 wrong payments (5 paid, $19,140). Held-out seed 31337, rerun as a regression check
 (not a new blind score): 54/59, 0 wrong payments, the same as before.
 
+
+## 17. Provable results and a page a non-technical reader can act on (2026-12-17)
+
+- **A second `./run.sh` paid again.** `run.sh` passed `--reset`, so each run deleted the ledger and the mock bank and
+  sent 5 new transfers (seen as 5 new transfer IDs on the second run). Now `Pipeline.run` returns the earlier decision
+  for a file whose name and bytes it already decided, and appends a `rerun` event to that decision's audit trail.
+  A copy under another name is still rejected as a duplicate. Evidence: `docs/evidence/second-run.txt`.
+- **`./run.sh` crashed on any possible duplicate.** The terminal summary had no short label for `POSSIBLE_DUPLICATE`.
+  Found by the new e2e case `rule_possible_duplicate`; `tests/test_batch.py` now checks every rule has a label.
+- **Default VP and CFO sign-off is a rule.** With `--llm=off` the approver approves any invoice with no flags at any
+  amount. The old reason said "the simulated VP review (rule-based) approved it", which a blind reader took as a VP
+  approving real money. The reason now says no person reviewed it. Whether those invoices should be held for a person
+  instead is a product call left open.
+- **Next steps name a team.** `domain.OWNER` maps each rule to Purchasing, Treasury or Security; the rest are accounts
+  payable's. A suspected fraud no longer also says to contact the vendor.
+- **Layout A** (chosen by philo from three mockups): one card per file with Money, Why, Next step and the team.
+  Blind reader (an AI subagent given only screenshots and page text, no code), before → after: decisions 20/20 → 20/20,
+  cards with no clear owner 16 → 0, cards with something confusing 19 → 14.
+- **`LOW_CONFIDENCE` cannot fire in `./run.sh`**: only a parser/LLM disagreement lowers a key field below 0.7. Covered by
+  `tests/test_llm.py::test_parser_and_llm_disagreeing_on_a_key_field_holds_the_invoice`.

@@ -23,6 +23,10 @@ The ledger in `var/ap_state.db` keeps every decision, so a second `./run.sh` ove
 
 ![Results page](docs/img/dashboard_top.png)
 
+A held invoice with its details open. The details show what was read from the file, every check that raised something, the approval, and the audit trail:
+
+![A held invoice](docs/img/dashboard_held_card.png)
+
 ## What it decides on the 20 sample invoices
 
 Before changing any code, I read all 20 files by hand and wrote down the expected fields, decision and reason in [docs/hand-check.md](docs/hand-check.md). That is the gold file, `eval/gold.json`.
