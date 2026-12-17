@@ -271,9 +271,9 @@ class _Reader:
                     )
                 ),
             }
-        numbers = {"quantity", "unit_price", "amount"} & values.keys()
+        has_numbers = {"quantity", "unit_price", "amount"} & values.keys()
         desc = values.get("description")
-        if self.pending_item is not None and numbers and (not desc or re.fullmatch(r"\(.*\)", desc)):
+        if self.pending_item is not None and has_numbers and (not desc or re.fullmatch(r"\(.*\)", desc)):
             values = {**self.pending_item, **values, "description": self.pending_item["description"]}
             self.pending_item = None  # an item printed over two lines: its name, then its numbers
             desc = values["description"]
@@ -284,7 +284,7 @@ class _Reader:
             or _label_name(desc.rstrip(":")) in ("total", "subtotal", "tax")
         ):
             return False
-        if not numbers:
+        if not has_numbers:
             self.pending_item = values
             return True
         return self._add_item(values)
