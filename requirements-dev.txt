@@ -1,0 +1,3 @@
+-r requirements.txt
+pytest>=8
+fpdf2>=2.7  # eval/mutate.py renders held-out PDFs; data/generate_pdfs.py uses it too

@@ -1,0 +1,154 @@
+"""Rich terminal output. Each invoice gets a card that answers: what happened, why, and what next."""
+from __future__ import annotations
+
+import json
+from decimal import Decimal
+
+from rich.console import Console, Group
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+
+from .domain import SEVERITY, FlagCode, Outcome, Severity, Verdict, gate
+from .orchestrator import RunResult
+
+OUTCOME_STYLE = {Outcome.PAID: ("PAID", "green"), Outcome.REJECTED: ("REJECTED", "red"), Outcome.HUMAN_REVIEW: ("NEEDS REVIEW", "yellow")}
+SEVERITY_STYLE = {Severity.BLOCK: ("✖", "red"), Severity.REVIEW: ("?", "yellow"), Severity.ESCALATE: ("▲", "cyan"), Severity.INFO: ("·", "dim")}
+NEXT_STEP = {
+    Outcome.PAID: "Nothing to do.",
+    Outcome.REJECTED: "Send the rejection reason to the vendor; a corrected invoice will be processed as new.",
+    Outcome.HUMAN_REVIEW: "An AP clerk resolves the flagged fields in the review queue (python dashboard.py).",
+}
+
+
+def money(amount, currency: str | None) -> str:
+    if amount is None:
+        return "—"
+    amount = Decimal(str(amount))
+    return f"${amount:,.2f}" if currency in (None, "USD") else f"{amount:,.2f} {currency}"
+
+
+def card(r: RunResult) -> Panel:
+    label, color = OUTCOME_STYLE[r.outcome]
+    inv = r.invoice
+    rows = Table.grid(padding=(0, 2))
+    rows.add_column(style="bold", no_wrap=True)
+    rows.add_column()
+    rows.add_row("Why", Text(r.headline))
+    rows.add_row("Next", NEXT_STEP[r.outcome])
+    if inv is not None:
+        vendor = inv.vendor_name or "[red]missing[/red]"
+        if r.vendor_id:
+            vendor += f"  [dim](master {r.vendor_id}: {r.vendor_master_name})[/dim]"
+        due = inv.due_date or (repr(inv.unparsed["due_date"]) if "due_date" in inv.unparsed else "[red]missing[/red]")
+        facts = [f"vendor {vendor}", f"invoice {inv.invoice_number or '[red]missing[/red]'}",
+                 f"dated {inv.invoice_date or inv.unparsed.get('invoice_date', '—')}", f"due {due}", inv.payment_terms or "no terms"]
+        rows.add_row("Extracted", " · ".join(facts))
+        if inv.line_items:
+            lines = Table(box=None, padding=(0, 1), show_header=True, header_style="dim")
+            for c, j in (("item", "left"), ("qty", "right"), ("unit", "right"), ("amount", "right"), ("note", "left")):
+                lines.add_column(c, justify=j)
+            for l in inv.line_items:
+                amount = l.amount if l.amount is not None else (l.quantity * l.unit_price if l.unit_price is not None else None)
+                lines.add_row(l.description, f"{l.quantity:g}", money(l.unit_price, inv.currency), money(amount, inv.currency), l.note or "")
+            rows.add_row("Lines", lines)
+        totals = " · ".join(f"{k} {money(getattr(inv, k), inv.currency)}" for k in ("subtotal", "tax", "shipping", "total") if getattr(inv, k) is not None)
+        rows.add_row("Totals", totals or "—")
+    if r.flags:
+        checks = Table.grid(padding=(0, 1))
+        for f in sorted(r.flags, key=lambda f: list(Severity).index(f.severity), reverse=True):
+            icon, style = SEVERITY_STYLE[f.severity]
+            checks.add_row(Text(icon, style=style), Text(f.code.value, style=style), Text(f.severity.value, style="dim"), Text(f.message))
+        rows.add_row("Checks", checks)
+    else:
+        rows.add_row("Checks", "[green]✔ all checks passed[/green]")
+    if r.decisions:
+        trail = Table.grid(padding=(0, 1))
+        for d in r.decisions:
+            changed = f" [magenta](changed from {d.changed_from.value})[/magenta]" if d.changed_from else ""
+            trail.add_row(Text(d.actor, style="bold"), Text(f"→ {d.verdict.value}", style=_verdict_style(d.verdict)), Text.from_markup(changed), Text(d.rationale))
+        rows.add_row(f"Approval{' (' + r.tier.value.upper() + ' tier)' if r.tier else ''}", trail)
+    if r.payment:
+        p = r.payment
+        rows.add_row("Payment", f"{p['status']} · {money(p['amount'], p['currency'])} to {p['payee']} · transfer {p['transfer_id']} · idempotency key {p['idempotency_key'][:12]}…")
+    for note in r.notes:
+        rows.add_row("Note", Text(note, style="dim"))
+    if r.error:
+        rows.add_row("Error", Text(r.error, style="red"))
+    conf = f"confidence {r.confidence:.2f}" if r.confidence is not None else ""
+    title = f"[bold]{r.file}[/bold]" + (f" · {inv.invoice_number}" if inv and inv.invoice_number else "")
+    return Panel(Group(Text(f" {label} ", style=f"bold reverse {color}"), rows), title=title, title_align="left",
+                 subtitle=f"[dim]trace {r.trace_id} · {conf} · llm {r.llm}[/dim]", subtitle_align="left",
+                 border_style=color, padding=(0, 1))
+
+
+def _verdict_style(v: Verdict) -> str:
+    return {Verdict.APPROVE: "green", Verdict.REJECT: "red", Verdict.NEEDS_HUMAN: "yellow"}[v]
+
+
+def summary(results: list[RunResult]) -> Table:
+    t = Table(title="Batch summary", show_lines=False)
+    for c, j in (("file", "left"), ("invoice", "left"), ("vendor", "left"), ("amount", "right"), ("tier", "center"), ("outcome", "left"), ("why", "left")):
+        t.add_column(c, justify=j, overflow="fold", max_width=60 if c == "why" else None)
+    for r in results:
+        inv = r.invoice
+        label, color = OUTCOME_STYLE[r.outcome]
+        why = r.headline.split(": ", 1)[-1]
+        t.add_row(r.file, inv.invoice_number if inv else "—", (inv.vendor_name if inv else None) or "—",
+                  money(inv.total if inv else None, inv.currency if inv else None), r.tier.value.upper() if r.tier else "—",
+                  Text(label, style=color), why)
+    return t
+
+
+def totals_line(results: list[RunResult]) -> str:
+    paid = [r for r in results if r.outcome is Outcome.PAID]
+    by_currency: dict[str, Decimal] = {}
+    for r in paid:
+        by_currency[r.payment["currency"]] = by_currency.get(r.payment["currency"], Decimal(0)) + Decimal(r.payment["amount"])
+    paid_text = ", ".join(money(v, k) for k, v in by_currency.items()) or "$0.00"
+    n = lambda o: sum(r.outcome is o for r in results)
+    return (f"[green]{n(Outcome.PAID)} paid ({paid_text})[/green] · [red]{n(Outcome.REJECTED)} rejected[/red] · "
+            f"[yellow]{n(Outcome.HUMAN_REVIEW)} sent to the review queue[/yellow]")
+
+
+def replay(console: Console, run_row, events) -> bool:
+    """Print a run's audit trail and re-derive its outcome from the recorded evidence alone."""
+    console.rule(f"[bold]Replay of trace {run_row['trace_id']} · {run_row['file']}")
+    t = Table(show_lines=False)
+    for c in ("#", "timestamp (UTC)", "stage", "actor", "verdict", "evidence"):
+        t.add_column(c, overflow="fold", max_width=70 if c == "evidence" else None)
+    for e in events:
+        ev = json.loads(e["evidence_json"])
+        t.add_row(str(e["seq"]), e["ts"], e["stage"], e["actor"], e["verdict"], _evidence_summary(e["stage"], ev))
+    console.print(t)
+    final = json.loads(events[-1]["evidence_json"]) if events and events[-1]["stage"] == "decision" else None
+    if final is None:
+        console.print("[red]No decision event recorded; cannot re-derive.[/red]")
+        return False
+    flags = [FlagCode(c) for c in final["flags"]]
+    decisions = final["decisions"]
+    from .domain import Flag, VERDICT_OUTCOME
+    gated = gate([Flag(code=c, message="") for c in flags])
+    derived = gated or (VERDICT_OUTCOME[Verdict(decisions[-1]["verdict"])] if decisions else Outcome.HUMAN_REVIEW)
+    if any(d["actor"] in ("payment:idempotency", "payment:guard") for d in decisions):
+        derived = Outcome.HUMAN_REVIEW
+    ok = derived.value == run_row["outcome"]
+    console.print(f"Recorded outcome: [bold]{run_row['outcome']}[/bold] · re-derived from recorded flags "
+                  f"({', '.join(c.value for c in flags) or 'none'}) and decisions: [bold]{derived.value}[/bold] · "
+                  + ("[green]✔ reproduced[/green]" if ok else "[red]✖ MISMATCH[/red]"))
+    return ok
+
+
+def _evidence_summary(stage: str, ev: dict) -> str:
+    if stage == "validate":
+        return f"{len(ev['flags'])} flags: " + ", ".join(f["code"] for f in ev["flags"]) + f"; tier {ev.get('tier')}; confidence {ev.get('confidence')}"
+    if stage == "extract":
+        inv = ev.get("invoice") or ev.get("llm_invoice") or {}
+        return f"{inv.get('invoice_number')} · {inv.get('vendor_name')} · total {inv.get('total')} · {len(inv.get('line_items', []))} lines" + (
+            f" · disagreements {ev['disagreements']}" if ev.get("disagreements") else "")
+    if stage in ("approve", "critique"):
+        tools = ", ".join(c["tool"] for c in ev.get("tool_calls", []))
+        return (ev.get("rationale") or json.dumps(ev))[:200] + (f" [tools: {tools}]" if tools else "")
+    if stage == "decision":
+        return ev.get("headline", "")
+    return json.dumps(ev, default=str)[:200]

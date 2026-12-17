@@ -1,0 +1,92 @@
+"""Acme invoice pipeline CLI.
+
+  python main.py --invoice_path=data/invoices/invoice_1004.json   one invoice
+  python main.py --invoice_path=data/invoices                     a whole folder, in filename order
+  python main.py --replay <trace_id>                              audit trail and decision re-derivation
+  python main.py --queue                                          open human-review items
+State (ledger, audit trail, payments) persists in var/ap_state.db, so re-running an invoice is detected
+as a duplicate. Use --reset to start from an empty ledger.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from rich.console import Console
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+
+from invoice_agents import render  # noqa: E402
+from invoice_agents.llm import make_llm  # noqa: E402
+from invoice_agents.orchestrator import Pipeline, collect  # noqa: E402
+from invoice_agents.store import Ledger, Reference  # noqa: E402
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Multi-agent invoice processing: ingest, validate, approve, pay.")
+    ap.add_argument("--invoice_path", type=Path, help="invoice file or folder of invoices")
+    ap.add_argument("--llm", default="auto", choices=["auto", "live", "record", "replay", "off"],
+                    help="auto = live Grok if XAI_API_KEY is set, else recorded responses if present, else rules only")
+    ap.add_argument("--state", type=Path, default=ROOT / "var" / "ap_state.db", help="ledger database")
+    ap.add_argument("--inventory", type=Path, default=ROOT / "inventory.db")
+    ap.add_argument("--reset", action="store_true", help="delete the ledger first (payments, audit, queue)")
+    ap.add_argument("--replay", metavar="TRACE_ID", help="show the audit trail for a run and re-derive its decision")
+    ap.add_argument("--queue", action="store_true", help="list the open human-review queue")
+    ap.add_argument("--json", action="store_true", help="print results as JSON instead of cards")
+    ap.add_argument("--summary-only", action="store_true", help="skip per-invoice cards")
+    args = ap.parse_args(argv)
+    console = Console()
+
+    if args.reset:
+        for suffix in ("", "-wal", "-shm"):
+            Path(f"{args.state}{suffix}").unlink(missing_ok=True)
+    if not args.inventory.exists():
+        from seed_inventory import seed
+        seed(args.inventory)
+    ledger = Ledger(args.state)
+
+    if args.replay:
+        row = ledger.run(args.replay)
+        if row is None:
+            console.print(f"[red]No run with trace id {args.replay}[/red]")
+            return 1
+        return 0 if render.replay(console, row, ledger.audit_trail(row["trace_id"])) else 1
+    if args.queue:
+        for item in ledger.review_queue():
+            console.print(f"[yellow]●[/yellow] {item['file']} · {item['invoice_number']} · {item['vendor_name'] or 'no vendor'} · "
+                          f"{render.money(item['total'], item['currency'])} · confidence {item['confidence']} · fields {item['flagged_fields_json']}")
+            for reason in json.loads(item["reasons_json"]):
+                console.print(f"    - {reason}")
+        return 0
+    if not args.invoice_path:
+        ap.error("--invoice_path is required (or use --replay / --queue)")
+    if not args.invoice_path.exists():
+        ap.error(f"{args.invoice_path} does not exist")
+
+    llm = make_llm(args.llm)
+    pipeline = Pipeline(Reference(args.inventory), ledger, llm)
+    paths = collect(args.invoice_path)
+    if not args.json:
+        mode = llm.label if llm else "off (rules only: deterministic extraction and approval)"
+        console.print(f"[bold]Acme AP pipeline[/bold] · {len(paths)} invoice(s) · LLM: {mode} · ledger: {args.state.relative_to(ROOT) if args.state.is_relative_to(ROOT) else args.state}")
+    results = []
+    for path in paths:
+        result = pipeline.run(path)
+        results.append(result)
+        if args.json:
+            print(result.model_dump_json())
+        elif not args.summary_only:
+            console.print(render.card(result))
+    if not args.json:
+        if len(results) > 1:
+            console.print(render.summary(results))
+        console.print(render.totals_line(results))
+        console.print("[dim]Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py[/dim]")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
