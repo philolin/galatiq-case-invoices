@@ -9,3 +9,4 @@ when	commit	offline	dev	flags	wrong_payments	duplicate_payments	crashed	ui_failu
 2026-12-17T16:34:27Z	6abfc23	yes	20/20	20/20	0	0	0	0/20	0	scripts/evidence.sh	var/verify/2026-12-17T163427Z
 2026-12-17T17:18:13Z	bdcc66b	yes	20/20	20/20	0	0	0	0/20	0	scripts/evidence.sh	var/verify/2026-12-17T171813Z
 2026-12-17T18:11:24Z	abd50c3	yes	20/20	20/20	0	0	0	0/20	0	baseline before grade work	var/verify/2026-12-17T181124Z
+2026-12-17T22:06:23Z	b723519+local changes	yes	20/20	20/20	0	0	0	0/20	0	scripts/evidence.sh	var/verify/2026-12-17T220623Z

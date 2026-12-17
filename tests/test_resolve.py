@@ -169,3 +169,22 @@ def test_the_command_line_answers_a_hold_and_lists_it(tmp_path, inventory, capsy
     text = " ".join(capsys.readouterr().out.split())
     assert "Answered by a person" in text and "paid by Dana" in text and "stock confirmed" in text
     assert Reference(inventory).item("WidgetA")
+
+
+def test_the_card_steps_show_what_the_person_did(batch, ledger):
+    import re
+
+    import dashboard
+
+    resolve(ledger, "invoice_1005.json", Action.PAY, "Dana Lee", "Purchasing confirmed the stock")
+    resolve(ledger, "invoice_1010.txt", Action.REJECT, "Sam Roe", "price not agreed")
+    page = dashboard.render(ledger)
+
+    def states(file: str) -> dict[str, str]:
+        card = next(a for a in page.split("<article")[1:] if f"data-file='{file}'" in a.split(">", 1)[0])
+        return dict(re.findall(r"data-step='(\w+)' data-state='(\w+)'", card))
+
+    assert states("invoice_1005.json") == dict.fromkeys(["read", "extract", "validate", "approve", "pay"], "done")
+    rejected = states("invoice_1010.txt")
+    assert (rejected["approve"], rejected["pay"]) == ("stopped", "not_reached")
+    assert "approved by Dana Lee" in page and "rejected by Sam Roe" in page

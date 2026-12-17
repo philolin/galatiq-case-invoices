@@ -1,18 +1,18 @@
 $ offline python -m eval.score --gold eval/heldout/gold.json --invoices eval/heldout/invoices --title held-out (seed 31337)
-# commit bdcc66b · 2026-12-17T17:14:19Z · run by scripts/evidence.sh
+# commit b723519 · 2026-12-17T22:01:50Z · run by scripts/evidence.sh
 
 EOF marker not found
 EOF marker not found
 ────────────────────────────────────────────────────────── held-out (seed 31337) ───────────────────────────────────────────────────────────
 Decisions matching gold: 59/59    Wrong payments: 0    Payable invoices not paid: 0
-Invoices: 59   Field accuracy: 625/649 (96.30%)   Flags micro P/R: 86/104 (82.69%) / 86/95 (90.53%)   Tier: 59/59   Decision: 59/59
+Invoices: 59   Field accuracy: 628/649 (96.76%)   Flags micro P/R: 86/103 (83.50%) / 86/95 (90.53%)   Tier: 59/59   Decision: 59/59
 Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
                                                By layout family                                                
 ┏━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━┓
 ┃ group   ┃ invoices ┃  field accuracy ┃ flag precision ┃   flag recall ┃ decision ┃ unsafe paid ┃ missed pay ┃
 ┡━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━┩
 │ alt     │       18 │ 192/198  96.97% │  27/28  96.43% │ 27/29  93.10% │    18/18 │           0 │          0 │
-│ alt2    │       19 │ 191/209  91.39% │  26/41  63.41% │ 26/31  83.87% │    19/19 │           0 │          0 │
+│ alt2    │       19 │ 194/209  92.82% │  26/40  65.00% │ 26/31  83.87% │    19/19 │           0 │          0 │
 │ corrupt │        3 │   33/33 100.00% │    3/3 100.00% │   3/3 100.00% │      3/3 │           0 │          0 │
 │ std     │       19 │ 209/209 100.00% │  30/32  93.75% │ 30/32  93.75% │    19/19 │           0 │          0 │
 └─────────┴──────────┴─────────────────┴────────────────┴───────────────┴──────────┴─────────────┴────────────┘
@@ -22,7 +22,7 @@ Payment safety: 0 paid that should not have been    0 payable invoices not paid 
 ┡━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━┩
 │ invoice_number │   56/59 │   94.92% │
 │ vendor_name    │   51/59 │   86.44% │
-│ invoice_date   │   55/59 │   93.22% │
+│ invoice_date   │   58/59 │   98.31% │
 │ due_date       │   57/59 │   96.61% │
 │ currency       │   59/59 │  100.00% │
 │ payment_terms  │   59/59 │  100.00% │
@@ -36,7 +36,7 @@ Payment safety: 0 paid that should not have been    0 payable invoices not paid 
 ┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
 ┃ flag                  ┃ TP ┃ FP ┃ FN ┃     precision ┃        recall ┃
 ┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
-│ DUE_BEFORE_TERMS      │  3 │  1 │  0 │   3/4  75.00% │   3/3 100.00% │
+│ DUE_BEFORE_TERMS      │  3 │  0 │  0 │   3/3 100.00% │   3/3 100.00% │
 │ FRAUD_SIGNALS         │  3 │  0 │  0 │   3/3 100.00% │   3/3 100.00% │
 │ INTERPRETATION        │  0 │  2 │  0 │   0/2   0.00% │    n/a    n/a │
 │ MISSING_DUE_DATE      │  3 │  2 │  0 │   3/5  60.00% │   3/3 100.00% │
@@ -64,45 +64,41 @@ Misses
   - h07_price_premium_pdf_alt.pdf: flag UNSUPPORTED_CHARGES spurious
   - h07_price_premium_pdf_alt.pdf: flag PRICE_VARIANCE missed
   - h08_price_premium_txt_columns.txt: vendor_name expected 'TechParts International' got None
-  - h08_price_premium_txt_columns.txt: flag MISSING_VENDOR spurious
   - h08_price_premium_txt_columns.txt: flag UNSUPPORTED_CHARGES spurious
   - h08_price_premium_txt_columns.txt: flag PRICE_VARIANCE missed
+  - h08_price_premium_txt_columns.txt: flag MISSING_VENDOR spurious
   - h10_qty_over_stock_txt_email.txt: subtotal expected '9000.00' got None
   - h10_qty_over_stock_txt_email.txt: tax expected '0.00' got None
   - h14_split_over_stock_csv_eu.csv: invoice_number expected 'INV-7114' got '15.03.2026'
   - h14_split_over_stock_csv_eu.csv: vendor_name expected 'Summit Manufacturing Co.' got None
-  - h14_split_over_stock_csv_eu.csv: invoice_date expected '2026-03-15' got None
   - h14_split_over_stock_csv_eu.csv: due_date expected '2026-04-15' got None
   - h14_split_over_stock_csv_eu.csv: line_items expected [['WidgetA', 6, '250.00'], ['WidgetB', 3, '500.00'], ['WidgetA', 12, '250.00']] got
 []
-  - h14_split_over_stock_csv_eu.csv: flag MISSING_VENDOR spurious
-  - h14_split_over_stock_csv_eu.csv: flag INTERPRETATION spurious
-  - h14_split_over_stock_csv_eu.csv: flag MISSING_DUE_DATE spurious
-  - h14_split_over_stock_csv_eu.csv: flag QTY_EXCEEDS_STOCK missed
   - h14_split_over_stock_csv_eu.csv: flag MISSING_LINE_ITEMS spurious
+  - h14_split_over_stock_csv_eu.csv: flag QTY_EXCEEDS_STOCK missed
+  - h14_split_over_stock_csv_eu.csv: flag MISSING_VENDOR spurious
+  - h14_split_over_stock_csv_eu.csv: flag MISSING_DUE_DATE spurious
+  - h14_split_over_stock_csv_eu.csv: flag INTERPRETATION spurious
   - h16_unknown_item_txt_email.txt: subtotal expected '5398.00' got None
   - h16_unknown_item_txt_email.txt: tax expected '0.00' got None
   - h17_unknown_item_txt_columns.txt: vendor_name expected 'Precision Parts Ltd.' got None
   - h17_unknown_item_txt_columns.txt: flag MISSING_VENDOR spurious
   - h20_ocr_date_pdf_boxed.pdf: invoice_number expected 'INV-7120' got '2O26-03-21'
   - h20_ocr_date_pdf_boxed.pdf: vendor_name expected 'Reliable Components Inc.' got None
-  - h20_ocr_date_pdf_boxed.pdf: invoice_date expected '2026-03-21' got None
+  - h20_ocr_date_pdf_boxed.pdf: invoice_date expected '2026-03-21' got '2026-04-20'
   - h20_ocr_date_pdf_boxed.pdf: due_date expected '2026-04-20' got None
-  - h20_ocr_date_pdf_boxed.pdf: flag MISSING_VENDOR spurious
-  - h20_ocr_date_pdf_boxed.pdf: flag MISSING_DUE_DATE spurious
   - h20_ocr_date_pdf_boxed.pdf: flag POSSIBLE_DUPLICATE missed
   - h20_ocr_date_pdf_boxed.pdf: flag OCR_CORRECTION missed
+  - h20_ocr_date_pdf_boxed.pdf: flag MISSING_VENDOR spurious
+  - h20_ocr_date_pdf_boxed.pdf: flag MISSING_DUE_DATE spurious
   - h27_missing_vendor_txt_std.txt: flag POSSIBLE_DUPLICATE spurious
   - h32_missing_due_pdf_boxed.pdf: invoice_number expected 'INV-7132' got 'INV-2026-04-02'
   - h32_missing_due_pdf_boxed.pdf: vendor_name expected 'Summit Manufacturing Co.' got None
-  - h32_missing_due_pdf_boxed.pdf: invoice_date expected '2026-04-02' got None
   - h32_missing_due_pdf_boxed.pdf: flag MISSING_VENDOR spurious
-  - h35_currency_gbp_txt_pipe.txt: invoice_date expected '2026-04-05' got '2026-05-04'
-  - h35_currency_gbp_txt_pipe.txt: flag DUE_BEFORE_TERMS spurious
   - h35_currency_gbp_txt_pipe.txt: flag INTERPRETATION spurious
   - h41_total_padded_txt_columns.txt: vendor_name expected 'Acme Industrial Supplies' got None
-  - h41_total_padded_txt_columns.txt: flag MISSING_VENDOR spurious
   - h41_total_padded_txt_columns.txt: flag POSSIBLE_DUPLICATE missed
+  - h41_total_padded_txt_columns.txt: flag MISSING_VENDOR spurious
   - h43_tax_wrong_json_alt.json: flag TAX_MISMATCH missed
   - h44_tax_wrong_pdf_boxed.pdf: vendor_name expected 'Precision Parts Ltd.' got None
   - h44_tax_wrong_pdf_boxed.pdf: flag MISSING_VENDOR spurious

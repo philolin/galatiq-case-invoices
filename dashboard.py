@@ -436,16 +436,35 @@ def _lines(n: int) -> str:
     return f"{n} item line{'' if n == 1 else 's'}"
 
 
+def _answered_steps(res: dict, p: Progress, answer) -> dict[Step, tuple[StepState, str]]:
+    """Each step's state and note. After a person answers a held invoice, the steps it was held before show what
+    the person did: the hold becomes history, and approve (and pay) are theirs."""
+    steps = {s: (p.state(s), _step_note(s, p.state(s), res)) for s in STEPS}
+    if answer is None or p.stopped_at is None:
+        return steps
+    by = answer["by_name"]
+    if p.stopped_at is not Step.PAY:
+        steps[p.stopped_at] = (StepState.DONE, f"held: {_stopped_why(res)}")
+    if answer["decision"] == "paid":
+        steps[Step.APPROVE] = (StepState.DONE, f"approved by {by}")
+        steps[Step.PAY] = (StepState.DONE, f"sent {money(answer['amount'], answer['currency'])}")
+    else:
+        word = "rejected" if answer["decision"] == "rejected" else "closed, superseded"
+        steps[Step.APPROVE] = (StepState.STOPPED, f"{word} by {by}")
+    return steps
+
+
 def _pipeline(res: dict, p: Progress, answer=None) -> str:
     """The five steps on one card, then who acts next."""
+    steps = _answered_steps(res, p, answer)
     cells = "".join(
-        f"<div class='step {p.state(s)}' data-step='{s}' data-state='{p.state(s)}' title='{STEP_NAMES[s]}: "
+        f"<div class='step {st}' data-step='{s}' data-state='{st}' title='{STEP_NAMES[s]}: "
         f"{STEP_MEANS[s]}'>"
-        f"<span class='dot'>{ICON[p.state(s)]}</span><div class='nm'>{STEP_NAMES[s]}</div>"
+        f"<span class='dot'>{ICON[st]}</span><div class='nm'>{STEP_NAMES[s]}</div>"
         f"<div "
-        f"class='note'{' data-testid=step-why' if p.state(s) is StepState.STOPPED else ''}>"
-        f"{e(_step_note(s, p.state(s), res))}</div></div>"
-        for s in STEPS
+        f"class='note'{' data-testid=step-why' if st is StepState.STOPPED else ''}>"
+        f"{e(note)}</div></div>"
+        for s, (st, note) in steps.items()
     )
     where = "Done" if p.stopped_at is None else f"Stopped at {STEP_NAMES[p.stopped_at]}"
     who = "No one" if answer else _who_next(res)

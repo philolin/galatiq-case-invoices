@@ -1,5 +1,5 @@
 $ offline python -m eval.score --gold eval/heldout2/gold.json --invoices eval/heldout2/invoices --title held-out (seed 4721, traps)
-# commit bdcc66b · 2026-12-17T17:14:19Z · run by scripts/evidence.sh
+# commit b723519 · 2026-12-17T22:01:51Z · run by scripts/evidence.sh
 
 EOF marker not found
 EOF marker not found
