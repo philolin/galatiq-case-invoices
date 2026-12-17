@@ -36,6 +36,13 @@ class _Reader:
         nonempty = [c for c in cells if c]
         if not nonempty:
             return
+        for k, cell in enumerate(nonempty):  # 'Invoice RC-77     20 April 2026': a date printed with no label
+            if (
+                re.fullmatch(_DATE_TEXT, cell)
+                and not (k and nonempty[k - 1].endswith(":"))
+                and not self.b.inv.line_items
+            ):
+                self.candidates.setdefault("invoice_date_unlabelled", cell)
         block, self.pending_block = self.pending_block, None
         if block and len(nonempty) == 1 and block not in self.seen:
             self.assign(block, nonempty[0], "")

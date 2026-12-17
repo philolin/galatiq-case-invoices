@@ -188,3 +188,8 @@ def test_a_timestamp_is_read_as_its_date(raw):
     from invoice_agents import normalize
 
     assert normalize.parse_date(raw) == date(2026, 1, 5)
+
+
+def test_a_date_printed_beside_the_invoice_number_with_no_label_is_the_invoice_date():
+    inv = parse_text("Fernwood Mills\nInvoice FM-310                    3 March 2026\n\nTotal: $70.00\n")
+    assert (inv.invoice_number, inv.invoice_date) == ("FM-310", date(2026, 3, 3))

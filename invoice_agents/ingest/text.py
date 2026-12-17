@@ -142,6 +142,8 @@ def _finish_text(reader: _Reader, text: str) -> Invoice:
             b.inv.confidence["vendor_name"] = 0.8
     if b.inv.invoice_number is None and c.get("invoice_number"):
         b.text("invoice_number", c["invoice_number"], norm.invoice_number)
+    if "invoice_date" not in b.raw_dates and c.get("invoice_date_unlabelled"):
+        b.date("invoice_date", c["invoice_date_unlabelled"])
     if "invoice_date" not in b.raw_dates and c.get("invoice_date"):
         b.date("invoice_date", re.sub(r"^\w{3},\s*|\s+\d{1,2}:\d{2}.*$", "", c["invoice_date"]))
     if b.inv.payment_terms is None and (
