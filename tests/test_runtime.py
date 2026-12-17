@@ -155,6 +155,23 @@ def test_unconfirmed_payment_is_held_for_treasury_and_the_next_run_pays_it_once(
     assert not ledger.review_queue()
 
 
+@pytest.mark.parametrize("first, second, second_ends", [
+    ("invoice_1004.json", "invoice_1004_revised.json", Outcome.HELD),  # a revision of the unconfirmed invoice
+    ("invoice_1011.pdf", "invoice_1011.txt", Outcome.REJECTED),  # a copy of it
+])
+def test_while_a_payment_is_unconfirmed_another_file_for_it_waits(pipeline, ledger, monkeypatch, first, second, second_ends):
+    """Found by eval/chaos.py: the second file used to take over the pending payment (or be refused for good), so the
+    first file then ended as its duplicate or revision, the reverse of a fault-free run."""
+    monkeypatch.setenv("ACME_BANK_FAULTS", "timeout_first=3")  # the first file's bank calls all execute, unanswered
+    held = pipeline.run_batch([INVOICES / first, INVOICES / second])
+    assert all(FlagCode.PAYMENT_NOT_CONFIRMED in codes(r) for r in held)
+    monkeypatch.delenv("ACME_BANK_FAULTS")
+    final = pipeline.run_batch([INVOICES / first, INVOICES / second])
+    assert [r.outcome for r in final] == [Outcome.PAID, second_ends]
+    assert bank_rows(ledger) == [final[0].payment["transfer_id"]]
+    assert payment_rows(ledger) == [("sent", final[0].payment["transfer_id"])]
+
+
 def run_until_final(pipeline, paths, runs=5):
     """Rerun the folder until no file is retryable; returns the final results and how many runs it took."""
     for n in range(1, runs + 1):

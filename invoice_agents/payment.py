@@ -9,8 +9,8 @@ Fault injection, for tests and eval/chaos.py (both read from the environment on 
                     fail_first=N, timeout_first=N (the first N calls in this process). "fail" is declined before the
                     bank executes; "timeout" executes the transfer but the answer never arrives.
   ACME_BANK_ATTEMPTS, ACME_BANK_RETRY_DELAY  bank calls per payment (default 3) and the first backoff in seconds (default 0.5).
-  ACME_CRASH_AT     before_bank | after_bank, optionally ':N' for the Nth payment in this process: the process exits
-                    with status 137 there, as if killed.
+  ACME_CRASH_AT     before_bank | after_bank, optionally ':N': the process exits with status 137 at that point of the Nth
+                    payment in this process (or the first one after it that gets there), as if killed.
 """
 from __future__ import annotations
 
@@ -42,12 +42,11 @@ class BankTimeout(BankUnavailable):
 
 
 class PaymentNotConfirmed(Exception):
-    """Every bank call for this key went unanswered. The payments row stays 'pending' under the same key."""
+    """The bank has not confirmed the payment under this key; the payments row stays 'pending'. A later run retries."""
 
-    def __init__(self, key: str, attempts: int, last: BankUnavailable):
-        super().__init__(f"the bank did not confirm key {key} after {attempts} attempts ({type(last).__name__})")
+    def __init__(self, key: str, why: str):
+        super().__init__(why)
         self.key = key
-        self.attempts = attempts
 
 
 @dataclass(frozen=True)
@@ -87,7 +86,7 @@ class FaultPlan:
 
 
 _plan: tuple[str, FaultPlan] | None = None  # (spec it was parsed from, its state in this process)
-_crash_counts: dict[str, int] = {}
+_payments_started = 0  # pay() calls in this process that reached the bank step, for ACME_CRASH_AT=point:N
 
 
 def _fault() -> str | None:
@@ -101,11 +100,9 @@ def _fault() -> str | None:
 
 
 def _crash_point(name: str) -> None:
+    """Exit as if killed at `name`, during the Nth payment or the first after it that gets there."""
     point, _, nth = os.environ.get("ACME_CRASH_AT", "").partition(":")
-    if point != name:
-        return
-    _crash_counts[name] = _crash_counts.get(name, 0) + 1
-    if _crash_counts[name] == int(nth or 1):
+    if point == name and _payments_started >= int(nth or 1):
         os._exit(137)
 
 
@@ -144,7 +141,12 @@ def _call_bank(ledger: Ledger, payee: str, amount: Decimal, currency: str, key: 
             last = e
             if attempt < attempts - 1:
                 time.sleep(delay * 2 ** attempt)
-    raise PaymentNotConfirmed(key, attempts, last)
+    raise PaymentNotConfirmed(key, f"the bank did not answer {attempts} tries ({type(last).__name__})")
+
+
+def _file_of(ledger: Ledger, trace_id: str) -> str | None:
+    row = ledger.conn.execute("SELECT file FROM runs WHERE trace_id = ?", (trace_id,)).fetchone()
+    return row[0] if row else None
 
 
 def pay(ledger: Ledger, trace_id: str, vendor_id: str | None, payee: str, invoice_number: str | None,
@@ -165,10 +167,17 @@ def pay(ledger: Ledger, trace_id: str, vendor_id: str | None, payee: str, invoic
         raise
     if existing is not None and existing["status"] == "sent":
         return PaymentResult("already_paid", key, existing["confirmation"], Decimal(existing["amount"]), existing["currency"], payee, existing["trace_id"])
+    if existing is not None and _file_of(ledger, existing["trace_id"]) != _file_of(ledger, trace_id):
+        # A pending payment belongs to the file that reserved it; only that file resumes it. Another file for the same
+        # obligation (a copy, a revision) waits, so it is then judged against the settled payment, as in a fault-free run.
+        raise PaymentNotConfirmed(key, f"{_file_of(ledger, existing['trace_id']) or 'an earlier run'} reserved a payment of "
+                                       f"{existing['amount']} {existing['currency']} for this invoice that the bank has not confirmed yet")
     if existing is not None and (Decimal(existing["amount"]) != amount or existing["currency"] != currency):
         raise PaymentRefused(f"an unfinished payment for this invoice (trace {existing['trace_id']}) reserved {existing['amount']} {existing['currency']}, "
                              f"not {amount} {currency}; a human must reconcile it")
     # new payment, or a 'pending' one left by a crash or an unconfirmed call: the bank dedupes on the key either way
+    global _payments_started
+    _payments_started += 1
     _crash_point("before_bank")
     receipt = _call_bank(ledger, payee, amount, currency, key)  # PaymentNotConfirmed leaves the row 'pending'
     _crash_point("after_bank")

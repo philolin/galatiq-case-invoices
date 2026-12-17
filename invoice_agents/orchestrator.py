@@ -215,8 +215,8 @@ class Pipeline:
         except PaymentNotConfirmed as e:
             audit("pay", "payment", "unconfirmed", {"reason": str(e), "idempotency_key": e.key})
             result.outcome = Outcome.HELD
-            result.flags.append(Flag(code=FlagCode.PAYMENT_NOT_CONFIRMED, field="payment", evidence={"idempotency_key": e.key, "attempts": e.attempts},
-                                     message=(f"The bank did not confirm the payment of {money(inv.total, inv.currency)} after {e.attempts} tries. "
+            result.flags.append(Flag(code=FlagCode.PAYMENT_NOT_CONFIRMED, field="payment", evidence={"idempotency_key": e.key, "why": str(e)},
+                                     message=(f"The bank has not confirmed a payment for this invoice ({e}). "
                                               "Nothing more will be sent for it until the next run, which retries with the same idempotency key, "
                                               "so the bank returns the original transfer if one went through and it can never be paid twice"),
                                      action=f"Nothing for now: the next run retries it. If it stays held, ask the bank whether key {e.key} executed."))
