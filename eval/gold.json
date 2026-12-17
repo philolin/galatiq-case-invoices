@@ -1,5 +1,5 @@
 {
- "_about": "Revision 3 (2026-12-17): decisions re-labeled by hand from the raw files, see docs/hand-check.md. Fields carried over from revision 2 after a line-by-line check against the hand reading. Decisions: paid, held (a person must act), rejected (never pay as sent). Decisions assume one batch run over the folder in sorted filename order on empty state, so later files can be duplicates of earlier ones. Money is a decimal string. line_items are compared as a multiset of (sku, quantity, unit_price).",
+ "_about": "Revision 4 (2026-12-17): decisions re-labeled by hand from the raw files, see docs/hand-check.md. Revision 4 holds invoice_1012.pdf: its vendor name matches no approved vendor exactly, and the only support for the match is the invoice's own 'formerly FastShip Ltd.' line. Fields carried over from revision 2 after a line-by-line check against the hand reading. Decisions: paid, held (a person must act), rejected (never pay as sent). Decisions assume one batch run over the folder in sorted filename order on empty state, so later files can be duplicates of earlier ones. Money is a decimal string. line_items are compared as a multiset of (sku, quantity, unit_price).",
  "invoices": [
   {
    "file": "invoice_1001.txt",
@@ -84,7 +84,7 @@
    ],
    "tier": "cfo",
    "decision": "rejected",
-   "why": "Fraud: unknown vendor, FakeItem (zero stock, no price), due 'yesterday', urgency and wire-transfer pressure."
+   "why": "Fraud: unknown vendor, FakeItem (listed with no price, so not a product we buy), due 'yesterday', urgency and wire-transfer pressure."
   },
   {
    "file": "invoice_1004.json",
@@ -185,7 +185,7 @@
    ],
    "tier": "vp",
    "decision": "held",
-   "why": "8 GadgetX billed, 5 in stock. A reviewer can pay for what arrived."
+   "why": "8 GadgetX billed, 5 in stock. A person confirms the quantity before paying."
   },
   {
    "file": "invoice_1006.csv",
@@ -458,11 +458,11 @@
    ],
    "flags": [
     "OCR_CORRECTION",
-    "VENDOR_NAME_VARIANT"
+    "VENDOR_NAME_MISMATCH"
    ],
    "tier": "vp",
-   "decision": "paid",
-   "why": "Scan errors (2O26, 3,500.O0) repair to values the math confirms. Vendor matched through its registered former name FastShip Ltd. VP tier, VP approves."
+   "decision": "held",
+   "why": "Scan errors (2O26, 3,500.O0) repair to values the math confirms. 'QuickShip Distributers (formerly FastShip Ltd.)' matches no approved vendor exactly; a name change the invoice declares about itself is verified with the vendor through our own records before the first payment."
   },
   {
    "file": "invoice_1012.txt",
@@ -496,11 +496,11 @@
    "flags": [
     "DUPLICATE_INVOICE",
     "OCR_CORRECTION",
-    "VENDOR_NAME_VARIANT"
+    "VENDOR_NAME_MISMATCH"
    ],
    "tier": "vp",
    "decision": "rejected",
-   "why": "Second copy of INV-1012, already paid from the PDF."
+   "why": "Second copy of INV-1012, which is already held for review."
   },
   {
    "file": "invoice_1013.json",
