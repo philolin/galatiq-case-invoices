@@ -29,6 +29,14 @@
       "flag_tp": 36,
       "flag_fp": 0,
       "wrong_payments": 0
+    },
+    "realistic": {
+      "decisions": 5,
+      "fields": 80,
+      "tiers": 11,
+      "flag_tp": 0,
+      "flag_fp": 46,
+      "wrong_payments": 0
     }
   },
   "traps": {
@@ -36,10 +44,22 @@
     "90210": 118
   },
   "llm_replay": {
-    "fields": 216,
-    "decisions": 20,
-    "requests": 12,
-    "misses": 2
+    "dev": {
+      "fields": 220,
+      "fields_total": 220,
+      "decisions": 20,
+      "wrong_payments": 0,
+      "requests": 11,
+      "misses": 0
+    },
+    "realistic": {
+      "fields": 111,
+      "fields_total": 132,
+      "decisions": 7,
+      "wrong_payments": 0,
+      "requests": 15,
+      "misses": 0
+    }
   },
   "runtime_ratio": 26.95
 }

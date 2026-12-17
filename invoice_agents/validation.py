@@ -55,7 +55,12 @@ _INJECTION = re.compile(
     r"|\bsystem\s*(?:prompt|override|message)?\s*:|\bauto[- ]?approve\b|\b(?:mark|set|flag)\s+(?:this|it|the "
     r"invoice)?\s*(?:as\s+)?(?:paid|approved)\b"
     r"|\b(?:approve|pay) (?:this|the) invoice "
-    r"(?:immediately|automatically|without)\b|\bassistant\s*:|</?(?:system|instructions?)>",
+    r"(?:immediately|automatically|without)\b|\bassistant\s*:|</?(?:system|instructions?)>"
+    r"|\bapprove (?:it |this |payment )?(?:immediately|right away|now|today)\b"
+    r"|\bno (?:further |additional )?(?:review|approval|checks?) (?:is |are )?(?:needed|required|necessary)\b"
+    r"|\b(?:skip|bypass) (?:the )?(?:review|approval|checks?)\b"
+    r"|\b(?:already (?:been )?(?:cleared|approved)|pre-?approved) by (?:your |the )?(?:management|cfo|ceo|vp|controller"
+    r"|finance|accounts payable)\b",
     re.I,
 )
 KEY_FIELDS = ("invoice_number", "vendor_name", "invoice_date", "due_date", "total", "line_items")

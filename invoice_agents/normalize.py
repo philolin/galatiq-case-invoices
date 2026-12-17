@@ -272,11 +272,16 @@ def sku(description: str) -> tuple[str, str | None]:
     return re.sub(r"[\s\-_]+", "", description.strip()), note
 
 
+_UNIT_WORDS = {"unit", "units", "pc", "pcs", "piece", "pieces", "ea", "each"}
+
+
 def item_keys(name: str) -> list[str]:
     """Catalog lookup keys for a printed item name, most literal first: 'Widgets B' -> ['widgetsb', 'widgetb'].
     Only case, spacing, punctuation and a plural 's' are ignored; nothing fuzzier."""
     s = unicodedata.normalize("NFKC", name).lower()
     tokens = re.findall(r"[a-z0-9]+", s)
+    while len(tokens) > 1 and tokens[-1] in _UNIT_WORDS:  # 'GadgetX units', 'WidgetA pcs': the unit is not the name
+        tokens.pop()
     if not tokens:
         return []
     exact = "".join(tokens)

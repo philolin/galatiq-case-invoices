@@ -236,7 +236,9 @@ class Pipeline:
         )
         audit("extract", f"parser:{doc.kind}", "parsed", {"invoice": inv.model_dump(mode="json")})
         llm_flags: list[Flag] = []
-        if self.llm is not None and doc.kind in ("text", "pdf") and inv.part is None:
+        gaps = reading_gaps(inv)
+        if self.llm is not None and inv.part is None and gaps:
+            audit("extract", "orchestrator", "ask llm", {"gaps": gaps})
             inv, llm_flags = self._llm_extract(self.llm, inv, doc.text, audit)
 
         if (
@@ -434,7 +436,17 @@ class Pipeline:
             record(d, {})
             return d.verdict
         try:
-            _, verdict = agents.approval_loop(self.llm, ctx, record)
+            decisions, verdict = agents.approval_loop(self.llm, ctx, record)
+            if verdict is Verdict.REJECT:  # only the rules reject; an AI objection goes to a person with its reasons
+                d = Decision(
+                    actor="policy:ai-objection",
+                    verdict=Verdict.NEEDS_HUMAN,
+                    rationale=(
+                        f"The AI approver would turn this invoice down: {decisions[-1].rationale} A person decides."
+                    ),
+                )
+                record(d, {})
+                return d.verdict
             return verdict
         except CassetteMiss as e:
             self.notes.append("LLM approval skipped: no recorded response for this request; rules approver used.")
@@ -652,6 +664,18 @@ def _steps(flags: list[Flag]) -> list[Step]:
 
 def _sentences(parts: list[str]) -> str:
     return " ".join(p.rstrip(".") + "." for p in parts)
+
+
+def reading_gaps(inv: Invoice) -> list[str]:
+    """Fields the rules reader left empty that a decision needs. The LLM is asked only when this is not empty,
+    so a document the rules read completely costs no call and keeps its rules reading."""
+    needed = ("vendor_name", "invoice_number", "invoice_date", "total")
+    gaps = [f for f in needed if getattr(inv, f) is None and f not in inv.unparsed]
+    if not inv.line_items:
+        gaps.append("line_items")
+    if inv.due_date is None and inv.payment_terms is None:
+        gaps.append("due_date")
+    return gaps
 
 
 def superseded_in_batch(paths: list[Path]) -> dict[str, str]:

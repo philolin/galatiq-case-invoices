@@ -1,0 +1,22 @@
+{
+  "key": "53cbf099911ac00caafe783f",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You extract accounts-payable invoices for Acme Corp (the buyer).\nCopy values exactly as printed; repair only obvious OCR confusions inside numbers or dates (letter O for zero,\nlowercase l for one) and list every repair in `corrections`. Never invent a value: use null when a field is\nabsent or unreadable, and never turn relative dates like 'yesterday' into a calendar date. Return JSON only."
+      },
+      {
+        "role": "user",
+        "content": "Document text:\n<<<\nFrom: Dana Whitfield <billing@widgetsinc.example>\nTo: ap@acmecorp.example\nSubject: Invoice INV-W-30117 - PO 4471\nDate: Mon, 9 Feb 2026 10:42:18 -0500\n\nHi Acme AP team,\n\nPlease find our invoice for last week's delivery below. Goods were signed\nfor by your receiving dock on Feb 5.\n\nInvoice no: INV-W-30117\nInvoice date: February 9, 2026\nYour PO: 4471\n\nItem: WidgetA   Qty: 6   Unit: $250.00   Ext: $1,500.00\nItem: WidgetB   Qty: 2   Unit: $500.00   Ext: $1,000.00\n\nAmount due: $2,500.00 (Two thousand five hundred dollars and 00/100)\n\nPayment is due within 30 days of the invoice date, i.e. by March 11, 2026.\nChecks payable to Widgets Inc.; ACH details are unchanged from our last invoice.\n\nThanks,\nDana Whitfield\nAccounts Receivable\nWidgets Inc.\n(555) 014-2210\n\n>>>"
+      }
+    ],
+    "tools": []
+  },
+  "reply": {
+    "content": "{\n  \"invoice_number\": \"INV-W-30117\",\n  \"revision\": null,\n  \"vendor_name\": \"Widgets Inc.\",\n  \"invoice_date\": \"2026-02-09\",\n  \"due_date\": \"2026-03-11\",\n  \"due_date_as_printed\": \"March 11, 2026\",\n  \"currency\": \"USD\",\n  \"payment_terms\": \"30 days of the invoice date\",\n  \"line_items\": [\n    {\n      \"description\": \"WidgetA\",\n      \"quantity\": \"6\",\n      \"unit_price\": \"250.00\",\n      \"amount\": \"1500.00\",\n      \"note\": null\n    },\n    {\n      \"description\": \"WidgetB\",\n      \"quantity\": \"2\",\n      \"unit_price\": \"500.00\",\n      \"amount\": \"1000.00\",\n      \"note\": null\n    }\n  ],\n  \"subtotal\": \"2500.00\",\n  \"tax_rate\": null,\n  \"tax\": null,\n  \"shipping\": null,\n  \"total\": \"2500.00\",\n  \"notes\": \"Checks payable to Widgets Inc.; ACH details are unchanged from our last invoice.\",\n  \"corrections\": []\n}",
+    "tool_calls": [],
+    "model": "gemini-3.5-flash-lite"
+  }
+}

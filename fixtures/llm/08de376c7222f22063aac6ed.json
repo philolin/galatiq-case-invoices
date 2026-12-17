@@ -1,0 +1,63 @@
+{
+  "key": "08de376c7222f22063aac6ed",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are the VP of Operations at Acme Corp reviewing an invoice routed to you for approval."
+      },
+      {
+        "role": "user",
+        "content": "Acme AP approval policy (enforced in code before you see the invoice):\n- Under $5,000 with no issues: auto-approved without you. $5,000-$25,000: VP review. Over $25,000: CFO review plus a second critique.\n- Anything a check flags never reaches you: invalid data, duplicate copies and products we do not buy are rejected by rule; stock shortfalls,\n  unknown items, price over catalog, non-USD currency, unknown vendors, early due dates, fraud signals and missing data are held for a person by rule.\n- You decide approve, reject, or needs_human for what remains. Approve only when the invoice is consistent with inventory, the vendor's history, and the catalog. Payment amount is fixed by code; you cannot change it.\n\nInvoice routed to you (VP tier):\n{\n \"tier\": \"vp\",\n \"invoice\": {\n  \"invoice_number\": \"MW-88031\",\n  \"revision\": null,\n  \"vendor_name\": \"MegaWidgets Corp\",\n  \"vendor_address\": null,\n  \"invoice_date\": \"2026-05-19\",\n  \"due_date\": \"2026-06-18\",\n  \"currency\": \"USD\",\n  \"payment_terms\": \"Net 30\",\n  \"line_items\": [\n   {\n    \"description\": \"WidgetA\",\n    \"sku\": \"WidgetA\",\n    \"quantity\": \"10\",\n    \"unit_price\": \"275.00\",\n    \"amount\": \"2750.00\",\n    \"note\": null,\n    \"kind\": \"goods\",\n    \"discount\": null,\n    \"tax\": null,\n    \"pack\": null\n   },\n   {\n    \"description\": \"WidgetB\",\n    \"sku\": \"WidgetB\",\n    \"quantity\": \"5\",\n    \"unit_price\": \"500.00\",\n    \"amount\": \"2500.00\",\n    \"note\": null,\n    \"kind\": \"goods\",\n    \"discount\": null,\n    \"tax\": null,\n    \"pack\": null\n   }\n  ],\n  \"subtotal\": \"5250.00\",\n  \"tax_rate\": null,\n  \"tax\": null,\n  \"shipping\": null,\n  \"discount\": null,\n  \"total\": \"5250.00\",\n  \"notes\": null,\n  \"document_type\": \"invoice\",\n  \"amount_in_words\": null,\n  \"payee\": null,\n  \"part\": null,\n  \"interpretations\": []\n },\n \"validation_flags\": []\n}\n\nVerify what matters with the tools, then call submit_decision."
+      }
+    ],
+    "tools": [
+      "lookup_inventory",
+      "lookup_vendor",
+      "vendor_history",
+      "approval_policy",
+      "submit_decision"
+    ]
+  },
+  "reply": {
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "call_4329504601812085159",
+        "name": "lookup_vendor",
+        "arguments": "{\"name\":\"MegaWidgets Corp\"}",
+        "extra": {
+          "google": {
+            "thought_signature": "EqMBCqABAVjVB3uSEDGI4JipbaFY/vVm7vzocjEGIrqSqvuJBQJzgE3ODOdD5Qvez3tdI17kOOEMaH9FT7EaBqISGtNJqhCiEMuaR4aNU28Mm0zVA71F/LWZFdK3UE0Rl0dI0zWWlPfcGJ7Ai2ZM/wvrERZiWKutn2HMaER5CoNeyty75LtumbOVTnRd6u5hSsqO5KRjoVJ/tzFAb209PXkkWABQPw=="
+          }
+        }
+      },
+      {
+        "id": "call_4329504601812085950",
+        "name": "vendor_history",
+        "arguments": "{\"name\":\"MegaWidgets Corp\"}",
+        "extra": null
+      },
+      {
+        "id": "call_4329504601812086741",
+        "name": "lookup_inventory",
+        "arguments": "{\"sku\":\"WidgetA\"}",
+        "extra": null
+      },
+      {
+        "id": "call_4329504601812083436",
+        "name": "lookup_inventory",
+        "arguments": "{\"sku\":\"WidgetB\"}",
+        "extra": null
+      },
+      {
+        "id": "call_4329504601812084227",
+        "name": "approval_policy",
+        "arguments": "{}",
+        "extra": null
+      }
+    ],
+    "model": "gemini-3.5-flash-lite"
+  }
+}

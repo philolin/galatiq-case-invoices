@@ -8,7 +8,8 @@ Guards:
   dev      every dev invoice gets the decision and exactly the flags in docs/hand-check.md; paid count and total match
   gold     on dev, eval/heldout and eval/heldout2: 0 wrong payments, and decisions, fields, tiers and flag hits
            no lower (flag false alarms no higher) than the baseline
-  llm      replay of the recorded LLM responses: extraction field accuracy no lower, requests no more, misses no more
+  llm      replay of the recorded LLM responses on dev and eval/realistic: fields and decisions no lower,
+           0 wrong payments, requests and misses no more
   offline  the default CLI run opens no network connection and makes no LLM call
   runtime  deciding 118 invoices takes no longer than 1.5x the baseline, measured against a fixed CPU workload
   money    the dev folder run twice, and a renamed copy, sends exactly one transfer per paid invoice
@@ -48,7 +49,9 @@ GOLD_SETS = {
     "dev": ("eval/gold.json", "data/invoices"),
     "heldout": ("eval/heldout/gold.json", "eval/heldout/invoices"),
     "heldout2": ("eval/heldout2/gold.json", "eval/heldout2/invoices"),
+    "realistic": ("eval/realistic/gold.json", "eval/realistic/invoices"),
 }
+LLM_SETS = ("dev", "realistic")  # the sets with recorded LLM responses in fixtures/llm
 TRAP_SEEDS = (4721, 90210)
 # Higher is better for these numbers; every other number in a gold row must not rise.
 HIGHER = {"decisions", "fields", "tiers", "flag_tp"}
@@ -137,34 +140,52 @@ def guard_gold(rep: Report, base: dict) -> None:
             rep.check("gold", f"{name} {k} ({'no lower' if k in HIGHER else 'no higher'})", was[k], now[k], ok)
 
 
-def replay_score() -> tuple[dict, Cassette]:
+def replay_numbers(name: str) -> dict:
+    """Score one set with the recorded LLM responses: fields, decisions, wrong payments, requests, misses."""
     llm = Cassette(CASSETTE_DIR)
-    gold = score.load_gold(ROOT / "eval/gold.json")
-    results = _batch(ROOT / "data/invoices", list(dict.fromkeys(g["file"].split("#")[0] for g in gold)), llm)
-    return score.score(gold, results), llm
+    gold_path, folder = GOLD_SETS[name]
+    gold = score.load_gold(ROOT / gold_path)
+    results = _batch(ROOT / folder, list(dict.fromkeys(g["file"].split("#")[0] for g in gold)), llm)
+    s = score.score(gold, results)
+    return {
+        "fields": s["field_accuracy"]["correct"],
+        "fields_total": s["field_accuracy"]["total"],
+        "decisions": s["decision"]["correct"],
+        "wrong_payments": len(s["unsafe_payments"]),
+        "requests": llm.hits + len(llm.misses),
+        "misses": len(llm.misses),
+    }
 
 
 def guard_llm(rep: Report, base: dict) -> None:
-    s, llm = replay_score()
-    was, calls = base["llm_replay"], llm.hits + len(llm.misses)
-    fa = s["field_accuracy"]
-    rep.check(
-        "llm",
-        "replay extraction fields (no lower)",
-        f"{was['fields']}/{fa['total']}",
-        f"{fa['correct']}/{fa['total']}",
-        fa["correct"] >= was["fields"],
-    )
-    rep.check(
-        "llm",
-        "replay decisions (no lower)",
-        was["decisions"],
-        s["decision"]["correct"],
-        s["decision"]["correct"] >= was["decisions"],
-    )
-    rep.check("llm", "replay wrong payments", 0, len(s["unsafe_payments"]), not s["unsafe_payments"])
-    rep.check("llm", "replay requests (no more)", was["requests"], calls, calls <= was["requests"])
-    rep.check("llm", "replay misses (no more)", was["misses"], len(llm.misses), len(llm.misses) <= was["misses"])
+    for name in LLM_SETS:
+        now, was = replay_numbers(name), base["llm_replay"][name]
+        tot = now["fields_total"]
+        rep.check(
+            "llm",
+            f"{name} replay fields (no lower)",
+            f"{was['fields']}/{tot}",
+            f"{now['fields']}/{tot}",
+            now["fields"] >= was["fields"],
+        )
+        rep.check(
+            "llm",
+            f"{name} replay decisions (no lower)",
+            was["decisions"],
+            now["decisions"],
+            now["decisions"] >= was["decisions"],
+        )
+        rep.check("llm", f"{name} replay wrong payments", 0, now["wrong_payments"], now["wrong_payments"] == 0)
+        rep.check(
+            "llm",
+            f"{name} replay requests (no more)",
+            was["requests"],
+            now["requests"],
+            now["requests"] <= was["requests"],
+        )
+        rep.check(
+            "llm", f"{name} replay misses (no more)", was["misses"], now["misses"], now["misses"] <= was["misses"]
+        )
 
 
 def guard_offline(rep: Report, base: dict) -> None:
@@ -302,13 +323,7 @@ def measure() -> dict:
     out: dict = {"gold": {}, "traps": {}}
     for name, (gold, inv) in GOLD_SETS.items():
         out["gold"][name] = _gold_numbers(score.run(ROOT / gold, ROOT / inv, "off", INVENTORY)[0])
-    s, llm = replay_score()
-    out["llm_replay"] = {
-        "fields": s["field_accuracy"]["correct"],
-        "decisions": s["decision"]["correct"],
-        "requests": llm.hits + len(llm.misses),
-        "misses": len(llm.misses),
-    }
+    out["llm_replay"] = {name: replay_numbers(name) for name in LLM_SETS}
     for seed in TRAP_SEEDS:
         with tempfile.TemporaryDirectory() as tmp:
             intents = build_folder(seed, Path(tmp), blind=True)
@@ -326,17 +341,15 @@ def ratchet(base: dict) -> dict:
         for k, v in row.items():
             if k == "wrong_payments":
                 continue
-            b = base["gold"][name][k]
+            b = base["gold"].setdefault(name, dict(row))[k]
             base["gold"][name][k] = max(b, v) if k in HIGHER else min(b, v)
-    lr = base["llm_replay"]
-    lr["fields"], lr["decisions"] = (
-        max(lr["fields"], now["llm_replay"]["fields"]),
-        max(lr["decisions"], now["llm_replay"]["decisions"]),
-    )
-    lr["requests"], lr["misses"] = (
-        min(lr["requests"], now["llm_replay"]["requests"]),
-        min(lr["misses"], now["llm_replay"]["misses"]),
-    )
+    for name, n in now["llm_replay"].items():
+        lr = base["llm_replay"].setdefault(name, dict(n))
+        for k in ("fields", "decisions"):
+            lr[k] = max(lr[k], n[k])
+        for k in ("requests", "misses"):
+            lr[k] = min(lr[k], n[k])
+        lr["fields_total"], lr["wrong_payments"] = n["fields_total"], 0
     for seed, v in now["traps"].items():
         base["traps"][seed] = max(base["traps"].get(seed, 0), v)
     return base

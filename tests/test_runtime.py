@@ -408,7 +408,12 @@ def raise_llm_error(messages):
     ],
     ids=["timeout", "bad json three times", "invented field"],
 )
-def test_llm_extraction_failure_falls_back_to_the_parser_and_still_decides(inventory, ledger, replies, note, told):
+def test_llm_extraction_failure_falls_back_to_the_parser_and_still_decides(
+    inventory, ledger, replies, note, told, monkeypatch
+):
+    from invoice_agents import orchestrator
+
+    monkeypatch.setattr(orchestrator, "reading_gaps", lambda inv: ["forced by the test"])
     llm = Script(*[r if callable(r) else Reply(content=r) for r in replies])
     r = Pipeline(Reference(inventory), ledger, llm).run(INVOICES / "invoice_1011.pdf")
     assert r.outcome is Outcome.PAID and r.invoice.total == 3000

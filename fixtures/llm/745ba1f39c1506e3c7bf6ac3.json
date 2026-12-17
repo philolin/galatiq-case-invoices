@@ -1,0 +1,63 @@
+{
+  "key": "745ba1f39c1506e3c7bf6ac3",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are Acme's AP controller. Critique the approver's decision: check every claim against the tools, look for anything the approver missed (price premiums, partial-stock risk, unusual quantities, vendor history), and say whether you agree."
+      },
+      {
+        "role": "user",
+        "content": "Acme AP approval policy (enforced in code before you see the invoice):\n- Under $5,000 with no issues: auto-approved without you. $5,000-$25,000: VP review. Over $25,000: CFO review plus a second critique.\n- Anything a check flags never reaches you: invalid data, duplicate copies and products we do not buy are rejected by rule; stock shortfalls,\n  unknown items, price over catalog, non-USD currency, unknown vendors, early due dates, fraud signals and missing data are held for a person by rule.\n- You decide approve, reject, or needs_human for what remains. Approve only when the invoice is consistent with inventory, the vendor's history, and the catalog. Payment amount is fixed by code; you cannot change it.\n\nInvoice:\n{\n \"tier\": \"vp\",\n \"invoice\": {\n  \"invoice_number\": \"MW-88031\",\n  \"revision\": null,\n  \"vendor_name\": \"MegaWidgets Corp\",\n  \"vendor_address\": null,\n  \"invoice_date\": \"2026-05-19\",\n  \"due_date\": \"2026-06-18\",\n  \"currency\": \"USD\",\n  \"payment_terms\": \"Net 30\",\n  \"line_items\": [\n   {\n    \"description\": \"WidgetA\",\n    \"sku\": \"WidgetA\",\n    \"quantity\": \"10\",\n    \"unit_price\": \"275.00\",\n    \"amount\": \"2750.00\",\n    \"note\": null,\n    \"kind\": \"goods\",\n    \"discount\": null,\n    \"tax\": null,\n    \"pack\": null\n   },\n   {\n    \"description\": \"WidgetB\",\n    \"sku\": \"WidgetB\",\n    \"quantity\": \"5\",\n    \"unit_price\": \"500.00\",\n    \"amount\": \"2500.00\",\n    \"note\": null,\n    \"kind\": \"goods\",\n    \"discount\": null,\n    \"tax\": null,\n    \"pack\": null\n   }\n  ],\n  \"subtotal\": \"5250.00\",\n  \"tax_rate\": null,\n  \"tax\": null,\n  \"shipping\": null,\n  \"discount\": null,\n  \"total\": \"5250.00\",\n  \"notes\": null,\n  \"document_type\": \"invoice\",\n  \"amount_in_words\": null,\n  \"payee\": null,\n  \"part\": null,\n  \"interpretations\": []\n },\n \"validation_flags\": []\n}\n\nApprover decision: reject\nRationale: The invoice is for $5,250.00 and requires VP review. However, the unit price for WidgetA on the invoice is $275.00, which is higher than the catalog unit price of $250.00. Per policy, we only approve when the invoice is consistent with the catalog and inventory, so this discrepancy must be addressed.\nEvidence cited: [\"MegaWidgets Corp is a valid vendor (lookup_vendor)\", \"WidgetA catalog unit price is 250.00, but invoice unit price is 275.00 (lookup_inventory)\", \"WidgetB catalog unit price is 500.00, matching invoice unit price (lookup_inventory)\"]\n\nVerify with the tools, then call submit_critique."
+      }
+    ],
+    "tools": [
+      "lookup_inventory",
+      "lookup_vendor",
+      "vendor_history",
+      "approval_policy",
+      "submit_critique"
+    ]
+  },
+  "reply": {
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "call_2864923737063023161",
+        "name": "lookup_vendor",
+        "arguments": "{\"name\":\"MegaWidgets Corp\"}",
+        "extra": {
+          "google": {
+            "thought_signature": "EqQBCqEBAVjVB3t5+rRcVYI/AeTADcD4Ckf5MRu4MB0d4oNvg64sXKf3V0ae1oXHmiBhOjGAro2Ai1J2uVyUyNjOQk2x64hkAZWttnQB8gnFu/r0S3ncsWdruB8OeLY0Csv+hgCxhLXtNc4hKywk5WP3USINrYew2mnoN5dTRlTYt+ptS3YILx+psvzC1wVOGUooWDwgBXdJ4Je/2OAUhrgRLCRGqUo="
+          }
+        }
+      },
+      {
+        "id": "call_2864923737063025512",
+        "name": "lookup_inventory",
+        "arguments": "{\"sku\":\"WidgetA\"}",
+        "extra": null
+      },
+      {
+        "id": "call_2864923737063023767",
+        "name": "lookup_inventory",
+        "arguments": "{\"sku\":\"WidgetB\"}",
+        "extra": null
+      },
+      {
+        "id": "call_2864923737063026118",
+        "name": "vendor_history",
+        "arguments": "{\"name\":\"MegaWidgets Corp\"}",
+        "extra": null
+      },
+      {
+        "id": "call_2864923737063024373",
+        "name": "approval_policy",
+        "arguments": "{}",
+        "extra": null
+      }
+    ],
+    "model": "gemini-3.5-flash-lite"
+  }
+}

@@ -99,8 +99,11 @@ def test_critique_can_change_the_outcome(inventory, ledger):
         ("vp-approver", Verdict.APPROVE, None),
         ("critic:controller", Verdict.REJECT, None),
         ("vp-approver", Verdict.REJECT, Verdict.APPROVE),
+        ("policy:ai-objection", Verdict.NEEDS_HUMAN, None),
     ]
-    assert r.outcome is Outcome.REJECTED and r.payment is None
+    # Only the rules reject an invoice; the AI's objection, with its reasons, goes to a person.
+    assert r.outcome is Outcome.HELD and r.payment is None
+    assert "no purchase order behind this" in r.decisions[-1].rationale
 
 
 def test_no_consensus_goes_to_a_human(inventory, ledger):
@@ -214,10 +217,12 @@ def test_auto_mode_picks_the_provider_whose_key_is_set(monkeypatch, tmp_path):
     assert llm_mod.make_llm("auto", tmp_path) is None
 
 
-def test_parser_and_llm_disagreeing_on_a_key_field_holds_the_invoice(inventory, ledger):
+def test_parser_and_llm_disagreeing_on_a_key_field_holds_the_invoice(inventory, ledger, monkeypatch):
     """The only way LOW_CONFIDENCE fires: the rules parser and the LLM read a key field differently."""
+    from invoice_agents import orchestrator
     from invoice_agents.domain import FlagCode
 
+    monkeypatch.setattr(orchestrator, "reading_gaps", lambda inv: ["forced by the test"])
     read = {
         "invoice_number": "INV-1001",
         "vendor_name": "Widgets Inc.",
@@ -242,3 +247,15 @@ def test_parser_and_llm_disagreeing_on_a_key_field_holds_the_invoice(inventory, 
     )
     low = next(f for f in r.flags if f.code is FlagCode.LOW_CONFIDENCE)
     assert low.field == "due_date" and r.outcome is Outcome.HELD and r.payment is None
+
+
+def test_the_llm_is_asked_only_when_the_rules_reading_has_a_gap(inventory, ledger, tmp_path):
+    complete = Script()  # any call would fail: Script has no replies
+    r = Pipeline(Reference(inventory), ledger, complete).run(INVOICES / "invoice_1011.pdf")
+    assert r.outcome is Outcome.PAID and complete.requests == []
+
+    gap = tmp_path / "no_lines.txt"
+    gap.write_text("INVOICE INV-7001\nVendor: Widgets Inc.\nDate: 2026-01-15\nDue: 2026-01-30\nTotal: $500.00\n")
+    asked = Script(Reply(content="{not json"), Reply(content="{not json"), Reply(content="{not json"))
+    r = Pipeline(Reference(inventory), ledger, asked).run(gap)
+    assert len(asked.requests) >= 1 and r.outcome is Outcome.HELD and r.payment is None
