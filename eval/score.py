@@ -56,30 +56,40 @@ def score(gold: list[dict], results: list[RunResult]) -> dict:
     unsafe_payments, missed_payments = [], []
     misses = []
     for g in gold:
-        r = by_file[g["file"]]
+        r = by_file.get(g["file"])
+        if r is None:
+            misses.append(f"{g['file']}: no result (the file was not split or named as gold expects)")
+            decision[1] += 1
+            continue
         pred = predicted(r)
+        exhaustive = all(f in g for f in FIELDS)  # sparse gold lists only the flags that must fire
         for f in FIELDS:
+            if f not in g:
+                continue
             ok = _norm(f, pred[f]) == _norm(f, g[f])
             field_hits[f][0] += ok
             field_hits[f][1] += 1
             if not ok:
                 misses.append(f"{g['file']}: {f} expected {g[f]!r} got {pred[f]!r}")
         want, got = set(g["flags"]), {f.code.value for f in r.flags}
-        for code in want | got:
+        for code in (want | got) if exhaustive else want:
             key = "tp" if code in want and code in got else ("fn" if code in want else "fp")
             flag_counts[code][key] += 1
             if key != "tp":
                 misses.append(f"{g['file']}: flag {code} {'missed' if key == 'fn' else 'spurious'}")
-        if r.outcome.value == "paid" and (g["decision"] != "paid" or _norm("total", r.payment["amount"]) != _norm("total", g["total"])):
+        if r.outcome.value == "paid" and (g["decision"] != "paid" or _norm("total", r.payment["amount"]) != _norm("total", g.get("pay_amount", g["total"]))):
             unsafe_payments.append(g["file"])  # paid when it should not be, or paid the wrong amount
         if g["decision"] == "paid" and r.outcome.value != "paid":
             missed_payments.append(g["file"])
         decision[0] += r.outcome.value == g["decision"]
         decision[1] += 1
+        if r.outcome.value != g["decision"]:
+            misses.append(f"{g['file']}: decision expected {g['decision']} got {r.outcome.value}"
+                          + ("" if r.outcome.value == "paid" else f" ({'; '.join(r.reasons)[:160]})"))
+        if "tier" not in g:
+            continue
         tier[0] += (r.tier.value if r.tier else None) == g["tier"]
         tier[1] += 1
-        if r.outcome.value != g["decision"]:
-            misses.append(f"{g['file']}: decision expected {g['decision']} got {r.outcome.value}")
         if (r.tier.value if r.tier else None) != g["tier"]:
             misses.append(f"{g['file']}: tier expected {g['tier']} got {r.tier}")
     flags = {}
@@ -103,6 +113,12 @@ def score(gold: list[dict], results: list[RunResult]) -> dict:
     }
 
 
+def load_gold(path: Path) -> list[dict]:
+    """eval/gold.json style ({"invoices": [...]}) or a bare list, as eval/traps.py writes its intent file."""
+    data = json.loads(path.read_text())
+    return data["invoices"] if isinstance(data, dict) else data
+
+
 def _ratio(a: int, b: int) -> str:
     return f"{a}/{b}" if b else "n/a"
 
@@ -111,6 +127,8 @@ def _pct(frac: str) -> str:
     if frac == "n/a":
         return "   n/a"
     a, b = map(int, frac.split("/"))
+    if b == 0:
+        return "   n/a"
     return f"{100 * a / b:6.2f}%"  # two decimals, never rounded up to a whole number
 
 
@@ -159,10 +177,10 @@ def report(s: dict, title: str) -> None:
 
 
 def run(gold_path: Path, invoices: Path, llm_mode: str, inventory: Path) -> tuple[dict, list[RunResult]]:
-    gold = json.loads(gold_path.read_text())["invoices"]
+    gold = load_gold(gold_path)
     with tempfile.TemporaryDirectory() as tmp:
         pipeline = Pipeline(Reference(inventory), Ledger(Path(tmp) / "score.db"), make_llm(llm_mode))
-        results = pipeline.run_batch([invoices / g["file"] for g in gold])
+        results = pipeline.run_batch([invoices / f for f in dict.fromkeys(g["file"].split("#")[0] for g in gold)])
     s = score(gold, results)
     groups = sorted({g["layout"] for g in gold if "layout" in g})
     if groups:

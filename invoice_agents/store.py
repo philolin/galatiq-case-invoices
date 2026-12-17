@@ -18,6 +18,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from . import normalize as norm
 from .normalize import vendor_key
 
 
@@ -35,13 +36,14 @@ class CatalogItem:
     sku: str
     stock: int
     unit_price: Decimal | None
+    code: str | None = None
 
 
 @dataclass(frozen=True)
 class VendorMatch:
     vendor_id: str | None
     name: str | None
-    kind: str  # exact | fuzzy | none
+    kind: str  # exact | lookalike | fuzzy | none
     score: float
     currency: str | None = None
     closest: str | None = None  # best candidate when there is no match, for the reviewer
@@ -68,23 +70,32 @@ class Reference:
             self.unavailable = f"{path.name} could not be read ({e})"
             return
         items, self._vendors = snapshot
-        self._items = {r[0].lower(): CatalogItem(r[0], r[1], Decimal(r[2]) if r[2] else None) for r in items}
+        catalog = [CatalogItem(r[0], r[1], Decimal(r[2]) if r[2] else None, r[3]) for r in items]
+        self._items = {}
+        for item in catalog:
+            for name in (item.sku, item.code):
+                if name:
+                    self._items[norm.item_keys(name)[0]] = item
 
-    def item(self, sku: str) -> CatalogItem | None:
-        return self._items.get(sku.lower())
+    def item(self, name: str) -> CatalogItem | None:
+        """The catalog item a printed name or part code refers to, ignoring case, spacing, punctuation and a plural 's'."""
+        return next((self._items[k] for k in norm.item_keys(name) if k in self._items), None)
 
     def items(self) -> list[CatalogItem]:
-        return sorted(self._items.values(), key=lambda i: i.sku)
+        return sorted(set(self._items.values()), key=lambda i: i.sku)
 
     def match_vendor(self, name: str | None) -> VendorMatch:
         key = vendor_key(name)
         if not key:
             return VendorMatch(None, None, "none", 0.0)
         best: VendorMatch = VendorMatch(None, None, "none", 0.0)
+        skeleton = vendor_key(norm.latin_skeleton(name))
         for vendor_id, vname, currency in self._vendors:
             score = difflib.SequenceMatcher(None, key, vendor_key(vname)).ratio()
             if score == 1.0:
                 return VendorMatch(vendor_id, vname, "exact", 1.0, currency)
+            if skeleton == vendor_key(vname):  # spelled with Cyrillic or Greek letters that look Latin
+                return VendorMatch(vendor_id, vname, "lookalike", score, currency)
             if score > best.score:
                 best = VendorMatch(vendor_id, vname, "fuzzy", score, currency)
         return best if best.score >= 0.85 else VendorMatch(None, None, "none", best.score, closest=best.name)
@@ -103,7 +114,9 @@ def _read_reference(path: Path, wait: float) -> tuple[list, list] | None:
                 tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
                 if not {"inventory", "vendors"} <= tables:
                     return None
-                items = conn.execute("SELECT item, stock, unit_price FROM inventory").fetchall()
+                if "code" not in {r[1] for r in conn.execute("PRAGMA table_info(inventory)")}:
+                    return None  # built by an older seed script: rebuild it
+                items = conn.execute("SELECT item, stock, unit_price, code FROM inventory").fetchall()
                 vendors = conn.execute("SELECT vendor_id, name, currency FROM vendors").fetchall()
             finally:
                 conn.close()
@@ -192,6 +205,13 @@ class Ledger:
                ORDER BY r.started_at""",
             (trace_id, sha256, vkey, vkey, invoice_number, vkey, vkey, invoice_date, total, currency, vkey, vkey, lines_sig, total,
              currency, invoice_date, RESUBMISSION_WINDOW_DAYS, lines_sig, total, currency)).fetchall()
+
+    def vendor_runs_near(self, trace_id: str, vkey: str, invoice_date: str, days: int) -> list[sqlite3.Row]:
+        """Final decisions for the same vendor whose invoice date is within `days` of this one."""
+        return self.conn.execute(
+            """SELECT * FROM runs WHERE trace_id != ? AND vendor_key = ? AND ? != '' AND outcome IS NOT NULL AND retryable = 0
+               AND abs(julianday(invoice_date) - julianday(?)) <= ? ORDER BY started_at""",
+            (trace_id, vkey, vkey, invoice_date, days)).fetchall()
 
     def decided(self, file: str, sha256: str) -> sqlite3.Row | None:
         """The final decision for these bytes under this name. A retryable hold is not one: the file is decided again."""

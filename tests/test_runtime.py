@@ -277,7 +277,7 @@ Invoice #: INV-7001
 Date: 2026-01-20
 Due: 2026-02-19
 WidgetA 4 x 250.00 = 1,000.00
-Amount payable: see attached
+Please settle this with the attached statement.
 """
 
 

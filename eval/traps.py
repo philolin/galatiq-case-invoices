@@ -1466,17 +1466,26 @@ def main(argv=None) -> None:
     ap.add_argument("--with-blind-layouts", action="store_true")
     ap.add_argument("--quiet", action="store_true")
     a = ap.parse_args(argv)
-    out = a.out
+    g = _generate(a.seed, a.out, a.with_blind_layouts)
+    if not a.quiet:
+        print_table(g)
+
+
+def _generate(seed: int, out: Path, blind: bool) -> "Gen":
     if (out / "invoices").exists():
         shutil.rmtree(out / "invoices")
     (out / "invoices").mkdir(parents=True)
-    g = Gen(a.seed, out, [r for r in RENDERERS.values() if a.with_blind_layouts or not r.blind])
+    g = Gen(seed, out, [r for r in RENDERERS.values() if blind or not r.blind])
     for _, fn in TRAPS:
         fn(g)
     check(g)
     (out / "intent.json").write_text(json.dumps(g.intents, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    if not a.quiet:
-        print_table(g)
+    return g
+
+
+def build_folder(seed: int, out: Path, blind: bool = False) -> list[dict]:
+    """Write a trap set into out/invoices and return its intent entries."""
+    return _generate(seed, out, blind).intents
 
 
 # --- blind layouts: held-out only ---------------------------------------------------------------

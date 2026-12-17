@@ -3,6 +3,7 @@ writing an audit event at every stage. Any failure ends in the human review queu
 from __future__ import annotations
 
 import hashlib
+from datetime import date
 import traceback
 import uuid
 from dataclasses import dataclass, field
@@ -14,13 +15,12 @@ from pydantic import BaseModel, Field, computed_field
 from . import agents, normalize as norm
 from .domain import (OWNER, RETRYABLE, UNCERTAIN_EXTRACTION, VERDICT_OUTCOME, Decision, Flag, FlagCode, Invoice, Outcome, Severity, Team, Tier, Verdict,
                      gate, money, tier_for)
-from .ingest import UnreadableDocument, parse, read_document
+from .ingest import Document, UnreadableDocument, parse, read_document
 from .llm import LLM, CassetteMiss, LLMError, StructuredOutputError
 from .payment import PaymentNotConfirmed, PaymentRefused, PaymentResult, pay
 from .store import Ledger, Reference, VendorMatch
 from .validation import lines_signature, validate
 
-SUPPORTED = {".txt", ".pdf", ".json", ".csv", ".xml", ".eml", ".md"}
 
 
 class Step(BaseModel):
@@ -61,33 +61,57 @@ class Pipeline:
     ledger: Ledger
     llm: LLM | None = None
     notes: list[str] = field(default_factory=list)
+    today: date = field(default_factory=date.today)
 
     def run_batch(self, paths: list[Path]) -> list[RunResult]:
-        return [self.run(p) for p in paths]
+        return [r for p in paths for r in self.run_file(p)]
 
     def run(self, path: Path) -> RunResult:
-        """Decide one file. Running the same file again (same name, same bytes) returns the earlier decision
-        and redoes nothing, so a second batch run converges on the first one's ledger and pays nothing new."""
+        """Decide a file that holds one invoice. A file with several gives several results: use run_file."""
+        (result,) = self.run_file(path)
+        return result
+
+    def run_file(self, path: Path) -> list[RunResult]:
+        """Decide every invoice in one file. Running the same file again (same name, same bytes) returns the earlier
+        decisions and redoes nothing, so a second batch run converges on the first one's ledger and pays nothing new."""
         try:
             sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
         except OSError:
             sha256 = None  # unreadable: decided below like any other file, so it is held and the batch goes on
-        earlier = self.ledger.decided(path.name, sha256) if sha256 else None
+        try:
+            doc = read_document(path)
+            invoices: list[Invoice | None] = parse(doc)
+            problem: Exception | None = None
+        except UnreadableDocument as e:
+            doc, invoices, problem = None, [None], e
+        except Exception as e:  # a parser bug: contained like any other internal error
+            doc, invoices, problem = None, [None], e
+        results = []
+        for i, inv in enumerate(invoices, 1):
+            unit = path.name if len(invoices) == 1 else f"{path.name}#{i}"
+            unit_sha = sha256 if len(invoices) == 1 or sha256 is None else hashlib.sha256(f"{sha256}#{i}".encode()).hexdigest()
+            results.append(self._run_unit(unit, unit_sha, doc, inv, problem))
+        return results
+
+    def _run_unit(self, unit: str, sha256: str | None, doc: Document | None, inv: Invoice | None, problem: Exception | None) -> RunResult:
+        earlier = self.ledger.decided(unit, sha256) if sha256 else None
         if earlier is not None:
-            self.ledger.audit(earlier["trace_id"], "rerun", "orchestrator", "already decided", {"file": path.name, "sha256": sha256})
+            self.ledger.audit(earlier["trace_id"], "rerun", "orchestrator", "already decided", {"file": unit, "sha256": sha256})
             return RunResult.model_validate_json(earlier["result_json"]).model_copy(update={"decided_earlier": True})
         trace_id = uuid.uuid4().hex[:12]
         self.notes = []
         audit = lambda stage, actor, verdict, evidence: self.ledger.audit(trace_id, stage, actor, verdict, evidence)
-        self.ledger.start_run(trace_id, path.name, sha256)
+        self.ledger.start_run(trace_id, unit, sha256)
         try:
-            result = self._run(trace_id, path, audit)
+            if problem is not None and not isinstance(problem, UnreadableDocument):
+                raise problem
+            result = self._run(trace_id, unit, sha256, doc, inv, problem, audit)
         except Exception as e:  # last line of defense: one bad invoice never stops a batch
             self._safe_audit(audit, "error", "orchestrator", "exception", {"error": repr(e), "traceback": traceback.format_exc()})
             sent = self.ledger.conn.execute("SELECT * FROM payments WHERE trace_id = ?", (trace_id,)).fetchone()
             paid_note = (f"A payment of {sent['amount']} {sent['currency']} ({sent['status']}, transfer {sent['confirmation']}) was already made for this run; verify it before acting."
                          if sent else "Nothing was paid.")
-            result = RunResult(trace_id=trace_id, file=path.name, outcome=Outcome.HELD, error=repr(e),
+            result = RunResult(trace_id=trace_id, file=unit, outcome=Outcome.HELD, error=repr(e),
                                reasons=[f"The system hit an internal error ({type(e).__name__}) while processing this file. {paid_note}"],
                                next_steps=[Step(who=Team.AP, what="Process this invoice by hand and report the error to IT.")])
         result.notes = self.notes
@@ -101,23 +125,20 @@ class Pipeline:
         except Exception:
             pass  # the error path must not raise; the run row and review queue still record the failure
 
-    def _run(self, trace_id: str, path: Path, audit) -> RunResult:
+    def _run(self, trace_id: str, unit: str, sha256: str | None, doc: Document | None, inv: Invoice | None,
+             problem: UnreadableDocument | None, audit) -> RunResult:
         llm_label = self.llm.label if self.llm else "off"
-        try:
-            doc = read_document(path)
-        except UnreadableDocument as e:
-            flag = Flag(code=FlagCode.UNREADABLE_DOCUMENT, field="document", message=f"The file could not be read ({e})",
+        if problem is not None:
+            flag = Flag(code=FlagCode.UNREADABLE_DOCUMENT, field="document", message=f"The file could not be read ({problem})",
                         action="Open the original file and enter the invoice by hand, or ask the vendor to send it again.")
-            audit("ingest", "reader", "unreadable", {"error": str(e)})
-            r = RunResult(trace_id=trace_id, file=path.name, flags=[flag], outcome=Outcome.HELD, llm=llm_label, confidence=0.0)
+            audit("ingest", "reader", "unreadable", {"error": str(problem)})
+            r = RunResult(trace_id=trace_id, file=unit, flags=[flag], outcome=Outcome.HELD, llm=llm_label, confidence=0.0)
             r.reasons, r.also_found, r.next_steps = explain(r)
             return r
-        audit("ingest", "reader", "read", {"kind": doc.kind, "sha256": doc.sha256, "chars": len(doc.text)})
-
-        inv = parse(doc)
+        audit("ingest", "reader", "read", {"kind": doc.kind, "sha256": doc.sha256, "chars": len(doc.text), "part": inv.part})
         audit("extract", f"parser:{doc.kind}", "parsed", {"invoice": inv.model_dump(mode="json")})
         llm_flags: list[Flag] = []
-        if self.llm is not None and doc.kind in ("text", "pdf"):
+        if self.llm is not None and doc.kind in ("text", "pdf") and inv.part is None:
             inv, llm_flags = self._llm_extract(inv, doc.text, audit)
 
         if self.ref.unavailable:  # nothing can be checked against inventory or the vendor master: hold, and decide again next run
@@ -125,16 +146,17 @@ class Pipeline:
                         message=f"The inventory and vendor records could not be read ({self.ref.unavailable}), so nothing was checked and nothing was paid",
                         action="Nothing for now: the next run checks this invoice again. If it stays held, make inventory.db readable.")
             audit("validate", "reference", "unavailable", {"flags": [flag.model_dump(mode="json")], "reason": self.ref.unavailable})
-            r = RunResult(trace_id=trace_id, file=path.name, kind=doc.kind, invoice=inv, flags=[flag], tier=tier_for(inv.total),
+            r = RunResult(trace_id=trace_id, file=unit, kind=doc.kind, invoice=inv, flags=[flag], tier=tier_for(inv.total),
                           outcome=Outcome.HELD, llm=llm_label)
             r.reasons, r.also_found, r.next_steps = explain(r)
             return r
-        val = validate(inv, doc.text, self.ref, self.ledger, trace_id, doc.sha256)
+        val = validate(inv, doc.text, self.ref, self.ledger, trace_id, sha256, self.today)
+        inv = val.invoice
         flags = val.flags + llm_flags
         tier = tier_for(inv.total)
         audit("validate", "validator", f"{len(flags)} flags", {"flags": [f.model_dump(mode="json") for f in flags], "vendor": val.vendor.__dict__,
                                                                "computed_subtotal": str(val.computed_subtotal), "confidence": val.confidence, "tier": tier})
-        result = RunResult(trace_id=trace_id, file=path.name, kind=doc.kind, invoice=inv, flags=flags, tier=tier,
+        result = RunResult(trace_id=trace_id, file=unit, kind=doc.kind, invoice=inv, flags=flags, tier=tier,
                            vendor_id=val.vendor.vendor_id, vendor_master_name=val.vendor.name, confidence=val.confidence, llm=llm_label,
                            outcome=Outcome.HELD)
 
@@ -146,7 +168,7 @@ class Pipeline:
             audit("approve", "policy:gate", gated.value, {"blocking": [f.code for f in flags if f.severity in (Severity.BLOCK, Severity.REVIEW)]})
             result.outcome = gated
         else:
-            verdict = self._approve(result, inv, flags, tier, path.name, trace_id, audit)
+            verdict = self._approve(result, inv, flags, tier, unit, trace_id, audit)
             result.outcome = VERDICT_OUTCOME[verdict]
 
         if result.outcome is Outcome.PAID:
@@ -303,5 +325,5 @@ def _sentences(parts: list[str]) -> str:
 
 def collect(path: Path) -> list[Path]:
     if path.is_dir():
-        return sorted(p for p in path.iterdir() if p.is_file() and p.suffix.lower() in SUPPORTED)
+        return sorted(p for p in path.iterdir() if p.is_file() and not p.name.startswith("."))  # every file gets a decision, whatever its extension
     return [path]

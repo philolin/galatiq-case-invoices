@@ -9,13 +9,14 @@ import os
 import sqlite3
 from pathlib import Path
 
-# The README's minimum rows, extended with catalog prices so validation can check price variance.
+# The README's minimum rows, extended with catalog prices so validation can check price variance, and with a part code
+# per product (an assumption: the case names none) so an invoice that bills by part number can still be matched.
 INVENTORY = [
-    # item, stock, unit_price, category
-    ("WidgetA", 15, "250.00", "widget"),
-    ("WidgetB", 10, "500.00", "widget"),
-    ("GadgetX", 5, "750.00", "gadget"),
-    ("FakeItem", 0, None, "unknown"),
+    # item, stock, unit_price, category, part code
+    ("WidgetA", 15, "250.00", "widget", "WA-100"),
+    ("WidgetB", 10, "500.00", "widget", "WB-200"),
+    ("GadgetX", 5, "750.00", "gadget", "GX-300"),
+    ("FakeItem", 0, None, "unknown", None),
 ]
 
 # Approved vendors. The case ships no vendor master, so this list is an assumption: every vendor named on a sample
@@ -45,10 +46,10 @@ def seed(db_path: Path) -> None:
     with contextlib.closing(sqlite3.connect(tmp)) as conn, conn:
         conn.executescript("""
             CREATE TABLE inventory (item TEXT PRIMARY KEY, stock INTEGER NOT NULL CHECK (stock >= 0),
-                                    unit_price TEXT, category TEXT);
+                                    unit_price TEXT, category TEXT, code TEXT UNIQUE);
             CREATE TABLE vendors (vendor_id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, currency TEXT NOT NULL);
         """)
-        conn.executemany("INSERT INTO inventory VALUES (?, ?, ?, ?)", INVENTORY)
+        conn.executemany("INSERT INTO inventory VALUES (?, ?, ?, ?, ?)", INVENTORY)
         conn.executemany("INSERT INTO vendors VALUES (?, ?, ?)", VENDORS)
     for stale in ("-journal", "-wal", "-shm"):  # left by an old file; they would be replayed into the new one
         Path(f"{db_path}{stale}").unlink(missing_ok=True)

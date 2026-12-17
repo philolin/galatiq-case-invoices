@@ -195,6 +195,7 @@ class LineItem(BaseModel):
     kind: LineKind = LineKind.GOODS
     discount: Decimal | None = Field(None, description="Money taken off this line, as a positive amount")
     tax: Decimal | None = Field(None, description="Tax printed on this line, when tax is charged per line")
+    pack: int | None = Field(None, description="Units per pack as printed ('box of 10'); quantity and unit_price are per unit")
 
 
 class Invoice(BaseModel):
@@ -211,7 +212,8 @@ class Invoice(BaseModel):
     subtotal: Decimal | None = None
     tax_rate: Decimal | None = None
     tax: Decimal | None = None
-    shipping: Decimal | None = None
+    shipping: Decimal | None = Field(None, description="Shipping, freight and fees printed outside the line items, summed")
+    discount: Decimal | None = Field(None, description="An invoice-level discount printed below the lines, as a positive amount")
     total: Decimal | None = None
     notes: str | None = None
     document_type: str = Field("invoice", description="invoice or credit_memo")
@@ -220,6 +222,7 @@ class Invoice(BaseModel):
     part: int | None = Field(None, description="Position in a file that holds several invoices, from 1")
     unparsed: dict[str, str] = Field(default_factory=dict, description="Fields present on the document whose value could not be parsed")
     corrections: list[Correction] = Field(default_factory=list)
+    interpretations: list[str] = Field(default_factory=list, description="How ambiguous printed values were read, for the reviewer")
     confidence: dict[str, float] = Field(default_factory=dict)
 
 
