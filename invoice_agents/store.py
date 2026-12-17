@@ -337,6 +337,16 @@ IS :currency
         return self.conn.execute("SELECT * FROM review_queue WHERE status = 'open' ORDER BY created_at").fetchall()
 
     # payments ------------------------------------------------------------------------------
+    def payment_for_trace(self, trace_id: str) -> sqlite3.Row | None:
+        """The payment a run reserved or sent, if it got that far."""
+        return self.conn.execute("SELECT * FROM payments WHERE trace_id = ?", (trace_id,)).fetchone()
+
+    def sent_payment(self, file: str, sha256: str | None) -> sqlite3.Row | None:
+        """The payment already sent for these bytes under this name, by this or an earlier run."""
+        return self.conn.execute(
+            "SELECT * FROM payments WHERE file = ? AND sha256 IS ? AND status = 'sent'", (file, sha256)
+        ).fetchone()
+
     def payment(self, idempotency_key: str) -> sqlite3.Row | None:
         return self.conn.execute("SELECT * FROM payments WHERE idempotency_key = ?", (idempotency_key,)).fetchone()
 

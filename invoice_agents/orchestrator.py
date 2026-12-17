@@ -11,9 +11,9 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
-from typing import Any
 
 from pydantic import BaseModel, Field, computed_field
+from typing_extensions import TypedDict  # pydantic needs this TypedDict below Python 3.12
 
 from . import agents
 from . import normalize as norm
@@ -47,6 +47,18 @@ class Step(BaseModel):
     what: str
 
 
+class PaymentRecord(TypedDict):
+    """The bank transfer behind a paid result, as stored in the audit trail and shown on the results page."""
+
+    status: str
+    idempotency_key: str
+    transfer_id: str
+    amount: str
+    currency: str
+    payee: str
+    first_trace_id: str
+
+
 class RunResult(BaseModel):
     trace_id: str
     file: str
@@ -65,7 +77,7 @@ class RunResult(BaseModel):
     )
     next_steps: list[Step] = Field(default_factory=list, description="What a person does now, and who")
     decisions: list[Decision] = []
-    payment: dict[str, Any] | None = None
+    payment: PaymentRecord | None = None
     confidence: float | None = None
     llm: str = "off"
     notes: list[str] = []
@@ -163,7 +175,7 @@ class Pipeline:
             self._safe_audit(
                 audit, "error", "orchestrator", "exception", {"error": repr(e), "traceback": traceback.format_exc()}
             )
-            sent = self.ledger.conn.execute("SELECT * FROM payments WHERE trace_id = ?", (trace_id,)).fetchone()
+            sent = self.ledger.payment_for_trace(trace_id)
             paid_note = (
                 f"A payment of {sent['amount']} {sent['currency']} ({sent['status']}, transfer "
                 f"{sent['confirmation']}) was already made for this run; verify it before acting."
@@ -306,9 +318,7 @@ class Pipeline:
             outcome=Outcome.HELD,
         )
 
-        sent = self.ledger.conn.execute(
-            "SELECT * FROM payments WHERE file = ? AND sha256 IS ? AND status = 'sent'", (unit, sha256)
-        ).fetchone()
+        sent = self.ledger.sent_payment(unit, sha256)
         if (
             sent is not None
         ):  # an earlier attempt was approved and the money moved; it cannot be unsent, so this is paid
