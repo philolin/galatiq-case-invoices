@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from invoice_agents.ingest import parse_text
+from invoice_agents.ingest import parse_csv, parse_text, read_document
 
 
 def items(inv):
@@ -147,3 +147,18 @@ def test_a_charge_in_the_item_table_repeated_under_the_subtotal_is_counted_once(
         "Total: 945.00\n"
     )
     assert inv.shipping == Decimal("45.00")
+
+
+def test_an_accounting_export_with_columns_of_its_own(tmp_path):
+    text = (
+        "Pine Ridge Supply\nSales by Customer Detail\n\n"
+        ",Type,Date,Num,Name,Memo,Item,Qty,Sales Price,Amount,Due Date\n"
+        ",Invoice,2026-02-10,PR-881,Acme Corp,,Gasket Kit,4,12.50,50.00,2026-03-12\n"
+        "Total PR-881,,,,,,,,,50.00,\n"
+    )
+    path = tmp_path / "export.csv"
+    path.write_text(text)
+    inv = parse_csv(read_document(path))
+    assert (inv.invoice_number, inv.invoice_date, inv.due_date) == ("PR-881", date(2026, 2, 10), date(2026, 3, 12))
+    assert items(inv) == [("GasketKit", 4, Decimal("12.50"))]
+    assert inv.vendor_name == "Pine Ridge Supply"

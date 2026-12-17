@@ -49,10 +49,18 @@ class _Reader:
             return
         roles = [_column_role(c) for c in cells]
         known = [r for r in roles if r]
-        if (
+        amounts = {"quantity", "amount", "unit_price"} & set(known)
+        if (  # column headings; an accounting export adds columns of its own ('Type', 'Memo') beside them
             "description" in known
-            and ({"quantity", "amount", "unit_price"} & set(known))
-            and len(known) >= len(nonempty) - 1
+            and amounts
+            and (
+                len(known) >= len(nonempty) - 1
+                or (
+                    len(amounts) >= 2
+                    and len(known) * 2 >= len(nonempty)
+                    and not any(c.endswith(":") or re.search(r"\d", c) for c in nonempty)
+                )
+            )
         ):
             self.table, self.pending_fields = roles, None
             self.header_spans = _spans(line, cells)

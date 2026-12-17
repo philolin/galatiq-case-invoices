@@ -226,6 +226,7 @@ _COLUMNS = {
         "price each",
         "cost",
         "unit price usd",
+        "sales price",
     ],
     "amount": [
         "amount",
@@ -242,7 +243,7 @@ _COLUMNS = {
     ],
     "tax": ["tax", "vat", "line tax", "tax amount", "mwst"],
     "discount": ["discount", "disc", "disc %", "discount %", "rabatt"],
-    "field:invoice_number": ["invoice number", "invoice #", "invoice no", "inv no", "inv #"],
+    "field:invoice_number": ["invoice number", "invoice #", "invoice no", "inv no", "inv #", "num", "doc no"],
     "field:vendor_name": ["vendor", "supplier", "seller"],
     "field:invoice_date": ["date", "invoice date", "issue date"],
     "field:due_date": ["due date", "due"],
