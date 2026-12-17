@@ -52,6 +52,8 @@ def run_sh(clone: Path, *args: str) -> str:
 
 
 def bank_transfers(clone: Path) -> list[str]:
+    if not (clone / "var/ap_state.db").exists():
+        return []
     with sqlite3.connect(clone / "var/ap_state.db") as c:
         return sorted(r[0] for r in c.execute("SELECT transfer_id FROM bank_transfers"))
 
