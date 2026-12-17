@@ -3,12 +3,12 @@ writing an audit event at every stage. Any failure ends in the human review queu
 from __future__ import annotations
 
 import hashlib
-from datetime import date
 import traceback
 import uuid
+from datetime import date
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from pydantic import BaseModel, Field, computed_field
 
@@ -17,7 +17,7 @@ from .domain import (OWNER, RETRYABLE, UNCERTAIN_EXTRACTION, VERDICT_OUTCOME, De
                      gate, money, tier_for)
 from .ingest import Document, UnreadableDocument, parse, read_document
 from .llm import LLM, CassetteMiss, LLMError, StructuredOutputError
-from .payment import PaymentNotConfirmed, PaymentRefused, PaymentResult, pay
+from .payment import PaymentNotConfirmed, PaymentRefused, PaymentResult, pay, settle_pending
 from .store import Ledger, Reference, VendorMatch
 from .validation import lines_signature, validate
 
@@ -63,12 +63,20 @@ class Pipeline:
     notes: list[str] = field(default_factory=list)
     today: date = field(default_factory=date.today)
 
+    def decide(self, paths: list[Path]) -> Iterator[RunResult]:
+        """Decide every file, holding the ledger for the whole batch. Payments an earlier run left unconfirmed are
+        settled with the bank first, so every check sees only money that moved or may still move."""
+        with self.ledger.exclusive():
+            settle_pending(self.ledger)
+            for p in paths:
+                yield from self.run_file(p)
+
     def run_batch(self, paths: list[Path]) -> list[RunResult]:
-        return [r for p in paths for r in self.run_file(p)]
+        return list(self.decide(paths))
 
     def run(self, path: Path) -> RunResult:
-        """Decide a file that holds one invoice. A file with several gives several results: use run_file."""
-        (result,) = self.run_file(path)
+        """Decide a file that holds one invoice. A file with several gives several results: use run_batch."""
+        (result,) = self.run_batch([path])
         return result
 
     def run_file(self, path: Path) -> list[RunResult]:
@@ -160,6 +168,19 @@ class Pipeline:
                            vendor_id=val.vendor.vendor_id, vendor_master_name=val.vendor.name, confidence=val.confidence, llm=llm_label,
                            outcome=Outcome.HELD)
 
+        sent = self.ledger.conn.execute("SELECT * FROM payments WHERE file = ? AND sha256 IS ? AND status = 'sent'", (unit, sha256)).fetchone()
+        if sent is not None:  # an earlier attempt was approved and the money moved; it cannot be unsent, so this is paid
+            result.payment = {"status": "sent", "idempotency_key": sent["idempotency_key"], "transfer_id": sent["confirmation"],
+                              "amount": sent["amount"], "currency": sent["currency"], "payee": val.vendor.name or inv.vendor_name or "",
+                              "first_trace_id": sent["trace_id"]}
+            result.decisions = [Decision(actor="payment:earlier-attempt", verdict=Verdict.APPROVE,
+                                         rationale=f"An earlier attempt at this file was approved and paid (transfer {sent['confirmation']}) but stopped "
+                                                   "before recording its decision. Nothing more was sent.")]
+            result.outcome = Outcome.PAID
+            audit("pay", "payment", "sent earlier", result.payment)
+            result.reasons, result.also_found, result.next_steps = explain(result)
+            return result
+
         gated = gate(flags)
         if gated is not None:
             rule = Decision(actor="policy:gate", verdict=Verdict.REJECT if gated is Outcome.REJECTED else Verdict.NEEDS_HUMAN,
@@ -172,7 +193,8 @@ class Pipeline:
             result.outcome = VERDICT_OUTCOME[verdict]
 
         if result.outcome is Outcome.PAID:
-            self._pay(result, inv, val.vendor, trace_id, audit)
+            self.ledger.describe_run(trace_id, **_match_columns(result))  # before the bank: a crash after it must still be comparable
+            self._pay(result, inv, val.vendor, trace_id, unit, sha256, audit)
         result.reasons, result.also_found, result.next_steps = explain(result)
         return result
 
@@ -226,9 +248,9 @@ class Pipeline:
             record(d, {"error": repr(e)})
             return d.verdict
 
-    def _pay(self, result: RunResult, inv: Invoice, vendor: VendorMatch, trace_id: str, audit) -> None:
+    def _pay(self, result: RunResult, inv: Invoice, vendor: VendorMatch, trace_id: str, unit: str, sha256: str | None, audit) -> None:
         try:
-            p: PaymentResult = pay(self.ledger, trace_id, vendor.vendor_id, vendor.name or inv.vendor_name or "", inv.invoice_number, inv.total, inv.currency)
+            p: PaymentResult = pay(self.ledger, trace_id, unit, sha256, vendor.vendor_id, vendor.name or inv.vendor_name or "", inv.invoice_number, inv.total, inv.currency)
         except PaymentRefused as e:
             audit("pay", "payment", "refused", {"reason": str(e)})
             result.outcome = Outcome.HELD
@@ -254,15 +276,10 @@ class Pipeline:
 
     def _finish(self, r: RunResult, audit) -> None:
         inv = r.invoice
-        vkey = r.vendor_id or norm.vendor_key(inv.vendor_name if inv else None)
         self._safe_audit(audit, "decision", "orchestrator", r.outcome.value, {"tier": r.tier, "reason": r.reason, "next_steps": [s.model_dump() for s in r.next_steps],
                          "flags": [f.code for f in r.flags], "decisions": [d.model_dump(mode="json") for d in r.decisions], "payment": r.payment})
-        self.ledger.finish_run(r.trace_id, invoice_number=inv.invoice_number if inv else None, vendor_key=vkey,
-                               vendor_name=inv.vendor_name if inv else None, invoice_date=str(inv.invoice_date) if inv and inv.invoice_date else None,
-                               total=str(inv.total) if inv and inv.total is not None else None, currency=inv.currency if inv else None,
-                               tier=r.tier.value if r.tier else None, outcome=r.outcome.value, reason=r.reason,
-                               confidence=r.confidence, result_json=r.model_dump_json(), lines_sig=lines_signature(inv) if inv else None,
-                               retryable=any(f.code in RETRYABLE for f in r.flags))
+        self.ledger.finish_run(r.trace_id, **_match_columns(r), tier=r.tier.value if r.tier else None, outcome=r.outcome.value, reason=r.reason,
+                               confidence=r.confidence, result_json=r.model_dump_json(), retryable=any(f.code in RETRYABLE for f in r.flags))
         self.ledger.close_retried(r.trace_id, r.file)
         if r.outcome is Outcome.HELD:
             review_flags = [f for f in r.flags if f.severity in (Severity.REVIEW, Severity.BLOCK)] or r.flags
@@ -271,6 +288,15 @@ class Pipeline:
                                        currency=inv.currency if inv else None, confidence=r.confidence,
                                        reasons_json=_json([f.message for f in review_flags] or [d.rationale for d in r.decisions[-1:]] or [r.reason]),
                                        flagged_fields_json=_json(sorted({f.field for f in review_flags if f.field})))
+
+
+def _match_columns(r: RunResult) -> dict:
+    """What duplicate, repeat and split checks compare a later invoice against."""
+    inv = r.invoice
+    return {"invoice_number": inv.invoice_number if inv else None, "vendor_key": r.vendor_id or norm.vendor_key(inv.vendor_name if inv else None),
+            "vendor_name": inv.vendor_name if inv else None, "invoice_date": str(inv.invoice_date) if inv and inv.invoice_date else None,
+            "total": str(inv.total) if inv and inv.total is not None else None, "currency": inv.currency if inv else None,
+            "lines_sig": lines_signature(inv) if inv else None}
 
 
 def _json(v) -> str:
@@ -291,7 +317,9 @@ def explain(r: RunResult) -> tuple[list[str], list[str], list[Step]]:
     last = r.decisions[-1] if r.decisions else None
     if r.outcome is Outcome.PAID:
         payee = (r.vendor_master_name or r.invoice.vendor_name).rstrip(".")
-        if last.actor == "policy:auto-approve":
+        if last.actor == "payment:earlier-attempt":
+            why = last.rationale
+        elif last.actor == "policy:auto-approve":
             why = "Every check passed and the amount is under $5,000, so it was approved automatically."
         else:
             limits = "$5,000 to $25,000" if r.tier is Tier.VP else "over $25,000"

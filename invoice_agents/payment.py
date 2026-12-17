@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import os
 import random
+import sqlite3
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -144,13 +145,28 @@ def _call_bank(ledger: Ledger, payee: str, amount: Decimal, currency: str, key: 
     raise PaymentNotConfirmed(key, f"no confirmation after {attempts} tries; last: {last}")
 
 
-def _file_of(ledger: Ledger, trace_id: str) -> str | None:
-    row = ledger.conn.execute("SELECT file FROM runs WHERE trace_id = ?", (trace_id,)).fetchone()
-    return row[0] if row else None
+def bank_transfer(ledger: Ledger, key: str) -> sqlite3.Row | None:
+    """The bank's answer to "did a transfer under this key execute?": a status query that moves no money."""
+    return ledger.conn.execute("SELECT * FROM bank_transfers WHERE idempotency_key = ?", (key,)).fetchone()
 
 
-def pay(ledger: Ledger, trace_id: str, vendor_id: str | None, payee: str, invoice_number: str | None,
+def settle_pending(ledger: Ledger) -> list[tuple[str, str]]:
+    """Start of a batch: ask the bank about every payment an earlier run left unconfirmed. One that executed is marked
+    sent; one that did not is cancelled, so no money is counted that never moved and the invoice is decided again."""
+    settled = []
+    for row in ledger.conn.execute("SELECT * FROM payments WHERE status = 'pending'").fetchall():
+        transfer = bank_transfer(ledger, row["idempotency_key"])
+        status = "sent" if transfer else "cancelled"
+        ledger.conn.execute("UPDATE payments SET status = ?, confirmation = ? WHERE idempotency_key = ?",
+                            (status, transfer["transfer_id"] if transfer else None, row["idempotency_key"]))
+        settled.append((row["idempotency_key"], status))
+    return settled
+
+
+def pay(ledger: Ledger, trace_id: str, file: str, sha256: str | None, vendor_id: str | None, payee: str, invoice_number: str | None,
         amount: Decimal | None, currency: str | None) -> PaymentResult:
+    """Pay the invoice named by (file, sha256) once. Its key is reserved first; a payment reserved by another invoice
+    file is never taken over while it may still move money."""
     if not vendor_id or not invoice_number or amount is None or amount <= 0 or not currency:
         raise PaymentRefused(f"payment preconditions not met (vendor_id={vendor_id}, invoice={invoice_number}, amount={amount}, currency={currency})")
     key = idempotency_key(vendor_id, invoice_number)
@@ -159,18 +175,24 @@ def pay(ledger: Ledger, trace_id: str, vendor_id: str | None, payee: str, invoic
     try:
         existing = ledger.payment(key)
         if existing is None:
-            conn.execute("INSERT INTO payments (idempotency_key, trace_id, vendor_id, invoice_number, amount, currency, status, created_at) "
-                         "VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)", (key, trace_id, vendor_id, invoice_number, str(amount), currency, now()))
+            conn.execute("INSERT INTO payments (idempotency_key, trace_id, vendor_id, invoice_number, amount, currency, status, created_at, file, sha256) "
+                         "VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)", (key, trace_id, vendor_id, invoice_number, str(amount), currency, now(), file, sha256))
+        elif existing["status"] == "cancelled":  # nothing moved under it: reserve it afresh for this invoice
+            conn.execute("UPDATE payments SET trace_id = ?, amount = ?, currency = ?, status = 'pending', file = ?, sha256 = ?, confirmation = NULL "
+                         "WHERE idempotency_key = ?", (trace_id, str(amount), currency, file, sha256, key))
+            existing = None
         conn.execute("COMMIT")
     except BaseException:
         conn.execute("ROLLBACK")
         raise
+    own = existing is not None and (existing["file"], existing["sha256"]) == (file, sha256)
     if existing is not None and existing["status"] == "sent":
-        return PaymentResult("already_paid", key, existing["confirmation"], Decimal(existing["amount"]), existing["currency"], payee, existing["trace_id"])
-    if existing is not None and _file_of(ledger, existing["trace_id"]) != _file_of(ledger, trace_id):
-        # A pending payment belongs to the file that reserved it; only that file resumes it. Another file for the same
-        # obligation (a copy, a revision) waits, so it is then judged against the settled payment, as in a fault-free run.
-        raise PaymentNotConfirmed(key, f"{_file_of(ledger, existing['trace_id']) or 'an earlier run'} reserved a payment of "
+        status = "sent" if own else "already_paid"  # own: an earlier attempt at this invoice paid it and stopped before recording that
+        return PaymentResult(status, key, existing["confirmation"], Decimal(existing["amount"]), existing["currency"], payee, existing["trace_id"])
+    if existing is not None and not own:
+        # A pending payment belongs to the invoice that reserved it; only that invoice resumes it. Another file for the
+        # same obligation (a copy, a revision) waits, so it is then judged against the settled payment.
+        raise PaymentNotConfirmed(key, f"{existing['file'] or 'an earlier run'} reserved a payment of "
                                        f"{existing['amount']} {existing['currency']} for this invoice that the bank has not confirmed yet")
     if existing is not None and (Decimal(existing["amount"]) != amount or existing["currency"] != currency):
         raise PaymentRefused(f"an unfinished payment for this invoice (trace {existing['trace_id']}) reserved {existing['amount']} {existing['currency']}, "

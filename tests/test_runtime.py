@@ -194,6 +194,64 @@ def test_a_renumbered_copy_is_not_paid_while_the_original_payment_is_unconfirmed
     assert bank_rows(ledger) == [final[0].payment["transfer_id"]] and payment_rows(ledger) == [("sent", final[0].payment["transfer_id"])]
 
 
+class Killed(BaseException):
+    """Stands in for the process being killed: nothing in the pipeline catches it."""
+
+
+def renumbered_pair(tmp_path):
+    original = json.loads((INVOICES / "invoice_1004.json").read_text())
+    (tmp_path / "z.json").write_text(json.dumps(original))
+    (tmp_path / "a.json").write_text(json.dumps({**original, "invoice_number": "INV-7777"}))
+    return tmp_path / "a.json", tmp_path / "z.json"
+
+
+def test_killed_after_the_bank_then_a_renumbered_copy_arrives_pays_once(pipeline, ledger, monkeypatch, tmp_path):
+    """Found by review: a killed run's payment was invisible to later checks, so the copy was paid as well."""
+    copy, original = renumbered_pair(tmp_path)
+    monkeypatch.setattr(payment, "_crash_point", lambda name: (_ for _ in ()).throw(Killed()) if name == "after_bank" else None)
+    with pytest.raises(Killed):
+        pipeline.run_batch([original])
+    monkeypatch.undo()
+    monkeypatch.setenv("ACME_BANK_RETRY_DELAY", "0")
+    results = {r.file: r for r in pipeline.run_batch([copy, original])}
+    assert results["a.json"].outcome is Outcome.HELD and FlagCode.POSSIBLE_DUPLICATE in codes(results["a.json"])
+    assert results["z.json"].outcome is Outcome.PAID and len(bank_rows(ledger)) == 1
+
+
+def test_a_payment_that_executed_stays_paid_even_if_the_checks_now_disagree(pipeline, ledger, inventory, monkeypatch):
+    """Found by review: the retry re-ran the checks, held the invoice for stock that had changed, and left the
+    executed transfer pending, so a person paying it by hand would have paid twice."""
+    monkeypatch.setenv("ACME_BANK_FAULTS", "timeout_first=3")
+    assert FlagCode.PAYMENT_NOT_CONFIRMED in codes(pipeline.run(INVOICES / "invoice_1004.json"))
+    monkeypatch.delenv("ACME_BANK_FAULTS")
+    with sqlite3.connect(inventory) as conn:
+        conn.execute("UPDATE inventory SET stock = 2 WHERE item = 'WidgetA'")
+    r = Pipeline(Reference(inventory), ledger).run(INVOICES / "invoice_1004.json")
+    assert r.outcome is Outcome.PAID and "earlier attempt" in r.reason
+    assert payment_rows(ledger) == [("sent", r.payment["transfer_id"])] and len(bank_rows(ledger)) == 1
+
+
+def test_an_unconfirmed_payment_that_never_executed_is_cancelled_and_decided_again(pipeline, ledger, monkeypatch):
+    monkeypatch.setenv("ACME_BANK_FAULTS", "fail_first=3")
+    assert FlagCode.PAYMENT_NOT_CONFIRMED in codes(pipeline.run(INVOICES / "invoice_1004.json"))
+    monkeypatch.delenv("ACME_BANK_FAULTS")
+    pipeline.run_batch([])  # the next batch asks the bank first
+    assert payment_rows(ledger) == [("cancelled", None)]
+    r = pipeline.run(INVOICES / "invoice_1004.json")
+    assert r.outcome is Outcome.PAID and payment_rows(ledger) == [("sent", r.payment["transfer_id"])]
+
+
+def test_a_second_run_on_the_same_ledger_waits_its_turn(ledger, tmp_path):
+    from invoice_agents.store import LedgerBusy
+
+    with ledger.exclusive():
+        with pytest.raises(LedgerBusy):
+            with Ledger(ledger.path).exclusive(wait=0.2):
+                pass
+    with Ledger(ledger.path).exclusive(wait=0.2):
+        pass  # free again once the first run is done
+
+
 def run_until_final(pipeline, paths, runs=5):
     """Rerun the folder until no file is retryable; returns the final results and how many runs it took."""
     for n in range(1, runs + 1):

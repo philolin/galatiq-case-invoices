@@ -128,3 +128,10 @@ def test_a_note_after_a_date_is_not_part_of_it_and_can_carry_the_terms(tmp_path)
                    "<tr><td colspan='3'>Balance</td><td>$750.00</td></tr></table></html>")
     (inv,) = ingest.parse(ingest.read_document(doc))
     assert (inv.invoice_number, inv.vendor_name, inv.due_date, inv.payment_terms) == ("INV-2026-81497", "Gadgets Co.", date(2026, 3, 31), "Net 15")
+
+
+@pytest.mark.parametrize("amount, tier", [("4999.99", "auto"), ("5000.00", "vp"), ("25000.00", "vp"), ("25000.01", "cfo")])
+def test_tier_boundaries(amount, tier):
+    from invoice_agents.domain import tier_for
+
+    assert tier_for(Decimal(amount)).value == tier  # no trap can reach $25,000: stock caps a clean invoice at $12,500
