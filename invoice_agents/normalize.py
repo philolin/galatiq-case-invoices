@@ -183,6 +183,7 @@ def parse_date(raw: str | None, order: str = "mdy") -> date | None:
         return None
     s = re.sub(r"\s+", " ", str(raw).strip().rstrip("."))
     s = re.sub(r"(\d)(st|nd|rd|th)\b", r"\1", s)
+    s = re.sub(r"^(\d{4}-\d{2}-\d{2})[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$", r"\1", s)
     if not s:
         return None
     for fmt in _DATE_FORMATS:
