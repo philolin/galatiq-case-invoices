@@ -16,10 +16,10 @@
     },
     "heldout": {
       "decisions": 59,
-      "fields": 625,
+      "fields": 628,
       "tiers": 59,
       "flag_tp": 86,
-      "flag_fp": 18,
+      "flag_fp": 17,
       "wrong_payments": 0
     },
     "heldout2": {
@@ -31,11 +31,11 @@
       "wrong_payments": 0
     },
     "realistic": {
-      "decisions": 5,
-      "fields": 80,
+      "decisions": 11,
+      "fields": 113,
       "tiers": 11,
       "flag_tp": 0,
-      "flag_fp": 46,
+      "flag_fp": 14,
       "wrong_payments": 0
     }
   },
@@ -53,11 +53,11 @@
       "misses": 0
     },
     "realistic": {
-      "fields": 111,
+      "fields": 118,
       "fields_total": 132,
-      "decisions": 7,
+      "decisions": 11,
       "wrong_payments": 0,
-      "requests": 15,
+      "requests": 13,
       "misses": 0
     }
   },
