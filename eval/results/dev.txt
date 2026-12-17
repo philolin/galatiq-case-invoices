@@ -1,4 +1,4 @@
-─────────────────────────────────────────────── dev set (data/invoices), rules only, offline ───────────────────────────────────────────────
+───────────────────────────────────────────────────────── eval/gold.json (llm=off) ─────────────────────────────────────────────────────────
 Decisions matching gold: 20/20    Wrong payments: 0    Payable invoices not paid: 0
 Invoices: 20   Field accuracy: 220/220 (100.00%)   Flags micro P/R: 37/37 (100.00%) / 37/37 (100.00%)   Tier: 20/20   Decision: 20/20
 Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
@@ -42,5 +42,5 @@ Payment safety: 0 paid that should not have been    0 payable invoices not paid 
 │ UNKNOWN_ITEM          │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
 │ UNKNOWN_VENDOR        │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
 │ UNPARSEABLE_DATE      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
-│ VENDOR_NAME_VARIANT   │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ VENDOR_NAME_MISMATCH  │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
 └───────────────────────┴────┴────┴────┴─────────────┴─────────────┘

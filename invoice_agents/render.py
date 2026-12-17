@@ -83,7 +83,7 @@ SHORT = {
     FlagCode.UNREADABLE_DOCUMENT: "file unreadable", FlagCode.MISSING_VENDOR: "no vendor", FlagCode.MISSING_INVOICE_NUMBER: "no invoice number",
     FlagCode.MISSING_TOTAL: "no total", FlagCode.MISSING_DUE_DATE: "no due date", FlagCode.MISSING_PAYMENT_TERMS: "no terms",
     FlagCode.UNPARSEABLE_DATE: "date not a real date", FlagCode.OCR_CORRECTION: "scan errors repaired", FlagCode.LOW_CONFIDENCE: "low confidence",
-    FlagCode.UNKNOWN_VENDOR: "unknown vendor", FlagCode.VENDOR_NAME_MISMATCH: "vendor name mismatch", FlagCode.VENDOR_NAME_VARIANT: "vendor former name",
+    FlagCode.UNKNOWN_VENDOR: "unknown vendor", FlagCode.VENDOR_NAME_MISMATCH: "vendor name mismatch",
     FlagCode.UNKNOWN_ITEM: "item not in catalog", FlagCode.NO_CATALOG_ITEMS: "no catalog items",
     FlagCode.OUT_OF_STOCK: "not a product we buy", FlagCode.QTY_EXCEEDS_STOCK: "quantity over stock", FlagCode.NONPOSITIVE_QUANTITY: "negative quantity",
     FlagCode.LINE_MATH_MISMATCH: "line math wrong", FlagCode.SUBTOTAL_MISMATCH: "subtotal wrong", FlagCode.TAX_MISMATCH: "tax wrong",

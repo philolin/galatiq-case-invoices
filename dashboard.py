@@ -99,7 +99,7 @@ def render(ledger: Ledger) -> str:
 
 def _card(ledger: Ledger, r, res: dict, label: str, cls: str) -> str:
     inv = res.get("invoice") or {}
-    vendor = res.get("vendor_master_name") or inv.get("vendor_name") or "Unknown sender"
+    vendor = inv.get("vendor_name") or "Unknown sender"  # as printed: a look-alike name must not borrow the approved one
     number = inv.get("invoice_number") or "no invoice number"
     steps = "".join(f"<li>{e(s)}</li>" for s in res.get("next_steps", []))
     notes = [f["message"] for f in res.get("flags", []) if SEVERITY[FlagCode(f["code"])] is Severity.INFO]

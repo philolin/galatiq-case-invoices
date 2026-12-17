@@ -38,7 +38,7 @@ class CatalogItem:
 class VendorMatch:
     vendor_id: str | None
     name: str | None
-    kind: str  # exact | alias | fuzzy | none
+    kind: str  # exact | fuzzy | none
     score: float
     currency: str | None = None
     closest: str | None = None  # best candidate when there is no match, for the reviewer
@@ -62,24 +62,16 @@ class Reference:
     def items(self) -> list[CatalogItem]:
         return [self.item(r[0]) for r in self.conn.execute("SELECT item FROM inventory ORDER BY item")]
 
-    def vendor_names(self, vendor_id: str) -> list[str]:
-        """The approved legal name and every registered former name or alias."""
-        return [r[0] for r in self.conn.execute(
-            "SELECT name FROM vendors WHERE vendor_id = ? UNION ALL SELECT alias FROM vendor_aliases WHERE vendor_id = ?", (vendor_id, vendor_id))]
-
     def match_vendor(self, name: str | None) -> VendorMatch:
         key = vendor_key(name)
         if not key:
             return VendorMatch(None, None, "none", 0.0)
-        rows = self.conn.execute(
-            "SELECT v.vendor_id, v.name, v.currency, v.name AS label, 'exact' AS kind FROM vendors v "
-            "UNION ALL SELECT v.vendor_id, v.name, v.currency, a.alias, 'alias' FROM vendor_aliases a JOIN vendors v USING (vendor_id)"
-        ).fetchall()
+        rows = self.conn.execute("SELECT vendor_id, name, currency FROM vendors").fetchall()
         best: VendorMatch = VendorMatch(None, None, "none", 0.0)
         for r in rows:
-            score = difflib.SequenceMatcher(None, key, vendor_key(r["label"])).ratio()
+            score = difflib.SequenceMatcher(None, key, vendor_key(r["name"])).ratio()
             if score == 1.0:
-                return VendorMatch(r["vendor_id"], r["name"], r["kind"], 1.0, r["currency"])
+                return VendorMatch(r["vendor_id"], r["name"], "exact", 1.0, r["currency"])
             if score > best.score:
                 best = VendorMatch(r["vendor_id"], r["name"], "fuzzy", score, r["currency"])
         return best if best.score >= 0.85 else VendorMatch(None, None, "none", best.score, closest=best.name)

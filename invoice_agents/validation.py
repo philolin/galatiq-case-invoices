@@ -39,7 +39,7 @@ def validate(inv: Invoice, text: str, ref: Reference, ledger: Ledger, trace_id: 
     flags += _required_fields(inv)
     flags += _ocr(inv)
     vendor = ref.match_vendor(inv.vendor_name)
-    flags += _vendor(inv, vendor, text, ref)
+    flags += _vendor(inv, vendor, text)
     flags += _items(inv, ref)
     computed, math_flags = _arithmetic(inv)
     flags += math_flags
@@ -90,22 +90,21 @@ def _ocr(inv: Invoice) -> list[Flag]:
         return []
     fields = sorted({c.field for c in inv.corrections})
     detail = ", ".join(f"'{c.raw}' as '{c.corrected}'" for c in inv.corrections)
-    return [Flag(code=F.OCR_CORRECTION, field=",".join(fields), message=f"Scanning errors were repaired: read {detail}. The totals confirm the repaired amounts",
+    return [Flag(code=F.OCR_CORRECTION, field=",".join(fields), message=f"Scanning errors were repaired: read {detail}. The arithmetic checks run on the repaired values",
                  evidence={"corrections": [c.model_dump() for c in inv.corrections]})]
 
 
-def _vendor(inv: Invoice, vendor: VendorMatch, text: str, ref: Reference) -> list[Flag]:
+def _vendor(inv: Invoice, vendor: VendorMatch, text: str) -> list[Flag]:
+    """Only an exact match to the vendor list pays. Anything the invoice says about its own identity, such as
+    'formerly X', cannot confirm it: that is what an impersonator would print too."""
     if not inv.vendor_name:
         return []
     if vendor.kind == "fuzzy":
-        confirmed = next((n for n in ref.vendor_names(vendor.vendor_id) if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text, re.I)), None)
-        if confirmed:
-            return [Flag(code=F.VENDOR_NAME_VARIANT, field="vendor_name",
-                         message=f"Vendor printed as '{inv.vendor_name}'; matched to approved vendor {vendor.name} because the invoice also prints its registered name '{confirmed}'",
-                         evidence={"printed": inv.vendor_name, "vendor_id": vendor.vendor_id, "confirmed_by": confirmed})]
+        claim = re.search(r"\b(?:formerly|previously|now known as|f/k/a)\b[^\n)]*", text, re.I)
+        said = f". The invoice also says '{claim.group(0).strip()}', which only {vendor.name} can confirm" if claim else ""
         return [Flag(code=F.VENDOR_NAME_MISMATCH, field="vendor_name",
-                     message=f"The vendor name '{inv.vendor_name}' is close to, but not the same as, our approved vendor {vendor.name}",
-                     action=f"Confirm this invoice really comes from {vendor.name} before paying; look-alike names are a common fraud pattern.",
+                     message=f"The vendor name '{inv.vendor_name}' is close to, but not the same as, our approved vendor {vendor.name}{said}",
+                     action=f"Before paying, confirm with {vendor.name} that they sent this invoice, using contact details from our own records, not ones printed on the invoice. Look-alike names are a common fraud pattern.",
                      evidence={"printed": inv.vendor_name, "candidate": vendor.name, "vendor_id": vendor.vendor_id, "similarity": round(vendor.score, 3)})]
     if vendor.kind == "none":
         return [Flag(code=F.UNKNOWN_VENDOR, field="vendor_name",
@@ -154,10 +153,10 @@ def _items(inv: Invoice, ref: Reference) -> list[Flag]:
     short: list[tuple[str, Decimal, int]] = []
     for sku, qty in totals.items():
         item = ref.item(sku)
-        if item.stock == 0 and qty > 0:
-            out.append(Flag(code=F.OUT_OF_STOCK, field="line_items", message=f"{qty} {sku} billed, but our inventory lists {sku} with zero stock and no price: it is not a product we buy",
+        if item.unit_price is None and qty > 0:  # listed but unpriced: a placeholder, not a product we buy
+            out.append(Flag(code=F.OUT_OF_STOCK, field="line_items", message=f"{qty} {sku} billed, but our inventory lists {sku} with {item.stock} in stock and no price: it is not a product we buy",
                             action=f"Tell the vendor we do not buy {sku}.",
-                            evidence={"sku": sku, "billed": str(qty), "stock": 0}))
+                            evidence={"sku": sku, "billed": str(qty), "stock": item.stock}))
         elif qty > item.stock:
             short.append((sku, qty, item.stock))
     if short:
@@ -166,7 +165,7 @@ def _items(inv: Invoice, ref: Reference) -> list[Flag]:
         names = [sku for sku, _, _ in short]
         skus = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
         out.append(Flag(code=F.QTY_EXCEEDS_STOCK, field="line_items", message="More is billed than inventory holds: " + "; ".join(parts),
-                        action=f"Ask receiving how many {skus} actually arrived; pay only for those and ask the vendor to correct the invoice.",
+                        action=f"Check the {skus} quantity against the purchase order and with the warehouse before paying. If fewer were ordered or delivered, ask the vendor to correct the invoice.",
                         evidence={"short": [{"sku": sku, "billed": str(qty), "stock": stock, "lines": lines_by_sku[sku]} for sku, qty, stock in short]}))
     return out
 

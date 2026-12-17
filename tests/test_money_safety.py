@@ -153,3 +153,32 @@ def test_copy_of_a_half_read_invoice_is_held_not_paid(pipeline, tmp_path, ledger
     r = pipeline.run(invoice(tmp_path, "b_full.txt"))
     assert r.outcome is Outcome.HELD and F.POSSIBLE_DUPLICATE in {f.code for f in r.flags}
     assert transfers(ledger) == 0
+
+
+@pytest.mark.parametrize("order", [["invoice_1012.txt"], ["invoice_1012.pdf"],
+                                   ["invoice_1012.txt", "invoice_1012.pdf"], ["invoice_1012.pdf", "invoice_1012.txt"]])
+def test_lookalike_vendor_declaring_its_own_former_name_is_never_paid(pipeline, ledger, order):
+    results = [pipeline.run(INVOICES / f) for f in order]
+    assert results[0].outcome is Outcome.HELD
+    assert F.VENDOR_NAME_MISMATCH in {f.code for f in results[0].flags}
+    assert all(r.outcome is Outcome.REJECTED for r in results[1:])
+    assert transfers(ledger) == 0
+
+
+def test_zero_stock_alone_holds_a_product_we_buy(inventory, ledger):
+    from invoice_agents.orchestrator import Pipeline
+    from invoice_agents.store import Reference
+    with sqlite3.connect(inventory) as conn:
+        conn.execute("UPDATE inventory SET stock = 0 WHERE item = 'WidgetA'")
+    r = Pipeline(Reference(inventory), ledger).run(INVOICES / "invoice_1006.csv")
+    assert r.outcome is Outcome.HELD
+    assert {f.code for f in r.flags} >= {F.QTY_EXCEEDS_STOCK} and F.OUT_OF_STOCK not in {f.code for f in r.flags}
+    assert transfers(ledger) == 0
+
+
+@pytest.mark.parametrize("file", ["invoice_1013.json", "invoice_1005.json"])
+def test_stock_shortfall_is_held_and_never_paid_even_on_rerun(pipeline, ledger, file):
+    first, rerun = pipeline.run(INVOICES / file), pipeline.run(INVOICES / file)
+    assert first.outcome is Outcome.HELD and rerun.outcome is not Outcome.PAID
+    assert [d.actor for d in first.decisions] == ["policy:gate"]  # the approver and critic are never consulted
+    assert transfers(ledger) == 0

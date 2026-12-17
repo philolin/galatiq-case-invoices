@@ -22,13 +22,13 @@ Before changing any code, I read all 20 files by hand and wrote down the expecte
 
 | Decision | Invoices |
 |---|---|
-| Paid, $29,115 in total | 1001, 1004, 1006, 1011 (PDF), 1012 (PDF), 1015 |
-| Held for review | 1002, 1004 revision, 1005, 1007, 1010, 1013 (JSON), 1014, 1016 |
+| Paid, $19,140 in total | 1001, 1004, 1006, 1011 (PDF), 1015 |
+| Held for review | 1002, 1004 revision, 1005, 1007, 1010, 1012 (PDF), 1013 (JSON), 1014, 1016 |
 | Rejected | 1003 (fraud), 1008 (products we do not buy), 1009 (negative quantities), and the second copies of 1011, 1012 and 1013 |
 
 The policy behind these:
 
-- **Held** when a person can fix or confirm something. Examples: more units billed than we stock, an unknown item from an approved vendor, a price above catalog, a foreign currency, an early due date, an unknown vendor, fraud warning signs, a revision of an invoice already paid, or the same goods and total under a new invoice number.
+- **Held** when a person can fix or confirm something. Examples: more units billed than we stock, an unknown item from an approved vendor, a price above catalog, a foreign currency, an early due date, an unknown vendor, a vendor name that does not exactly match our vendor list (1012 says it is "QuickShip Distributers, formerly FastShip Ltd."; an invoice cannot confirm its own name change), fraud warning signs, a revision of an invoice already paid, or the same goods and total under a new invoice number.
 - **Rejected** when there is nothing to fix. Examples: negative quantities or totals, no product we buy, a product marked as not real, or an exact second copy of an invoice already handled.
 - **Paid** only when nothing is flagged. Under $5,000 is approved automatically. From $5,000 to $25,000 a simulated VP review approves it, and over $25,000 a simulated CFO review with a second critique.
 
@@ -99,7 +99,7 @@ Each check produces a flag with a plain-English message and the action a reviewe
 run.sh                  one command: install, run, open the results page
 main.py                 CLI (--invoice_path, --replay, --queue, --llm)
 dashboard.py            writes the static results page
-seed_inventory.py       inventory with catalog prices, vendor list, former names
+seed_inventory.py       inventory with catalog prices, vendor list
 invoice_agents/
   domain.py             types, the policy table, tiers
   ingest.py             file -> Invoice (JSON/CSV/XML/text/PDF)

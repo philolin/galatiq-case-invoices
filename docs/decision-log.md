@@ -185,13 +185,13 @@ I wrote [hand-check.md](hand-check.md) from the raw files, redoing the arithmeti
 
 | Invoice | Old gold | Hand check | Why |
 |---|---|---|---|
-| 1002, 1005, 1007, 1013.json | rejected | held | Billing more units than we stock is a quantity dispute. A reviewer can pay for what arrived; rejecting throws away the valid part. |
+| 1002, 1005, 1007, 1013.json | rejected | held | Billing more units than we stock is a quantity dispute. A reviewer can pay for what arrived; rejecting throws away the valid part. (Wording withdrawn in 16.1: there are no receipts.) |
 | 1016 | rejected | held | One unknown item from an approved vendor. A reviewer adds the item or disputes that line. |
 | 1009 | review | rejected | Negative quantity, negative total, no vendor. A reviewer has nothing to fix. |
 | 1010 | paid | held | Rush line 20% over catalog price, and nobody confirmed the rush order. |
 | 1014 | paid | held | Euros with no exchange rate offline. Paying 4,125 as if it were dollars is wrong. |
 | 1011.txt, 1012.txt | review | rejected | Exact second copies of invoices already paid. A reviewer has nothing to do. |
-| 1012.pdf | review | paid | The scan errors repair to values the totals confirm. The misspelled vendor is matched through its former name on file, and payment goes to the bank details on file. |
+| 1012.pdf | review | paid | The scan errors repair to values the totals confirm. The misspelled vendor is matched through its former name on file, and payment goes to the bank details on file. (Reversed in 16.2: the former name was ours, and no bank details exist.) |
 
 Under the hand check, the old gold paid two invoices it should not have (1010 and 1014).
 
@@ -227,5 +227,62 @@ The page is static HTML, so it opens from disk with no server. It is ordered by 
 ### 15.7 Known gaps
 
 - The rules-based reader cannot parse some layouts (pipe tables, camelCase JSON, email bodies, dot-leader tax lines). Those invoices are held. An LLM reader would recover most of them, but the run is offline by default.
-- Stock is checked per invoice against starting inventory, not drawn down across the batch. The case brief describes each invoice that way.
+- Stock is checked per invoice against starting inventory, not drawn down across the batch. The case brief describes each invoice that way. See 16.1 for what drawing down would flip.
 - 1005's remit address is 1600 Pennsylvania Ave. Nothing checks addresses, because there is no address master.
+
+## 16. Controller review of two judgment calls (2026-12-17)
+
+The same session wrote the pipeline and the gold, so 20/20 proved the two agree, not that either is right. I re-judged
+two calls against the raw files, the case brief and AP practice. Order of work: hand-check and gold, then code, then score.
+
+### 16.1 Stock shortfalls (1002, 1005, 1007, 1013): keep held, fix the wording and the reject rule
+
+**Verdict: keep held.** The case asks only that a shortfall be "flagged as stock mismatch", and it calls the legacy
+inventory "inconsistent". A count that disagrees with an unreliable system is a question for a person, not proof of
+overbilling. Every card still shows billed against on hand, for example "8 GadgetX against 5 in stock".
+
+- **"Pay for what arrived" was invented.** The data has no purchase orders and no goods receipts. The next step now
+  reads "Check the GadgetX quantity against the purchase order and with the warehouse before paying. If fewer were
+  ordered or delivered, ask the vendor to correct the invoice."
+- **The line between held and rejected was keyed on the wrong field.** `OUT_OF_STOCK` fired on `stock == 0`, with a
+  message about "no price". A priced product that sold out would have been rejected as "not a product we buy". It now
+  fires on "listed with no price", which is the real reason FakeItem is not payable. Stock 0 alone holds. Test:
+  `test_zero_stock_alone_holds_a_product_we_buy` (fails on the old rule).
+- **Per invoice, not drawn down.** `python scripts/stock_drawdown.py` draws down in file order. 1006, 1011.pdf, 1012.pdf
+  and 1015 would flip to held, and 1006 is one the brief lists as "passes validation" (1001 + 1004 + 1006 bill 18
+  WidgetA against 15). Invoices bill for goods received, which raise stock, so drawing it down by invoice runs the
+  wrong way anyway.
+- **A held invoice cannot reach `mock_payment`.** `_pay` runs only when the outcome is paid, and any review flag
+  stops at `policy:gate` before the approver or critic is called. Measured on 1013 and 1005, rules and `--llm replay`,
+  first run and rerun: only actor `policy:gate`, 0 rows in `payments` and `bank_transfers`. Test:
+  `test_stock_shortfall_is_held_and_never_paid_even_on_rerun`.
+- **1013.pdf.** Run alone it is held with the same flags as the JSON. Run after the JSON it is rejected as a copy that
+  points to the JSON ("File it with invoice_1013.json"). Nothing in the system pays from the review queue, so approving
+  the original happens outside it and the copy stays filed against it.
+
+### 16.2 invoice_1012.pdf: paid → held
+
+**Verdict: change.** The alias "FastShip Ltd." entered `seed_inventory.py` in commit 1b4205d, copied from the invoice it
+then approved. The case ships no vendor master. "Bank details on file" had no source either: no table in the repository
+holds bank details. So the match was circular, and a misspelled name plus a rename the invoice declares about itself is
+the vendor-impersonation pattern. AP practice is to confirm a vendor identity or master-data change through contact
+details already on record before the first payment.
+
+- Removed the alias table and `VENDOR_NAME_VARIANT`. A name that is close to an approved vendor but not exact is
+  `VENDOR_NAME_MISMATCH` and held. The message quotes any "formerly ..." line and says only the vendor can confirm it.
+- The paid next step no longer says "using the bank details on file". The results page header shows the vendor name as
+  printed, so a look-alike name does not borrow the approved one.
+- OCR repairs checked against the PDF content stream, not the .txt twin: it prints "26-Jan-2O26", "$3,500.O0",
+  "Widget A", "Gadget X" and "Accounts Payble". Only the first two are repaired. "Widget A" and "Gadget X" are spacing,
+  matched to the catalog. "Payble" is in the addressee, which is not extracted. Net 30 from 2026-01-26 gives the printed
+  due date 2026-02-25, which confirms the year. A wrong amount repair is caught: changing "$3,500.O0" to "$3,600.O0"
+  raises `LINE_MATH_MISMATCH` (7 x $500 is $3,500). The OCR note no longer claims "the totals confirm" the repair, since
+  it is written before the checks run.
+- Duplicates on a clean ledger: txt alone held, pdf alone held, txt then pdf and pdf then txt each give held then
+  rejected. 0 payments in all four. Test: `test_lookalike_vendor_declaring_its_own_former_name_is_never_paid`.
+- `data/generate_pdfs.py` labels 1012 "Scanned-style messy invoice with OCR-like artifacts". It names no vendor test.
+  Whether or not the "formerly" line was meant as a trap, the invoice cannot confirm it.
+
+Score after both changes: dev 20/20, 0 wrong payments (5 paid, $19,140). Held-out seed 31337, rerun as a regression check
+(not a new blind score): 54/59, 0 wrong payments, the same as before.
+

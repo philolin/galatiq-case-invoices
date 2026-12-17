@@ -230,7 +230,7 @@ def explain(r: RunResult) -> tuple[str, list[str]]:
             limits = "$5,000 to $25,000" if r.tier is Tier.VP else "over $25,000"
             approver = "rule-based" if last.actor.endswith("-rules") else "AI"
             why = f"Every check passed. The amount is in the {r.tier.value.upper()} approval range ({limits}) and the simulated {r.tier.value.upper()} review ({approver}) approved it."
-        return why, [f"Nothing. Payment {r.payment['transfer_id']} went to {who} using the bank details on file."]
+        return why, [f"Nothing. Payment {r.payment['transfer_id']} was sent to {who.rstrip('.')}."]
     uncertain = any(f.code in UNCERTAIN_EXTRACTION for f in r.flags)
     deciding = {Severity.BLOCK} if r.outcome is Outcome.REJECTED else {Severity.REVIEW} | ({Severity.BLOCK} if uncertain else set())
     decisive = [f for f in r.flags if f.severity in deciding]
