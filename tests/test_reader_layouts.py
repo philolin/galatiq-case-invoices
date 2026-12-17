@@ -271,3 +271,8 @@ def test_more_column_heading_names():
         "GK-12     Gasket Kit                4   EA        12.50       50.00\nTotal: $50.00\n"
     )
     assert items(inv) == [("GK12", 4, Decimal("12.50"))]
+
+
+def test_a_due_line_that_gives_terms_instead_of_a_date():
+    inv = parse_text("Invoice No: DR-1\nInvoice Date: 2026-07-14\nPayment Due: upon receipt\nTotal: $5.00\n")
+    assert (inv.payment_terms, inv.due_date, inv.unparsed) == ("Immediate", None, {})

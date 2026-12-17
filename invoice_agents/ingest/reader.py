@@ -168,6 +168,10 @@ class _Reader:
             b.add_discount(value)
         elif name in self.seen:
             return
+        elif name == "due_date" and not re.search(r"\d", value) and _TERMS_WORDS.search(value):
+            if "payment_terms" not in self.seen:  # 'Payment Due: upon receipt' gives terms, not a date
+                self.assign("payment_terms", value, "")
+            return
         elif name in ("invoice_date", "due_date"):
             b.date(name, value)
         elif name in ("subtotal", "tax"):
@@ -364,6 +368,9 @@ _DUE_SENTENCE = re.compile(
     rf"\s+({_DATE_TEXT})",
     re.I,
 )
+
+
+_TERMS_WORDS = re.compile(r"\b(?:on|upon) receipt\b|\bimmediate(?:ly)?\b|\bcod\b|\bcash on delivery\b", re.I)
 
 
 _TERMS_SENTENCE = re.compile(
