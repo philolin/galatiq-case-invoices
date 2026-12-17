@@ -222,3 +222,9 @@ def test_a_date_line_at_the_top_of_an_invoice_is_not_an_email_header():
 )
 def test_terms_written_with_the_days_first(printed, terms):
     assert parse_text(f"Invoice No: TD-1\nTerms: {printed}\nTotal: $5.00\n").payment_terms == terms
+
+
+@pytest.mark.parametrize("company", ["Brightline International", "Kestrel Logistics", "Orbit Components"])
+def test_a_signature_company_without_a_legal_suffix_is_still_the_vendor(company):
+    inv = parse_text(f"Invoice No: SG-2\nTotal: $9.00\n\nCheers,\nOla\n{company}\n")
+    assert inv.vendor_name == company

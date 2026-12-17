@@ -296,8 +296,9 @@ _ROLE_WORDS = re.compile(
 
 
 _ORG_SUFFIX = (
-    r"(?:inc|llc|ltd|co|corp|corporation|company|limited|gmbh|plc|group|partners|industries|supply|supplies"
-    r"|distributors|manufacturing|enterprises)"
+    r"(?:inc|llc|ltd|co|corp|corporation|company|limited|gmbh|plc|ag|sa|bv|pty|group|partners|industries|supply"
+    r"|supplies|distributors|distribution|manufacturing|enterprises|international|intl|holdings|trading|systems"
+    r"|solutions|services|works|technologies|logistics|materials|components|parts|products|wholesale|associates)"
 )
 
 
