@@ -220,31 +220,28 @@ def _gate_reason(flags: list[Flag], outcome: Outcome) -> str:
 
 
 def explain(r: RunResult) -> tuple[str, list[str]]:
-    """The reason in plain English and what a person does next, built from the flags that decided the outcome."""
-    inv = r.invoice
-    amount = money(inv.total if inv else None, inv.currency if inv else None)
-    who = (r.vendor_master_name or (inv.vendor_name if inv else None)) or "an unidentified vendor"
+    """Why the invoice ended where it did, in plain English, and what a person does next.
+    Built from the checks that decided the outcome; vendor and amount are shown alongside, not repeated here."""
     last = r.decisions[-1] if r.decisions else None
     if r.outcome is Outcome.PAID:
-        by = ("Under $5,000 and every check passed, so it was approved automatically" if last.actor == "policy:auto-approve"
-              else f"Every check passed and the {r.tier.value.upper()} approver signed off")
-        return f"{by}. Paid {amount} to {_end(who)}", [f"Nothing. Payment {r.payment['transfer_id']} went to {who} using the bank details on file."]
+        who = r.vendor_master_name or r.invoice.vendor_name
+        if last.actor == "policy:auto-approve":
+            why = "Every check passed and the amount is under $5,000, so it was approved automatically."
+        else:
+            limits = "$5,000 to $25,000" if r.tier is Tier.VP else "over $25,000"
+            approver = "rule-based" if last.actor.endswith("-rules") else "AI"
+            why = f"Every check passed. The amount is in the {r.tier.value.upper()} approval range ({limits}) and the simulated {r.tier.value.upper()} review ({approver}) approved it."
+        return why, [f"Nothing. Payment {r.payment['transfer_id']} went to {who} using the bank details on file."]
     uncertain = any(f.code in UNCERTAIN_EXTRACTION for f in r.flags)
     deciding = {Severity.BLOCK} if r.outcome is Outcome.REJECTED else {Severity.REVIEW} | ({Severity.BLOCK} if uncertain else set())
     decisive = [f for f in r.flags if f.severity in deciding]
-    reasons = [f.message for f in decisive] or ([last.rationale] if last else [])
+    why = _sentences([f.message for f in decisive] or ([last.rationale] if last else []))
     steps = list(dict.fromkeys(f.action for f in decisive if f.action))
     if r.outcome is Outcome.REJECTED:
         also = [f.message for f in r.flags if f.severity is Severity.REVIEW]
         fraud = [f.action for f in r.flags if f.code is FlagCode.FRAUD_SIGNALS]
-        steps = list(dict.fromkeys(fraud + steps)) or ["Send the vendor the reason above."]
-        return f"Rejected {amount} from {_end(who)} " + _sentences(reasons) + (" Also: " + _sentences(also) if also else ""), steps
-    return (f"Held {amount} from {who}; nothing was paid. " + _sentences(reasons),
-            steps or ["Read the approver's notes and decide whether to pay."])
-
-
-def _end(s: str) -> str:
-    return s if s.endswith(".") else s + "."
+        return why + (" Also: " + _sentences(also) if also else ""), list(dict.fromkeys(fraud + steps)) or ["Send the vendor the reason above."]
+    return why, steps or ["Read the approver's notes and decide whether to pay."]
 
 
 def _sentences(parts: list[str]) -> str:
