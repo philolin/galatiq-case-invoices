@@ -1,23 +1,21 @@
 $ ledger_after_two_runs
-# commit 67c7118 · 2026-12-17T16:51:55Z · run by scripts/evidence.sh
+# commit bdcc66b · 2026-12-17T17:14:26Z · run by scripts/evidence.sh
 
 runs of ./run.sh: 2
 decisions recorded: 20
 
-payments (5 rows)
+payments (4 rows)
 idempotency_key | trace_id | vendor_id | invoice_number | amount | currency | status | created_at | confirmation | file | sha256
-413255d2d6e579afda429e67d95d7899 | 3f19c9bd7fd4 | V001 | INV-1001 | 5000.00 | USD | sent | 2026-12-17T16:51:59.153+00:00 | TX-DDA2D2B228 | invoice_1001.txt | 7308ab3d7ff26ee338e16ba304e762f0ac90403958d6211cfab36c94eb14dfd1
-feac8edaddacdec2dcb12cdf317c650a | b6e62087e2db | V003 | INV-1004 | 1890.00 | USD | sent | 2026-12-17T16:51:59.170+00:00 | TX-52382D1BC1 | invoice_1004.json | 4cd1081738ded8532a7e5a36107723b26459b165bbf5b6c4bca89c437c13b351
-d43294bdb0e5a86cb559fdff4beaf98e | 38f64602d128 | V005 | INV-1006 | 2750.00 | USD | sent | 2026-12-17T16:51:59.181+00:00 | TX-6D9C60B492 | invoice_1006.csv | 7f8177bebb8054253fd11f873b63272d36da4068a7c7043dce06143e3f5c35a2
-d106245d6b32af02cbd3f6adc062315b | 527da7e253e2 | V008 | INV-1011 | 3000.00 | USD | sent | 2026-12-17T16:51:59.447+00:00 | TX-6E2617417F | invoice_1011.pdf | bf3d624f6dceec42f52ac7129c14fcb975f976dc3ccaba1f07abd4f18c511da6
-5118c97d91f369bcebeb960c2e7a400f | 9eaa5df2fbc4 | V011 | INV-1015 | 6500.00 | USD | sent | 2026-12-17T16:51:59.488+00:00 | TX-44D2AF3AFA | invoice_1015.csv | 6cbed47ed55eabedc5aab7d22c8a6e6f067baa5addb96969ab58fe118fcaf7e2
+413255d2d6e579afda429e67d95d7899 | aeb02b7bf0df | V001 | INV-1001 | 5000.00 | USD | sent | 2026-12-17T17:14:29.317+00:00 | TX-BFBE9965B7 | invoice_1001.txt | 7308ab3d7ff26ee338e16ba304e762f0ac90403958d6211cfab36c94eb14dfd1
+d43294bdb0e5a86cb559fdff4beaf98e | 1eba6dd3872a | V005 | INV-1006 | 2750.00 | USD | sent | 2026-12-17T17:14:29.346+00:00 | TX-61EA7A9ADE | invoice_1006.csv | 7f8177bebb8054253fd11f873b63272d36da4068a7c7043dce06143e3f5c35a2
+d106245d6b32af02cbd3f6adc062315b | 0b9da2b509ef | V008 | INV-1011 | 3000.00 | USD | sent | 2026-12-17T17:14:29.383+00:00 | TX-E61DBA58DE | invoice_1011.pdf | bf3d624f6dceec42f52ac7129c14fcb975f976dc3ccaba1f07abd4f18c511da6
+5118c97d91f369bcebeb960c2e7a400f | c8fc5ab2904e | V011 | INV-1015 | 6500.00 | USD | sent | 2026-12-17T17:14:29.439+00:00 | TX-A087C8AF2C | invoice_1015.csv | 6cbed47ed55eabedc5aab7d22c8a6e6f067baa5addb96969ab58fe118fcaf7e2
 
-bank_transfers (5 rows)
+bank_transfers (4 rows)
 idempotency_key | payee | amount | currency | transfer_id | executed_at
-413255d2d6e579afda429e67d95d7899 | Widgets Inc. | 5000.00 | USD | TX-DDA2D2B228 | 2026-12-17T16:51:59.153+00:00
-feac8edaddacdec2dcb12cdf317c650a | Precision Parts Ltd. | 1890.00 | USD | TX-52382D1BC1 | 2026-12-17T16:51:59.171+00:00
-d43294bdb0e5a86cb559fdff4beaf98e | Acme Industrial Supplies | 2750.00 | USD | TX-6D9C60B492 | 2026-12-17T16:51:59.181+00:00
-d106245d6b32af02cbd3f6adc062315b | Summit Manufacturing Co. | 3000.00 | USD | TX-6E2617417F | 2026-12-17T16:51:59.447+00:00
-5118c97d91f369bcebeb960c2e7a400f | Reliable Components Inc. | 6500.00 | USD | TX-44D2AF3AFA | 2026-12-17T16:51:59.489+00:00
+413255d2d6e579afda429e67d95d7899 | Widgets Inc. | 5000.00 | USD | TX-BFBE9965B7 | 2026-12-17T17:14:29.317+00:00
+d43294bdb0e5a86cb559fdff4beaf98e | Acme Industrial Supplies | 2750.00 | USD | TX-61EA7A9ADE | 2026-12-17T17:14:29.346+00:00
+d106245d6b32af02cbd3f6adc062315b | Summit Manufacturing Co. | 3000.00 | USD | TX-E61DBA58DE | 2026-12-17T17:14:29.384+00:00
+5118c97d91f369bcebeb960c2e7a400f | Reliable Components Inc. | 6500.00 | USD | TX-A087C8AF2C | 2026-12-17T17:14:29.439+00:00
 
 # exit code 0

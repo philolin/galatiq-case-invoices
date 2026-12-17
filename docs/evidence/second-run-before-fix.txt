@@ -1,18 +1,18 @@
 $ second_run 9d40c95
-# commit 67c7118 · 2026-12-17T16:55:04Z · run by scripts/evidence.sh
+# commit bdcc66b · 2026-12-17T17:14:51Z · run by scripts/evidence.sh
 
 commit 9d40c95
 == first ./run.sh
 5 paid ($19,140.00) · 6 rejected · 9 held for review
 Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
 
-Results page: /tmp/tmp.Z3xObOKL6u/clone/var/dashboard.html
-20 decisions; 5 bank transfers: TX-271B8356D2 TX-8497BFD153 TX-90B04F2C1B TX-C38161C710 TX-D21F0AFF96
+Results page: /tmp/tmp.4Qp3DpiDou/clone/var/dashboard.html
+20 decisions; 5 bank transfers: TX-6DFA0BACB0 TX-7E4AD99404 TX-996D8B4DDE TX-C52CD508FA TX-F427E4C029
 == second ./run.sh on the same folder
 5 paid ($19,140.00) · 6 rejected · 9 held for review
 Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
 
-Results page: /tmp/tmp.Z3xObOKL6u/clone/var/dashboard.html
-20 decisions; 5 bank transfers: TX-051EF0C4C3 TX-48C38218F1 TX-63814A095A TX-A789403340 TX-C9DAAFFE99
+Results page: /tmp/tmp.4Qp3DpiDou/clone/var/dashboard.html
+20 decisions; 5 bank transfers: TX-11076ACAB9 TX-1C51F094E9 TX-737366A47B TX-E6649F4FD3 TX-EACC818CFA
 
 # exit code 0
