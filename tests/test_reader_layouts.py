@@ -281,3 +281,13 @@ def test_a_due_line_that_gives_terms_instead_of_a_date():
 def test_a_date_followed_by_more_text_on_its_line():
     inv = parse_text("Invoice No: DL-1\nInvoice Date: 2026-10-02 Terms Net 30 Due 2026-11-01\nTotal: $5.00\n")
     assert (inv.invoice_date, inv.unparsed) == (date(2026, 10, 2), {})
+
+
+def test_header_fields_separated_by_slashes():
+    inv = parse_text("Fernwood Mills\nInvoice FM-9 / Date 2026-10-02 / Terms Net 30 / Due 2026-11-01\nTotal: $5.00\n")
+    assert (inv.invoice_number, inv.invoice_date, inv.payment_terms, inv.due_date) == (
+        "FM-9",
+        date(2026, 10, 2),
+        "Net 30",
+        date(2026, 11, 1),
+    )

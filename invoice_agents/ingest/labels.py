@@ -360,6 +360,8 @@ def _split_line(line: str) -> list[str]:
         return []  # a rule line or a table separator
     if s.strip().startswith("|") or s.count("|") >= 2:
         cells = [c.strip() for c in s.strip().strip("|").split("|")]
+    elif s.count(" / ") >= 2:  # 'Invoice CMG-5 / Date 2026-10-02 / Terms Net 30'
+        cells = [c.strip() for c in s.split(" / ")]
     elif "\t" in s:
         cells = [c.strip() for c in s.split("\t")]
     else:
