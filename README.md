@@ -19,7 +19,7 @@ held ones, on a review page that pays or rejects each with their name and a note
 |---|---|---|
 | 30% error rate | 0 wrong payments today on every set: no invoice paid that the answers do not pay, no wrong amount. A fresh trap seed scored once found one (a changed payee in a JSON field the reader skipped); it is fixed and guarded | [PROOF.md](docs/PROOF.md): 20 samples, 36 realistic invoices written by someone who never saw the code, 413 generated invoices |
 | Manual handling of every invoice | 10 of the 20 samples are decided with no person (4 paid, 6 rejected); each of the other 10 names the team and the one step it takes | [dev score](docs/evidence/dev-score.txt) |
-| 5-day delays | the 20 samples are read, checked and paid in 0.56 s on a laptop-class machine (median of 3, measured with `main.py` on a fresh ledger); a held invoice is answered on the review page in one click once the team has checked it | [fresh-clone run](docs/evidence/offline-run.txt) |
+| 5-day delays | the 20 samples are read, checked and paid in 0.56 s (median of 3 runs of `main.py` on a fresh ledger, on the build container); a held invoice is answered on the review page in one click once the team has checked it | [fresh-clone run](docs/evidence/offline-run.txt) |
 | Fraud and double payments | look-alike vendors, a changed payee, text telling the system to approve, copies and renumbered copies are held or rejected; bank faults and a killed run never pay twice | [chaos run](docs/evidence/chaos.txt), [traps](eval/traps.py) |
 
 **What it does not claim.** The samples are small, and the brief gives no handling times, so no dollar saving is

@@ -77,7 +77,8 @@ def main(argv: list[str] | None = None) -> int:
         prompt = (
             f"{PERSONA}\n\nThe page lists these invoice files: {files}.\nFor every file, answer: decision (paid, held "
             "or rejected), who_acts_next (the team, or nobody), what_they_do (one sentence), can_do_it_from_this_page "
-            "(true if the page itself lets you carry out or record that step, not just read about it), confusing "
+            "(true only if the page has a button or form where you record the outcome, such as paying or rejecting the "
+            "invoice; reading instructions does not count), confusing "
             "(anything unclear or contradictory, or 'nothing'), confidence 1-5.\n\nPAGE TEXT:\n" + text
         )
         got, _ = structured(GeminiLLM(), [{"role": "user", "content": prompt}], Answers)

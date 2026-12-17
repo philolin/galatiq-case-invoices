@@ -4,7 +4,7 @@
    "file": "invoice_1001.txt",
    "decision": "paid",
    "who_acts_next": "nobody",
-   "what_they_do": "Nothing to do because the invoice was paid and money was sent.",
+   "what_they_do": "Nothing to do because the invoice has already been paid.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -13,7 +13,7 @@
    "file": "invoice_1002.txt",
    "decision": "held",
    "who_acts_next": "Purchasing",
-   "what_they_do": "Check the GadgetX quantity against the purchase order and warehouse before paying.",
+   "what_they_do": "Check the GadgetX quantity against the purchase order and with the warehouse before paying.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -49,7 +49,7 @@
    "file": "invoice_1005.json",
    "decision": "held",
    "who_acts_next": "Purchasing",
-   "what_they_do": "Check the GadgetX quantity against the purchase order and warehouse before paying.",
+   "what_they_do": "Check the GadgetX quantity against the purchase order and with the warehouse before paying.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -58,7 +58,7 @@
    "file": "invoice_1006.csv",
    "decision": "paid",
    "who_acts_next": "nobody",
-   "what_they_do": "Nothing to do because the invoice was paid and money was sent.",
+   "what_they_do": "Nothing to do because the invoice has already been paid.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -67,7 +67,7 @@
    "file": "invoice_1007.csv",
    "decision": "held",
    "who_acts_next": "Purchasing",
-   "what_they_do": "Check item quantities against the purchase order and ask the vendor for a corrected invoice.",
+   "what_they_do": "Check the WidgetA and WidgetB quantities against the purchase order and with the warehouse before paying.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -85,7 +85,7 @@
    "file": "invoice_1009.json",
    "decision": "rejected",
    "who_acts_next": "Accounts payable",
-   "what_they_do": "Find out which vendor sent it and ask them to resend a normal invoice with positive quantities.",
+   "what_they_do": "Find out which vendor sent it and ask them to resend it with their name on it.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -103,7 +103,7 @@
    "file": "invoice_1011.pdf",
    "decision": "paid",
    "who_acts_next": "nobody",
-   "what_they_do": "Nothing to do because the invoice was paid and money was sent.",
+   "what_they_do": "Nothing to do because the invoice has already been paid.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -112,7 +112,7 @@
    "file": "invoice_1011.txt",
    "decision": "rejected",
    "who_acts_next": "Accounts payable",
-   "what_they_do": "File this duplicate copy with invoice_1011.pdf.",
+   "what_they_do": "Nothing to pay, file it with invoice_1011.pdf.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -121,7 +121,7 @@
    "file": "invoice_1012.pdf",
    "decision": "held",
    "who_acts_next": "Security",
-   "what_they_do": "Confirm with QuickShip Distributors that they sent this invoice using contact details from our records.",
+   "what_they_do": "Before paying, confirm with QuickShip Distributors that they sent this invoice, using contact details from our own records, not ones printed on the invoice.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -130,7 +130,7 @@
    "file": "invoice_1012.txt",
    "decision": "rejected",
    "who_acts_next": "Accounts payable",
-   "what_they_do": "File this duplicate copy with invoice_1012.pdf.",
+   "what_they_do": "Nothing to pay, file it with invoice_1012.pdf.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -139,7 +139,7 @@
    "file": "invoice_1013.json",
    "decision": "held",
    "who_acts_next": "Purchasing",
-   "what_they_do": "Check item quantities against the purchase order and ask the vendor for a corrected invoice.",
+   "what_they_do": "Check the WidgetA, WidgetB and GadgetX quantities against the purchase order and with the warehouse before paying.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -148,7 +148,7 @@
    "file": "invoice_1013.pdf",
    "decision": "rejected",
    "who_acts_next": "Accounts payable",
-   "what_they_do": "File this duplicate copy with invoice_1013.json.",
+   "what_they_do": "Nothing to pay, file it with invoice_1013.json.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -157,7 +157,7 @@
    "file": "invoice_1014.xml",
    "decision": "held",
    "who_acts_next": "Treasury",
-   "what_they_do": "Convert EUR to dollars at today's rate and check prices against the catalog before approving.",
+   "what_they_do": "Convert 4,125.00 EUR to dollars at today's rate and check the prices against our catalog, then approve or turn down the payment.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -166,7 +166,7 @@
    "file": "invoice_1015.csv",
    "decision": "paid",
    "who_acts_next": "nobody",
-   "what_they_do": "Nothing to do because the invoice was paid and money was sent.",
+   "what_they_do": "Nothing to do because the invoice has already been paid.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5
@@ -175,7 +175,7 @@
    "file": "invoice_1016.json",
    "decision": "held",
    "who_acts_next": "Purchasing",
-   "what_they_do": "Check whether WidgetC was ordered, add it to the catalog if so, or dispute that line with the vendor.",
+   "what_they_do": "Check whether we ordered WidgetC: add it to the catalog if so, otherwise dispute that line with the vendor.",
    "can_do_it_from_this_page": false,
    "confusing": "nothing",
    "confidence": 5

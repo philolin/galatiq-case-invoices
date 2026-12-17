@@ -43,7 +43,7 @@ seeds, and two chaos runs. `--ratchet` raises a number after an improvement and 
 | What | Result | Output |
 |---|---|---|
 | Verify scorecard: fresh clone, `./run.sh` twice offline, every card checked in Chromium against the hand check | dev 20/20, flags 20/20, 0 wrong or duplicate payments, 20/20 cards | [latest](evidence/verify.txt), [history](evidence/verify-scores.tsv) |
-| A model told to read the page as a new AP clerk | before: understood 20/20, could act on 0/20; after: see file | [before](evidence/reader-before.txt), [after](evidence/reader-after.txt) |
+| A model told to read the page as a new AP clerk (gemini-3.5-flash; a smoke test, not people) | decision and team right 20/20 before and after; a control to record the outcome on 0 of 10 held invoices before, 10 of 10 on the review page after | [before](evidence/reader-before.txt), [after](evidence/reader-after.txt) |
 | End to end in Chromium, one case per check and per edge case | see file | [e2e](evidence/e2e.txt) |
 
 ## Code
