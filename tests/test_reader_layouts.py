@@ -84,3 +84,8 @@ def test_terms_and_due_dates_written_as_sentences(sentence, terms, due):
     inv = parse_text(f"Invoice No: TS-4\nInvoice Date: April 1, 2026\n{sentence}\nTotal: $10.00\n")
     assert inv.payment_terms == terms
     assert (str(inv.due_date) if inv.due_date else None) == due
+
+
+def test_an_iso_date_does_not_decide_the_order_of_a_slash_date():
+    inv = parse_text("Invoice No: TS-5\nInvoice Date: 2026-04-01\nTerms: Net 10\nDue Date: 04/11/2026\nTotal: $10.00\n")
+    assert inv.due_date == date(2026, 4, 11)

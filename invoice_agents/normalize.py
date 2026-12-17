@@ -211,7 +211,7 @@ def parse_date(raw: str | None, order: str = "mdy") -> date | None:
 def date_order(raw_dates: list[str]) -> str | None:
     """'dmy' or 'mdy' when some numeric date on the document is unambiguous (a part above 12), else None."""
     for raw in raw_dates:
-        m = _NUMERIC_DATE.search(raw or "")
+        m = re.search(rf"(?<![\d/.\-]){_NUMERIC_DATE.pattern}", raw or "")  # not the tail of 2026-04-01
         if m and int(m.group(1)) > 12:
             return "dmy"
         if m and int(m.group(2)) > 12:
