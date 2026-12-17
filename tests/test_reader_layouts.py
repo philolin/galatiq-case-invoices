@@ -298,3 +298,10 @@ def test_an_invoice_due_date_label_is_the_due_date_and_invoice_amount_the_total(
         "Invoice No: IA-1\nInvoice Date: 2026-09-15\nInvoice Due Date: 2026-10-15\nInvoice Amount: $5.00\n"
     )
     assert (inv.invoice_date, inv.due_date, inv.total) == (date(2026, 9, 15), date(2026, 10, 15), Decimal("5.00"))
+
+
+@pytest.mark.parametrize("raw", ["Sept 4, 2026", "Sept. 4, 2026", "4 Sept 2026"])
+def test_the_four_letter_september_abbreviation(raw):
+    from invoice_agents import normalize
+
+    assert normalize.parse_date(raw) == date(2026, 9, 4)
