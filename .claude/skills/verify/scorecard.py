@@ -81,11 +81,11 @@ def hand_check(path: Path) -> dict[str, Expected]:
 
 def snapshot(ref: str | None) -> tuple[str, str]:
     """The commit to clone and a label. With no ref, the working tree: `git stash create` records uncommitted changes
-    to tracked files as a commit without touching the checkout. The scores file alone does not count as a change."""
+    to tracked files as a commit without touching the checkout. Changes under docs/evidence (scores, saved output) do not count."""
     if ref:
         return subprocess.check_output(["git", "rev-parse", ref], cwd=REPO, text=True).strip(), ref
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
-    changed = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no", "--", ".", ":!docs/evidence/verify-scores.tsv"], cwd=REPO, text=True).strip()
+    changed = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no", "--", ".", ":!docs/evidence"], cwd=REPO, text=True).strip()
     stash = subprocess.check_output(["git", "stash", "create"], cwd=REPO, text=True).strip() if changed else ""
     return (stash, f"{head[:7]}+local changes") if stash else (head, head[:7])
 
