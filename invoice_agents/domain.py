@@ -57,6 +57,18 @@ class FlagCode(StrEnum):
     POSSIBLE_DUPLICATE = "POSSIBLE_DUPLICATE"
     MISSING_LINE_ITEMS = "MISSING_LINE_ITEMS"
     UNSUPPORTED_CHARGES = "UNSUPPORTED_CHARGES"
+    INTERPRETATION = "INTERPRETATION"
+    AMOUNT_WORDS_MISMATCH = "AMOUNT_WORDS_MISMATCH"
+    CREDIT_MEMO = "CREDIT_MEMO"
+    PAYEE_MISMATCH = "PAYEE_MISMATCH"
+    PROMPT_INJECTION = "PROMPT_INJECTION"
+    PRESSURE_LANGUAGE = "PRESSURE_LANGUAGE"
+    SPLIT_BELOW_TIER = "SPLIT_BELOW_TIER"
+    FUTURE_DATED = "FUTURE_DATED"
+    UNGROUNDED_EXTRACTION = "UNGROUNDED_EXTRACTION"
+    MULTIPLE_INVOICES = "MULTIPLE_INVOICES"
+    INVENTORY_UNAVAILABLE = "INVENTORY_UNAVAILABLE"
+    PAYMENT_NOT_CONFIRMED = "PAYMENT_NOT_CONFIRMED"
 
 
 S = Severity
@@ -91,6 +103,18 @@ SEVERITY: dict[FlagCode, Severity] = {
     FlagCode.POSSIBLE_DUPLICATE: S.REVIEW,  # same goods and total under a new number: a repeat order or a renumbered copy
     FlagCode.MISSING_LINE_ITEMS: S.REVIEW,
     FlagCode.UNSUPPORTED_CHARGES: S.REVIEW,
+    FlagCode.INTERPRETATION: S.INFO,  # how an ambiguous printed value was read (pack size, date order, SKU code); the math checks confirm it
+    FlagCode.AMOUNT_WORDS_MISMATCH: S.REVIEW,
+    FlagCode.CREDIT_MEMO: S.REVIEW,  # nothing to pay; accounts payable books the credit, which this system cannot do
+    FlagCode.PAYEE_MISMATCH: S.REVIEW,
+    FlagCode.PROMPT_INJECTION: S.REVIEW,
+    FlagCode.PRESSURE_LANGUAGE: S.INFO,  # urgency alone; with a second warning sign it becomes FRAUD_SIGNALS
+    FlagCode.SPLIT_BELOW_TIER: S.REVIEW,
+    FlagCode.FUTURE_DATED: S.REVIEW,
+    FlagCode.UNGROUNDED_EXTRACTION: S.REVIEW,
+    FlagCode.MULTIPLE_INVOICES: S.REVIEW,
+    FlagCode.INVENTORY_UNAVAILABLE: S.REVIEW,  # infrastructure, not the invoice: the next run decides it again
+    FlagCode.PAYMENT_NOT_CONFIRMED: S.REVIEW,  # the bank did not confirm; the next run retries with the same key
 }
 
 
@@ -112,10 +136,18 @@ OWNER: dict[FlagCode, Team] = {
     FlagCode.NON_USD_CURRENCY: Team.TREASURY,
     FlagCode.FRAUD_SIGNALS: Team.SECURITY,
     FlagCode.VENDOR_NAME_MISMATCH: Team.SECURITY,
+    FlagCode.PAYEE_MISMATCH: Team.SECURITY,
+    FlagCode.PROMPT_INJECTION: Team.SECURITY,
+    FlagCode.SPLIT_BELOW_TIER: Team.PURCHASING,
+    FlagCode.PAYMENT_NOT_CONFIRMED: Team.TREASURY,
 }
+# Holds caused by our own infrastructure rather than the invoice. Such a decision is not final: a later run
+# over the same file decides it again instead of returning the earlier hold.
+RETRYABLE = {FlagCode.INVENTORY_UNAVAILABLE, FlagCode.PAYMENT_NOT_CONFIRMED}
 # When the extraction itself is in doubt, a blocking check may be wrong too, so a human decides.
 UNCERTAIN_EXTRACTION = {FlagCode.UNREADABLE_DOCUMENT, FlagCode.MISSING_INVOICE_NUMBER, FlagCode.MISSING_TOTAL,
-                        FlagCode.MISSING_LINE_ITEMS, FlagCode.LOW_CONFIDENCE}
+                        FlagCode.MISSING_LINE_ITEMS, FlagCode.LOW_CONFIDENCE, FlagCode.UNGROUNDED_EXTRACTION,
+                        FlagCode.MULTIPLE_INVOICES}
 MAX_SHIPPING_SHARE = Decimal("0.10")
 MAX_TAX_RATE = Decimal("0.15")
 
@@ -147,13 +179,22 @@ class Correction(BaseModel):
     corrected: str
 
 
+class LineKind(StrEnum):
+    GOODS = "goods"  # a product, checked against the catalog
+    CHARGE = "charge"  # shipping, freight, handling, a fee: money, not a product
+    DISCOUNT = "discount"  # an invoice-level discount or credit line with a negative amount
+
+
 class LineItem(BaseModel):
     description: str
     sku: str
-    quantity: Decimal
-    unit_price: Decimal | None = None
+    quantity: Decimal = Field(description="Units, after converting packs ('2 boxes of 10' is 20)")
+    unit_price: Decimal | None = Field(None, description="Per unit, before any line discount")
     amount: Decimal | None = None
     note: str | None = None
+    kind: LineKind = LineKind.GOODS
+    discount: Decimal | None = Field(None, description="Money taken off this line, as a positive amount")
+    tax: Decimal | None = Field(None, description="Tax printed on this line, when tax is charged per line")
 
 
 class Invoice(BaseModel):
@@ -173,6 +214,10 @@ class Invoice(BaseModel):
     shipping: Decimal | None = None
     total: Decimal | None = None
     notes: str | None = None
+    document_type: str = Field("invoice", description="invoice or credit_memo")
+    amount_in_words: str | None = Field(None, description="The total as written out in words, as printed")
+    payee: str | None = Field(None, description="Who the invoice asks us to pay, when it names someone ('payable to ...')")
+    part: int | None = Field(None, description="Position in a file that holds several invoices, from 1")
     unparsed: dict[str, str] = Field(default_factory=dict, description="Fields present on the document whose value could not be parsed")
     corrections: list[Correction] = Field(default_factory=list)
     confidence: dict[str, float] = Field(default_factory=dict)

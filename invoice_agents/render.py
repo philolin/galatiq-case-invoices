@@ -91,6 +91,11 @@ SHORT = {
     FlagCode.NON_USD_CURRENCY: "non-USD", FlagCode.DUE_BEFORE_TERMS: "due earlier than terms", FlagCode.FRAUD_SIGNALS: "fraud signals",
     FlagCode.DUPLICATE_INVOICE: "duplicate copy", FlagCode.REVISED_INVOICE: "revision of earlier invoice", FlagCode.POSSIBLE_DUPLICATE: "possible duplicate",
     FlagCode.MISSING_LINE_ITEMS: "no line items", FlagCode.UNSUPPORTED_CHARGES: "unsupported charges",
+    FlagCode.INTERPRETATION: "read with care", FlagCode.AMOUNT_WORDS_MISMATCH: "words and digits differ", FlagCode.CREDIT_MEMO: "credit memo",
+    FlagCode.PAYEE_MISMATCH: "pay someone else", FlagCode.PROMPT_INJECTION: "instructions to the system", FlagCode.PRESSURE_LANGUAGE: "urgency",
+    FlagCode.SPLIT_BELOW_TIER: "split under a limit", FlagCode.FUTURE_DATED: "dated in the future", FlagCode.UNGROUNDED_EXTRACTION: "value not in document",
+    FlagCode.MULTIPLE_INVOICES: "several invoices in one file", FlagCode.INVENTORY_UNAVAILABLE: "inventory unavailable",
+    FlagCode.PAYMENT_NOT_CONFIRMED: "bank did not confirm",
 }
 
 
