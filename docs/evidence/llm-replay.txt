@@ -1,5 +1,5 @@
 $ offline python -m eval.score --strict --llm replay --title dev set, recorded Gemini responses
-# commit f6186bd · 2026-12-17T08:36:37Z · run by scripts/evidence.sh
+# commit 67c7118 · 2026-12-17T16:52:00Z · run by scripts/evidence.sh
 
 ──────────────────────────────────────────────────── dev set, recorded Gemini responses ────────────────────────────────────────────────────
 Decisions matching gold: 20/20    Wrong payments: 0    Payable invoices not paid: 0
