@@ -1,7 +1,6 @@
 """No total gives no tier; attack text goes to Security first; main.py and its table tell a reader what to do."""
 
 import io
-import json
 from decimal import Decimal
 
 import pytest
