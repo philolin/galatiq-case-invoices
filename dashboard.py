@@ -146,12 +146,13 @@ border:3px solid var(--line);background:var(--card);color:#fff}
 .nextcell{border-left:1px solid var(--line);padding:0 0 0 12px;font-size:13px}.nextcell \
 .l{color:var(--muted);font-size:12px;display:block}
 .queue{background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:13px;overflow:hidden}
-.queue th{background:#f1efe9;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;padding:7px 8px}.queue \
-td{padding:7px 8px;vertical-align:middle}
+.queue th{background:#f1efe9;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;padding:7px 6px}.queue \
+td{padding:7px 6px;vertical-align:middle}
 .queue tr:hover td{background:#faf9f6}.queue a{color:inherit;text-decoration:none}.queue a \
 b{text-decoration:underline;text-decoration-color:var(--line)}
-.queue .c{text-align:center;width:54px;padding-left:2px;padding-right:2px}.queue \
-.f{color:var(--muted);font-size:12px}.queue .why{min-width:200px}.queue .why b{display:block}
+.queue .c{text-align:center;width:40px;padding-left:2px;padding-right:2px}.queue \
+.f{color:var(--muted);font-size:12px}.queue .why{min-width:120px}.queue .badge{white-space:normal}\
+.queue .why b{display:block}
 .ic{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;\
 color:#fff;font:800 11px/1 system-ui,sans-serif;border:2px solid var(--line)}
 .ic.done{background:var(--ok);border-color:var(--ok)}.ic.stopped{background:var(--warn);border-color:var(--warn)}\
@@ -177,7 +178,7 @@ padding:20px 24px}.confirm h1{font-size:19px}.confirm .big{font-size:22px;font-w
 border:1px solid var(--line);border-radius:10px}.filters label{display:flex;flex-direction:column;font-weight:600;\
 font-size:12px;gap:3px}.filters select{font:inherit;font-weight:400;font-size:14px;padding:5px 8px;border:1px solid \
 #b9b6ad;border-radius:6px;background:#fff}.filters .count{color:var(--muted);font-size:13px;margin-left:auto}
-details.tech{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.queue .due{white-space:nowrap}
+details.tech{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.queue .due{min-width:84px}
 footer{color:var(--muted);font-size:13px;margin-top:40px}
 @media (max-width:720px){.tiles{grid-template-columns:1fr}.steps{grid-template-columns:repeat(5,1fr)}\
 .nextcell{grid-column:1/-1;border:0;padding:8px 0 0}
