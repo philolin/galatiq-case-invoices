@@ -138,3 +138,11 @@ Not fixed, by choice:
 
 - Non-USD tiers use the face amount, because there are no FX rates. 24,000 GBP is routed to VP, not CFO.
 - Stock is not tracked across invoices (§8).
+
+## 13. A free second provider: Gemini
+
+**Decision:** add Google Gemini as a second live provider next to Grok, selected by `LLM_PROVIDER` or by whichever key is set (`XAI_API_KEY` first, then `GEMINI_API_KEY`).
+
+**Why:** xAI's API needs paid credits, and the case allows other LLMs. Gemini's free tier needs no card, and its host was already reachable from the build environment, where `api.x.ai` was not. A request with an invalid key reached Google and came back as `400 Please pass a valid API key`, which shows that the transport works.
+
+**Tradeoffs:** the client uses the OpenAI-compatible endpoint through `urllib`, so it adds no dependency. That endpoint rejects some JSON Schema features, so a 400 on a schema request falls back to JSON mode with the schema in the prompt, and `structured()` still validates and retries. The free tier allows a few requests a minute, so 429s back off (honoring `Retry-After`) up to 5 tries. Google may use free-tier prompts to improve its products. That is acceptable for mock invoices and not for real vendor data, where a paid tier or Grok is the right choice. Recordings are keyed by the request, not the model, so replay works the same whichever provider recorded them.

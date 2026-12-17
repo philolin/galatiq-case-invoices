@@ -113,3 +113,43 @@ def test_xai_message_translation_builds_valid_protos():
     protos = [_to_proto(m) for m in msgs]
     assert protos[2].tool_calls[0].function.name == "lookup_inventory"
     assert protos[3].tool_call_id == "1"
+
+
+def test_gemini_round_trip_translates_tools_and_falls_back_from_json_schema(monkeypatch):
+    from invoice_agents import llm as llm_mod
+
+    sent = []
+
+    def fake_post(self, body, attempts=5):
+        sent.append(body)
+        if body.get("response_format", {}).get("type") == "json_schema":
+            raise llm_mod._BadRequest("schema feature not supported")
+        if body.get("tools"):
+            return {"model": "g", "choices": [{"message": {"content": None, "tool_calls": [
+                {"id": "t1", "type": "function", "function": {"name": "lookup_inventory", "arguments": '{"sku": "WidgetA"}'}}]}}]}
+        return {"model": "g", "choices": [{"message": {"content": '{"total": 1}'}}]}
+
+    monkeypatch.setattr(llm_mod.GeminiLLM, "_post", fake_post)
+    g = llm_mod.GeminiLLM(api_key="k")
+    history = [{"role": "user", "content": "x"},
+               {"role": "assistant", "content": "", "tool_calls": [{"id": "a", "name": "f", "arguments": "{}"}]},
+               {"role": "tool", "content": "{}", "tool_call_id": "a"}]
+    reply = g.complete(history, tools=[Tool("lookup_inventory", "d", {"type": "object", "properties": {}})])
+    assert reply.tool_calls[0].name == "lookup_inventory" and json.loads(reply.tool_calls[0].arguments) == {"sku": "WidgetA"}
+    assert sent[0]["messages"][1]["tool_calls"][0]["function"]["name"] == "f"
+    assert sent[0]["messages"][2]["tool_call_id"] == "a"
+
+    reply = g.complete([{"role": "user", "content": "x"}], schema={"type": "object"})
+    assert reply.content == '{"total": 1}'
+    assert sent[-1]["response_format"] == {"type": "json_object"} and "schema" in sent[-1]["messages"][-1]["content"]
+
+
+def test_auto_mode_picks_the_provider_whose_key_is_set(monkeypatch, tmp_path):
+    from invoice_agents import llm as llm_mod
+
+    monkeypatch.delenv("XAI_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    assert isinstance(llm_mod.make_llm("auto", tmp_path), llm_mod.GeminiLLM)
+    monkeypatch.delenv("GEMINI_API_KEY")
+    assert llm_mod.make_llm("auto", tmp_path) is None

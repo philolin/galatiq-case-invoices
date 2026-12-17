@@ -1,7 +1,7 @@
 """Provider-neutral LLM access with record/replay.
 
 Messages are plain dicts so a request can be hashed. Modes:
-  live    call xAI Grok (needs XAI_API_KEY and network)
+  live    call a hosted model: xAI Grok (XAI_API_KEY) or Google Gemini (GEMINI_API_KEY, free tier)
   record  live, and save every request/response pair under fixtures/llm/
   replay  answer only from fixtures/llm/; a request with no recording raises CassetteMiss
   off     no LLM; the pipeline runs its deterministic paths only
@@ -19,6 +19,8 @@ from typing import Any, Generic, Protocol, TypeVar
 from pydantic import BaseModel, ValidationError
 
 DEFAULT_MODEL = "grok-4.3"
+GEMINI_DEFAULT_MODEL = "gemini-flash-latest"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 T = TypeVar("T", bound=BaseModel)
 CASSETTE_DIR = Path(__file__).resolve().parent.parent / "fixtures" / "llm"
 
@@ -121,6 +123,76 @@ def _with_backoff(call, attempts: int = 3, base_delay: float = 1.0):
             time.sleep(base_delay * 2 ** attempt)
 
 
+class GeminiLLM:
+    """Google Gemini through its OpenAI-compatible endpoint, using only the standard library.
+    The free tier needs no card, so this is the no-cost way to run and record the live path."""
+
+    def __init__(self, model: str | None = None, api_key: str | None = None, timeout: float = 120.0):
+        self.model = model or os.environ.get("GEMINI_MODEL", GEMINI_DEFAULT_MODEL)
+        self.label = f"gemini:{self.model}"
+        self.api_key = api_key or os.environ["GEMINI_API_KEY"]
+        self.timeout = timeout
+
+    def complete(self, messages: list[dict], tools: list[Tool] | None = None, schema: dict | None = None) -> Reply:
+        body: dict[str, Any] = {"model": self.model, "temperature": 0, "messages": [_to_openai(m) for m in messages]}
+        if tools:
+            body["tools"] = [{"type": "function", "function": {"name": t.name, "description": t.description,
+                                                               "parameters": t.parameters}} for t in tools]
+        if schema:
+            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "output", "schema": schema}}
+        try:
+            data = self._post(body)
+        except _BadRequest:
+            if not schema:
+                raise
+            # The endpoint rejects some JSON Schema features. Fall back to JSON mode with the schema in the prompt;
+            # `structured` still validates the answer and retries.
+            body["response_format"] = {"type": "json_object"}
+            body["messages"] = body["messages"] + [{"role": "user", "content": "Answer with JSON matching this schema:\n" + json.dumps(schema)}]
+            data = self._post(body)
+        msg = data["choices"][0]["message"]
+        return Reply(content=msg.get("content") or "", model=data.get("model") or self.model, tool_calls=[
+            ToolCall(id=tc.get("id") or f"call_{i}", name=tc["function"]["name"], arguments=tc["function"].get("arguments") or "{}")
+            for i, tc in enumerate(msg.get("tool_calls") or [])])
+
+    def _post(self, body: dict, attempts: int = 5) -> dict:
+        import urllib.error
+        import urllib.request
+
+        req = urllib.request.Request(GEMINI_URL, data=json.dumps(body).encode(), method="POST", headers={
+            "Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"})
+        for attempt in range(attempts):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    return json.loads(resp.read())
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode(errors="replace")[:500]
+                if e.code == 400:
+                    raise _BadRequest(detail) from e
+                if e.code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
+                    raise LLMError(f"HTTP {e.code}: {detail}") from e
+                # The free tier allows only a few requests a minute, so wait out a 429.
+                time.sleep(float(e.headers.get("Retry-After") or 0) or 5 * 2 ** attempt)
+            except (urllib.error.URLError, TimeoutError) as e:
+                if attempt == attempts - 1:
+                    raise LLMError(f"network: {e}") from e
+                time.sleep(2 ** attempt)
+        raise LLMError("unreachable")
+
+
+class _BadRequest(LLMError):
+    pass
+
+
+def _to_openai(m: dict) -> dict:
+    if m["role"] == "assistant" and m.get("tool_calls"):
+        return {"role": "assistant", "content": m.get("content") or None, "tool_calls": [
+            {"id": tc["id"], "type": "function", "function": {"name": tc["name"], "arguments": tc["arguments"]}} for tc in m["tool_calls"]]}
+    if m["role"] == "tool":
+        return {"role": "tool", "content": m["content"], "tool_call_id": m.get("tool_call_id")}
+    return {"role": m["role"], "content": m.get("content") or ""}
+
+
 @dataclass
 class Cassette:
     """Wraps a live LLM to record, or stands alone to replay. Keyed by a hash of the full request."""
@@ -149,10 +221,21 @@ class Cassette:
         return reply
 
 
+PROVIDERS = {"xai": ("XAI_API_KEY", XaiLLM), "gemini": ("GEMINI_API_KEY", GeminiLLM)}
+
+
+def _provider() -> str | None:
+    """LLM_PROVIDER picks one explicitly; otherwise the first provider whose key is set."""
+    if os.environ.get("LLM_PROVIDER"):
+        return os.environ["LLM_PROVIDER"]
+    return next((name for name, (env, _) in PROVIDERS.items() if os.environ.get(env)), None)
+
+
 def make_llm(mode: str, cassette_dir: Path = CASSETTE_DIR) -> LLM | None:
-    """auto: live if XAI_API_KEY is set, else replay if recordings exist, else off."""
+    """auto: live if a provider key is set, else replay if recordings exist, else off."""
+    provider = _provider()
     if mode == "auto":
-        if os.environ.get("XAI_API_KEY"):
+        if provider:
             mode = "live"
         elif cassette_dir.exists() and any(cassette_dir.glob("*.json")):
             mode = "replay"
@@ -162,7 +245,9 @@ def make_llm(mode: str, cassette_dir: Path = CASSETTE_DIR) -> LLM | None:
         return None
     if mode == "replay":
         return Cassette(cassette_dir)
-    live = XaiLLM()
+    if provider not in PROVIDERS:
+        raise SystemExit(f"--llm={mode} needs XAI_API_KEY or GEMINI_API_KEY (or LLM_PROVIDER set to one of {sorted(PROVIDERS)})")
+    live = PROVIDERS[provider][1]()
     return Cassette(cassette_dir, inner=live) if mode == "record" else live
 
 
