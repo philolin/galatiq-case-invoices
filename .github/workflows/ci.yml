@@ -38,6 +38,9 @@ jobs:
           scripts/offline.sh env PIP_NO_INDEX=1 PIP_FIND_LINKS="$RUNNER_TEMP/wheelhouse" E2E_ARTIFACTS="$PWD/e2e-artifacts" \
             python -m pytest e2e -s -q -p no:cacheprovider
 
+      - name: Verify scorecard (fresh clone, ./run.sh twice offline, results page in Chromium)
+        run: VERIFY_WHEELS="$RUNNER_TEMP/wheelhouse" python .claude/skills/verify/scorecard.py --scores "$RUNNER_TEMP/verify-scores.tsv" --out "$PWD/e2e-artifacts/verify" --note ci
+
       - name: Unit and integration tests (offline)
         run: scripts/offline.sh python -m pytest -q -p no:cacheprovider
 

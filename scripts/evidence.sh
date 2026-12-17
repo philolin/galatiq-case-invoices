@@ -12,7 +12,7 @@ OUT=docs/evidence
 mkdir -p "$OUT"
 WHEELS="${WHEELS:-/tmp/evidence-wheelhouse}"
 COMMIT="$(git rev-parse --short HEAD)"
-[ -z "$(git status --porcelain -- invoice_agents main.py dashboard.py run.sh e2e eval tests)" ] || { echo "commit first: evidence must match a commit" >&2; exit 1; }
+[ -z "$(git status --porcelain -- invoice_agents main.py dashboard.py run.sh e2e eval tests .claude)" ] || { echo "commit first: evidence must match a commit" >&2; exit 1; }
 
 record() {  # record <name> <command...>
   local name="$1"; shift
@@ -78,6 +78,7 @@ sel e2e           && record e2e           offline env CHROMIUM_PATH="${CHROMIUM_
 sel offline-run   && record offline-run   fresh_clone_offline_run
 sel second-run    && record second-run    second_run
 sel second-run-before-fix && record second-run-before-fix second_run 9d40c95  # PR #2's head, before run.sh stopped resetting the ledger
+sel verify        && record verify        env VERIFY_WHEELS="$WHEELS" CHROMIUM_PATH="${CHROMIUM_PATH:-}" python .claude/skills/verify/scorecard.py --note "scripts/evidence.sh"
 sel replay-all    && record replay-all    replay_all
 sel more-commands && record more-commands more_commands
 exit 0

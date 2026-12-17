@@ -307,3 +307,29 @@ Score after both changes: dev 20/20, 0 wrong payments (5 paid, $19,140). Held-ou
   cards with no clear owner 16 → 0, cards with something confusing 19 → 14.
 - **`LOW_CONFIDENCE` cannot fire in `./run.sh`**: only a parser/LLM disagreement lowers a key field below 0.7. Covered by
   `tests/test_llm.py::test_parser_and_llm_disagreeing_on_a_key_field_holds_the_invoice`.
+
+
+## 18. A scorecard to hill-climb with, and the pipeline view (2026-12-17)
+
+- **One scorecard, judged as a client.** `.claude/skills/verify/scorecard.py` clones the working tree. It runs
+  `./run.sh` twice inside `scripts/offline.sh` and reads the mock bank's `bank_transfers` table for money, not
+  the page. It then checks every card in Chromium. Expected answers are parsed from `docs/hand-check.md`. The
+  scorecard also fails if `eval/gold.json` disagrees with the hand check, so the two cannot drift apart. The gold
+  was not changed.
+- **Trend, not just a pass.** Each run appends a row to `docs/evidence/verify-scores.tsv` and compares it with the
+  previous row. Uncommitted changes are included through `git stash create`, so a change can be scored before it is
+  committed. Changes under `docs/evidence/` do not count as local changes.
+- **The stopped step is derived twice, on purpose.** `invoice_agents/progress.py` gives the page its steps. The
+  scorecard works the step out from the audit trail on its own. A page that draws the wrong step fails even when
+  `progress.py` and the page agree with each other.
+- **Planted mistake.** I made `QTY_EXCEEDS_STOCK` a note and removed the gate-to-Validate mapping. The scorecard
+  reported dev 19/20, 1 wrong payment (invoice_1005.json, $15,225), and 15 cards failing, with 34 problems in all.
+  After the revert it reported 0 problems. Evidence: `docs/evidence/verify-planted.txt` and `verify-reverted.txt`.
+- **Layout.** I built three prototypes on the real page: a stepper in each card (A), a queue table (B), and a board
+  of columns by stopped step (C). I dropped C because 15 of 20 sample invoices stop at Validate, which leaves four of
+  its six columns empty. I shipped B at the top of the page and a compact version of A on each card. The queue's
+  reason column uses the short rule labels from `render.SHORT` instead of cut-off sentences.
+- **"Who acts next" is the first team in the next steps.** When two teams have a step (1007: Purchasing, then
+  accounts payable), the card's Next step list shows both.
+- **All 20 sample invoices stop at Validate or are paid.** That is the data, not a limit of the view. The e2e cases
+  `edge_empty_file` and `edge_binary_file` stop at Read and check that the card shows exactly one stopped step.
