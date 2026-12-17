@@ -11,6 +11,10 @@ from .document import _html_to_text
 from .labels import _EMAIL_HEADER, _LETTERHEAD, _ROLE_WORDS, _SIGN_OFF, _label_name, _organization, _split_line
 from .reader import _Reader
 
+_FORWARDED = re.compile(
+    r"^\s*(?:-{2,}\s*(?:original message|forwarded message)\s*-{2,}|begin forwarded message:?)\s*$", re.I
+)
+
 
 def _split_invoices(text: str) -> list[str]:
     """Several invoices in one text: a new one starts where a second invoice number appears after a total.
@@ -57,6 +61,11 @@ def parse_text(text: str) -> Invoice:
         if re.match(r"^\s*\d+\s+[A-Za-z]", line) and _LETTERHEAD.fullmatch(previous):
             reader.candidates.setdefault("vendor_letterhead", previous)
         previous = line.strip()
+        if _FORWARDED.match(line):  # the forwarded message's own headers name the sender, not the person forwarding
+            i = 0
+            for name in ("vendor_name", "invoice_date"):
+                reader.candidates.pop(name, None)
+            continue
         if (m := _EMAIL_HEADER.match(line)) and i < 8:
             header, value = m.group(1).lower(), m.group(2).strip()
             if header == "from" and value:

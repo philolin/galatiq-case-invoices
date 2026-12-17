@@ -1,5 +1,7 @@
 """Layouts real vendors use, each read from text made up for the test."""
 
+from datetime import date
+
 from invoice_agents.ingest import parse_text
 
 
@@ -18,3 +20,13 @@ def test_the_company_in_a_signature_is_the_vendor_not_the_person_who_signed():
 def test_a_company_beside_a_role_in_a_signature_line_is_the_vendor():
     inv = parse_text("Invoice No: BX-80\nTotal: $120.00\n\nBest,\nSam Ruiz\nBluefin Corp | Billing Desk\n")
     assert inv.vendor_name == "Bluefin Corp"
+
+
+def test_a_forwarded_email_is_from_the_original_sender():
+    inv = parse_text(
+        "From: Lee Park <lpark@buyer.example>\nSent: Friday, March 6, 2026 8:00 AM\nSubject: FW: bill\n\n"
+        "Please pay this one.\n\n---------- Forwarded message ---------\n"
+        "From: Orchard Valves Billing <ar@orchard.example>\nDate: Thu, 5 Mar 2026 16:00:00 -0500\n"
+        "Subject: Invoice OV-311\n\nInvoice No: OV-311\nTotal: $90.00\n"
+    )
+    assert (inv.vendor_name, inv.invoice_date) == ("Orchard Valves", date(2026, 3, 5))
