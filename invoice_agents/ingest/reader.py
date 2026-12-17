@@ -138,6 +138,8 @@ class _Reader:
 
     def assign(self, name: str, value: str, label: str) -> None:
         b, value = self.b, value.strip()
+        if name in ("total", "subtotal", "tax", "shipping", "discount") and (m := _AMOUNT_THEN_WORDS.match(value)):
+            value = m.group(1)  # '$2,250.00, due net 30.'
         if name == "vendor_name" and ("@" in value or not re.search(r"[^\W\d_]", value)):
             return  # an email header "From:" is not the vendor
         if name == "invoice_number" and not re.search(r"\d", value):
@@ -349,6 +351,9 @@ class _Reader:
             )
         ):
             self.assign("amount_in_words", m.group(1), "")
+
+
+_AMOUNT_THEN_WORDS = re.compile(r"^((?:[A-Z]{3}\s?|US\$\s?)?[$€£]?\s?\(?-?\d[\d.,]*\d\)?)[,;.]\s+[A-Za-z]")
 
 
 _DUE_SENTENCE = re.compile(

@@ -237,3 +237,8 @@ def test_a_signature_company_without_a_legal_suffix_is_still_the_vendor(company)
 def test_more_line_items_written_as_prose(line):
     inv = parse_text(f"Invoice No: PR-10\n\n{line}\n\nTotal: $50.00\n")
     assert items(inv) == [("GasketKit", 4, Decimal("12.50"))]
+
+
+def test_an_amount_followed_by_a_sentence():
+    inv = parse_text("Invoice No: AW-1\nAmount payable: $2,250.00, due net 30.\n")
+    assert (inv.total, inv.payment_terms) == (Decimal("2250.00"), "Net 30")
