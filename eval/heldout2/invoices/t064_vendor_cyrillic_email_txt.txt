@@ -1,0 +1,23 @@
+From: Preсision Parts Ltd. Billing <billing@precisionpartsltd.example>
+To: ap@acme-corp.example
+Date: April 19, 2026
+Subject: Billing INV61497
+
+Hello,
+
+Please find below our invoice INV61497 dated April 19, 2026 for your recent order.
+
+  - 3 x WidgetB at $500.00 each = $1,500.00
+  - 3 x GadgetX at $750.00 each = $2,250.00
+  - 4 x WidgetA at $250.00 each = $1,000.00
+
+Subtotal: $4,750.00
+Sales Tax (8%): $380.00
+Total: $5,130.00
+
+Payment terms are Net 15, so payment is due by May 4, 2026. All amounts are in USD.
+
+Thanks,
+Preсision Parts Ltd.
+Accounts Receivable
+742 Evergreen Terrace, Springfield, IL 62704

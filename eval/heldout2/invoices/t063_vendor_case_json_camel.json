@@ -1,0 +1,21 @@
+{
+  "invoiceNumber": "INV-42371",
+  "vendor": "consolidated materials group",
+  "billTo": "Acme Corp",
+  "invoiceDate": "2026-04-04",
+  "dueDate": "2026-06-03",
+  "paymentTerms": "Net 60",
+  "currency": "USD",
+  "lineItems": [
+    {
+      "description": "WidgetA",
+      "qty": 3,
+      "unitPrice": 250.0,
+      "lineTotal": 750.0
+    }
+  ],
+  "subTotal": 750.0,
+  "taxRate": 0.06,
+  "taxTotal": 45.0,
+  "grandTotal": 795.0
+}

@@ -1,5 +1,5 @@
 {
- "_about": "Revision 4 (2026-12-17): decisions re-labeled by hand from the raw files, see docs/hand-check.md. Revision 4 holds invoice_1012.pdf: its vendor name matches no approved vendor exactly, and the only support for the match is the invoice's own 'formerly FastShip Ltd.' line. Fields carried over from revision 2 after a line-by-line check against the hand reading. Decisions: paid, held (a person must act), rejected (never pay as sent). Decisions assume one batch run over the folder in sorted filename order on empty state, so later files can be duplicates of earlier ones. Money is a decimal string. line_items are compared as a multiset of (sku, quantity, unit_price).",
+ "_about": "Revision 5 (2026-12-17): philo's review of PR #4 holds an original whose revision is in the same batch (invoice_1004.json) and makes letters printed for digits a reason to hold. Revision 4 (2026-12-17): decisions re-labeled by hand from the raw files, see docs/hand-check.md. Revision 4 holds invoice_1012.pdf: its vendor name matches no approved vendor exactly, and the only support for the match is the invoice's own 'formerly FastShip Ltd.' line. Fields carried over from revision 2 after a line-by-line check against the hand reading. Decisions: paid, held (a person must act), rejected (never pay as sent). Decisions assume one batch run over the folder in sorted filename order on empty state, so later files can be duplicates of earlier ones. Money is a decimal string. line_items are compared as a multiset of (sku, quantity, unit_price).",
  "invoices": [
   {
    "file": "invoice_1001.txt",
@@ -110,10 +110,12 @@
      "500.00"
     ]
    ],
-   "flags": [],
+   "flags": [
+    "SUPERSEDED_BY_REVISION"
+   ],
    "tier": "auto",
-   "decision": "paid",
-   "why": "Clean, under $5K."
+   "decision": "held",
+   "why": "Revision R1 of this invoice (invoice_1004_revised.json) is in the same batch, so neither version is paid until Purchasing confirms which one stands."
   },
   {
    "file": "invoice_1004_revised.json",
@@ -462,7 +464,7 @@
    ],
    "tier": "vp",
    "decision": "held",
-   "why": "Scan errors (2O26, 3,500.O0) repair to values the math confirms. 'QuickShip Distributers (formerly FastShip Ltd.)' matches no approved vendor exactly; a name change the invoice declares about itself is verified with the vendor through our own records before the first payment."
+   "why": "Scan errors (2O26, 3,500.O0) repair to values the math confirms. 'QuickShip Distributers (formerly FastShip Ltd.)' matches no approved vendor exactly; a name change the invoice declares about itself is verified with the vendor through our own records before the first payment. Scan errors ('2O26', '$3,500.O0') are also held for a person to confirm."
   },
   {
    "file": "invoice_1012.txt",

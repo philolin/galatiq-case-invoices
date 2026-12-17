@@ -1,0 +1,43 @@
+{
+  "document": {
+    "type": "invoice",
+    "id": "INV85689",
+    "issued": "2026-03-06",
+    "due": "2026-04-05",
+    "terms": "Net 30"
+  },
+  "parties": {
+    "seller": {
+      "name": "QuickShip Distributors",
+      "address": "9 Depot Circle, Louisville, KY 40213"
+    },
+    "buyer": {
+      "name": "Acme Corp"
+    }
+  },
+  "order": {
+    "currency": "USD",
+    "items": [
+      {
+        "desc": "GadgetX",
+        "qty": 3,
+        "price": 750.0,
+        "net": 2250.0
+      },
+      {
+        "desc": "WidgetB",
+        "qty": 3,
+        "price": 500.0,
+        "net": 1500.0
+      }
+    ]
+  },
+  "amounts": {
+    "net": 3750.0,
+    "tax": {
+      "rate_percent": 0.0,
+      "amount": 0.0
+    },
+    "gross": 3750.0
+  }
+}

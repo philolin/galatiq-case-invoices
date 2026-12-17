@@ -2,24 +2,30 @@
 writing an audit event at every stage. Any failure ends in the human review queue, never a crash."""
 from __future__ import annotations
 
+import hashlib
 import traceback
 import uuid
+from datetime import date
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from . import agents, normalize as norm
-from .domain import (UNCERTAIN_EXTRACTION, VERDICT_OUTCOME, Decision, Flag, FlagCode, Invoice, Outcome, Severity, Tier, Verdict,
+from .domain import (OWNER, RETRYABLE, UNCERTAIN_EXTRACTION, VERDICT_OUTCOME, Decision, Flag, FlagCode, Invoice, Outcome, Severity, Team, Tier, Verdict,
                      gate, money, tier_for)
-from .ingest import UnreadableDocument, parse, read_document
+from .ingest import Document, UnreadableDocument, parse, read_document
 from .llm import LLM, CassetteMiss, LLMError, StructuredOutputError
-from .payment import PaymentRefused, PaymentResult, pay
+from .payment import PaymentNotConfirmed, PaymentRefused, PaymentResult, pay, settle_pending
 from .store import Ledger, Reference, VendorMatch
 from .validation import lines_signature, validate
 
-SUPPORTED = {".txt", ".pdf", ".json", ".csv", ".xml", ".eml", ".md"}
+
+
+class Step(BaseModel):
+    who: str = Field(description="The team that does it, or 'No one'")
+    what: str
 
 
 class RunResult(BaseModel):
@@ -32,14 +38,21 @@ class RunResult(BaseModel):
     vendor_master_name: str | None = None
     tier: Tier | None = None
     outcome: Outcome
-    reason: str = Field("", description="Why, in plain English")
-    next_steps: list[str] = Field(default_factory=list, description="What a person does now")
+    reasons: list[str] = Field(default_factory=list, description="Why, in plain English: the findings that decided the outcome")
+    also_found: list[str] = Field(default_factory=list, description="Other problems found on a rejected invoice; they did not decide it")
+    next_steps: list[Step] = Field(default_factory=list, description="What a person does now, and who")
     decisions: list[Decision] = []
     payment: dict[str, Any] | None = None
     confidence: float | None = None
     llm: str = "off"
     notes: list[str] = []
     error: str | None = None
+    decided_earlier: bool = Field(False, description="These exact bytes under this file name were decided by an earlier run; nothing was redone")
+
+    @computed_field
+    @property
+    def reason(self) -> str:
+        return _sentences(self.reasons) + (" Also: " + _sentences(self.also_found) if self.also_found else "")
 
 
 @dataclass
@@ -48,25 +61,72 @@ class Pipeline:
     ledger: Ledger
     llm: LLM | None = None
     notes: list[str] = field(default_factory=list)
+    today: date = field(default_factory=date.today)
+
+    def decide(self, paths: list[Path]) -> Iterator[RunResult]:
+        """Decide every file, holding the ledger for the whole batch. Payments an earlier run left unconfirmed are
+        settled with the bank first, so every check sees only money that moved or may still move. Invoices are grouped
+        by vendor and invoice number first, so an original whose revision is in the same batch is held with it instead
+        of being paid before the revision is read."""
+        superseded = superseded_in_batch(paths)
+        with self.ledger.exclusive():
+            settle_pending(self.ledger)
+            for p in paths:
+                yield from self.run_file(p, superseded)
 
     def run_batch(self, paths: list[Path]) -> list[RunResult]:
-        return [self.run(p) for p in paths]
+        return list(self.decide(paths))
 
     def run(self, path: Path) -> RunResult:
+        """Decide a file that holds one invoice. A file with several gives several results: use run_batch."""
+        (result,) = self.run_batch([path])
+        return result
+
+    def run_file(self, path: Path, superseded: dict[str, str] | None = None) -> list[RunResult]:
+        """Decide every invoice in one file. Running the same file again (same name, same bytes) returns the earlier
+        decisions and redoes nothing, so a second batch run converges on the first one's ledger and pays nothing new.
+        superseded maps an invoice (by unit name) to the file of its revision in the same batch."""
+        try:
+            sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError:
+            sha256 = None  # unreadable: decided below like any other file, so it is held and the batch goes on
+        try:
+            doc = read_document(path)
+            invoices: list[Invoice | None] = parse(doc)
+            problem: Exception | None = None
+        except UnreadableDocument as e:
+            doc, invoices, problem = None, [None], e
+        except Exception as e:  # a parser bug: contained like any other internal error
+            doc, invoices, problem = None, [None], e
+        results = []
+        for i, inv in enumerate(invoices, 1):
+            unit = path.name if len(invoices) == 1 else f"{path.name}#{i}"
+            unit_sha = sha256 if len(invoices) == 1 or sha256 is None else hashlib.sha256(f"{sha256}#{i}".encode()).hexdigest()
+            results.append(self._run_unit(unit, unit_sha, doc, inv, problem, (superseded or {}).get(unit)))
+        return results
+
+    def _run_unit(self, unit: str, sha256: str | None, doc: Document | None, inv: Invoice | None, problem: Exception | None,
+                  superseded_by: str | None = None) -> RunResult:
+        earlier = self.ledger.decided(unit, sha256) if sha256 else None
+        if earlier is not None:
+            self.ledger.audit(earlier["trace_id"], "rerun", "orchestrator", "already decided", {"file": unit, "sha256": sha256})
+            return RunResult.model_validate_json(earlier["result_json"]).model_copy(update={"decided_earlier": True})
         trace_id = uuid.uuid4().hex[:12]
         self.notes = []
         audit = lambda stage, actor, verdict, evidence: self.ledger.audit(trace_id, stage, actor, verdict, evidence)
-        self.ledger.start_run(trace_id, path.name, None)
+        self.ledger.start_run(trace_id, unit, sha256)
         try:
-            result = self._run(trace_id, path, audit)
+            if problem is not None and not isinstance(problem, UnreadableDocument):
+                raise problem
+            result = self._run(trace_id, unit, sha256, doc, inv, problem, audit, superseded_by)
         except Exception as e:  # last line of defense: one bad invoice never stops a batch
             self._safe_audit(audit, "error", "orchestrator", "exception", {"error": repr(e), "traceback": traceback.format_exc()})
             sent = self.ledger.conn.execute("SELECT * FROM payments WHERE trace_id = ?", (trace_id,)).fetchone()
             paid_note = (f"A payment of {sent['amount']} {sent['currency']} ({sent['status']}, transfer {sent['confirmation']}) was already made for this run; verify it before acting."
                          if sent else "Nothing was paid.")
-            result = RunResult(trace_id=trace_id, file=path.name, outcome=Outcome.HELD, error=repr(e),
-                               reason=f"The system hit an internal error ({type(e).__name__}) while processing this file. {paid_note}",
-                               next_steps=["Process this invoice by hand and report the error to IT."])
+            result = RunResult(trace_id=trace_id, file=unit, outcome=Outcome.HELD, error=repr(e),
+                               reasons=[f"The system hit an internal error ({type(e).__name__}) while processing this file. {paid_note}"],
+                               next_steps=[Step(who=Team.AP, what="Process this invoice by hand and report the error to IT.")])
         result.notes = self.notes
         self._finish(result, audit)
         return result
@@ -78,33 +138,58 @@ class Pipeline:
         except Exception:
             pass  # the error path must not raise; the run row and review queue still record the failure
 
-    def _run(self, trace_id: str, path: Path, audit) -> RunResult:
+    def _run(self, trace_id: str, unit: str, sha256: str | None, doc: Document | None, inv: Invoice | None,
+             problem: UnreadableDocument | None, audit, superseded_by: str | None = None) -> RunResult:
         llm_label = self.llm.label if self.llm else "off"
-        try:
-            doc = read_document(path)
-        except UnreadableDocument as e:
-            flag = Flag(code=FlagCode.UNREADABLE_DOCUMENT, field="document", message=f"The file could not be read ({e})",
+        if problem is not None:
+            flag = Flag(code=FlagCode.UNREADABLE_DOCUMENT, field="document", message=f"The file could not be read ({problem})",
                         action="Open the original file and enter the invoice by hand, or ask the vendor to send it again.")
-            audit("ingest", "reader", "unreadable", {"error": str(e)})
-            r = RunResult(trace_id=trace_id, file=path.name, flags=[flag], outcome=Outcome.HELD, llm=llm_label, confidence=0.0)
-            r.reason, r.next_steps = explain(r)
+            audit("ingest", "reader", "unreadable", {"error": str(problem)})
+            r = RunResult(trace_id=trace_id, file=unit, flags=[flag], outcome=Outcome.HELD, llm=llm_label, confidence=0.0)
+            r.reasons, r.also_found, r.next_steps = explain(r)
             return r
-        self.ledger.conn.execute("UPDATE runs SET sha256 = ? WHERE trace_id = ?", (doc.sha256, trace_id))
-        audit("ingest", "reader", "read", {"kind": doc.kind, "sha256": doc.sha256, "chars": len(doc.text)})
-
-        inv = parse(doc)
+        audit("ingest", "reader", "read", {"kind": doc.kind, "sha256": doc.sha256, "chars": len(doc.text), "part": inv.part})
         audit("extract", f"parser:{doc.kind}", "parsed", {"invoice": inv.model_dump(mode="json")})
-        if self.llm is not None and doc.kind in ("text", "pdf"):
-            inv = self._llm_extract(inv, doc.text, audit)
+        llm_flags: list[Flag] = []
+        if self.llm is not None and doc.kind in ("text", "pdf") and inv.part is None:
+            inv, llm_flags = self._llm_extract(inv, doc.text, audit)
 
-        val = validate(inv, doc.text, self.ref, self.ledger, trace_id, doc.sha256)
-        flags = val.flags
+        if self.ref.unavailable:  # nothing can be checked against inventory or the vendor master: hold, and decide again next run
+            flag = Flag(code=FlagCode.INVENTORY_UNAVAILABLE, field="inventory",
+                        message=f"The inventory and vendor records could not be read ({self.ref.unavailable}), so nothing was checked and nothing was paid",
+                        action="Nothing for now: the next run checks this invoice again. If it stays held, make inventory.db readable.")
+            audit("validate", "reference", "unavailable", {"flags": [flag.model_dump(mode="json")], "reason": self.ref.unavailable})
+            r = RunResult(trace_id=trace_id, file=unit, kind=doc.kind, invoice=inv, flags=[flag], tier=tier_for(inv.total),
+                          outcome=Outcome.HELD, llm=llm_label)
+            r.reasons, r.also_found, r.next_steps = explain(r)
+            return r
+        val = validate(inv, doc.text, self.ref, self.ledger, trace_id, sha256, self.today)
+        inv = val.invoice
+        flags = val.flags + llm_flags
+        if superseded_by:
+            flags.append(Flag(code=FlagCode.SUPERSEDED_BY_REVISION, field="invoice_number",
+                              message=f"A revised version of {inv.invoice_number}, {superseded_by}, is in the same batch, so this earlier version is not paid",
+                              action=f"Confirm with whoever placed the order which version stands, then pay that one only ({superseded_by} or this file).",
+                              evidence={"revision_file": superseded_by}))
         tier = tier_for(inv.total)
         audit("validate", "validator", f"{len(flags)} flags", {"flags": [f.model_dump(mode="json") for f in flags], "vendor": val.vendor.__dict__,
                                                                "computed_subtotal": str(val.computed_subtotal), "confidence": val.confidence, "tier": tier})
-        result = RunResult(trace_id=trace_id, file=path.name, kind=doc.kind, invoice=inv, flags=flags, tier=tier,
+        result = RunResult(trace_id=trace_id, file=unit, kind=doc.kind, invoice=inv, flags=flags, tier=tier,
                            vendor_id=val.vendor.vendor_id, vendor_master_name=val.vendor.name, confidence=val.confidence, llm=llm_label,
                            outcome=Outcome.HELD)
+
+        sent = self.ledger.conn.execute("SELECT * FROM payments WHERE file = ? AND sha256 IS ? AND status = 'sent'", (unit, sha256)).fetchone()
+        if sent is not None:  # an earlier attempt was approved and the money moved; it cannot be unsent, so this is paid
+            result.payment = {"status": "sent", "idempotency_key": sent["idempotency_key"], "transfer_id": sent["confirmation"],
+                              "amount": sent["amount"], "currency": sent["currency"], "payee": val.vendor.name or inv.vendor_name or "",
+                              "first_trace_id": sent["trace_id"]}
+            result.decisions = [Decision(actor="payment:earlier-attempt", verdict=Verdict.APPROVE,
+                                         rationale=f"An earlier attempt at this file was approved and paid (transfer {sent['confirmation']}) but stopped "
+                                                   "before recording its decision. Nothing more was sent.")]
+            result.outcome = Outcome.PAID
+            audit("pay", "payment", "sent earlier", result.payment)
+            result.reasons, result.also_found, result.next_steps = explain(result)
+            return result
 
         gated = gate(flags)
         if gated is not None:
@@ -114,30 +199,32 @@ class Pipeline:
             audit("approve", "policy:gate", gated.value, {"blocking": [f.code for f in flags if f.severity in (Severity.BLOCK, Severity.REVIEW)]})
             result.outcome = gated
         else:
-            verdict = self._approve(result, inv, flags, tier, path.name, trace_id, audit)
+            verdict = self._approve(result, inv, flags, tier, unit, trace_id, audit)
             result.outcome = VERDICT_OUTCOME[verdict]
 
         if result.outcome is Outcome.PAID:
-            self._pay(result, inv, val.vendor, trace_id, audit)
-        result.reason, result.next_steps = explain(result)
+            self.ledger.describe_run(trace_id, **_match_columns(result))  # before the bank: a crash after it must still be comparable
+            self._pay(result, inv, val.vendor, trace_id, unit, sha256, audit)
+        result.reasons, result.also_found, result.next_steps = explain(result)
         return result
 
-    def _llm_extract(self, det: Invoice, text: str, audit) -> Invoice:
+    def _llm_extract(self, det: Invoice, text: str, audit) -> tuple[Invoice, list[Flag]]:
         try:
             llm_inv, retries = agents.llm_extract(self.llm, text)
         except CassetteMiss as e:
             self.notes.append("LLM extraction skipped: no recorded response for this document (deterministic parse used).")
             audit("extract", "llm", "skipped", {"reason": "cassette miss", "key": str(e)})
-            return det
+            return det, []
         except (StructuredOutputError, LLMError) as e:
             self.notes.append(f"LLM extraction failed ({type(e).__name__}); deterministic parse used.")
             audit("extract", "llm", "failed", {"error": repr(e)})
-            return det
-        merged, disagreements = agents.reconcile(det, llm_inv)
-        audit("extract", self.llm.label, "reconciled", {"invoice": merged.model_dump(mode="json"), "llm_invoice": llm_inv.model_dump(mode="json"), "disagreements": disagreements, "schema_retries": retries})
+            return det, []
+        merged, disagreements, ungrounded = agents.reconcile(det, llm_inv, text)
+        audit("extract", self.llm.label, "reconciled", {"invoice": merged.model_dump(mode="json"), "llm_invoice": llm_inv.model_dump(mode="json"), "disagreements": disagreements,
+                                                        "ungrounded": [f.evidence for f in ungrounded], "schema_retries": retries})
         if disagreements:
             self.notes.append(f"Parser and LLM disagree on: {', '.join(disagreements)}.")
-        return merged
+        return merged, ungrounded
 
     def _approve(self, result: RunResult, inv: Invoice, flags: list[Flag], tier: Tier, file: str, trace_id: str, audit) -> Verdict:
         if tier is Tier.AUTO:
@@ -171,13 +258,23 @@ class Pipeline:
             record(d, {"error": repr(e)})
             return d.verdict
 
-    def _pay(self, result: RunResult, inv: Invoice, vendor: VendorMatch, trace_id: str, audit) -> None:
+    def _pay(self, result: RunResult, inv: Invoice, vendor: VendorMatch, trace_id: str, unit: str, sha256: str | None, audit) -> None:
         try:
-            p: PaymentResult = pay(self.ledger, trace_id, vendor.vendor_id, vendor.name or inv.vendor_name or "", inv.invoice_number, inv.total, inv.currency)
+            p: PaymentResult = pay(self.ledger, trace_id, unit, sha256, vendor.vendor_id, vendor.name or inv.vendor_name or "", inv.invoice_number, inv.total, inv.currency)
         except PaymentRefused as e:
             audit("pay", "payment", "refused", {"reason": str(e)})
             result.outcome = Outcome.HELD
             result.decisions.append(Decision(actor="payment:guard", verdict=Verdict.NEEDS_HUMAN, rationale=str(e)))
+            return
+        except PaymentNotConfirmed as e:
+            audit("pay", "payment", "unconfirmed", {"reason": str(e), "idempotency_key": e.key})
+            result.outcome = Outcome.HELD
+            result.flags.append(Flag(code=FlagCode.PAYMENT_NOT_CONFIRMED, field="payment", evidence={"idempotency_key": e.key, "why": str(e)},
+                                     message=(f"The bank has not confirmed the payment of {money(inv.total, inv.currency)} ({e}). "
+                                              "Nothing more will be sent for it until the next run, which retries with the same idempotency key, "
+                                              "so the bank returns the original transfer if one went through and it can never be paid twice"),
+                                     action=f"Nothing for now: the next run retries it. If it stays held, ask the bank whether key {e.key} executed."))
+            result.decisions.append(Decision(actor="payment:bank", verdict=Verdict.NEEDS_HUMAN, rationale=str(e)))
             return
         result.payment = {"status": p.status, "idempotency_key": p.idempotency_key, "transfer_id": p.transfer_id,
                           "amount": str(p.amount), "currency": p.currency, "payee": p.payee, "first_trace_id": p.first_trace_id}
@@ -189,14 +286,11 @@ class Pipeline:
 
     def _finish(self, r: RunResult, audit) -> None:
         inv = r.invoice
-        vkey = r.vendor_id or norm.vendor_key(inv.vendor_name if inv else None)
-        self._safe_audit(audit, "decision", "orchestrator", r.outcome.value, {"tier": r.tier, "reason": r.reason, "next_steps": r.next_steps,
+        self._safe_audit(audit, "decision", "orchestrator", r.outcome.value, {"tier": r.tier, "reason": r.reason, "next_steps": [s.model_dump() for s in r.next_steps],
                          "flags": [f.code for f in r.flags], "decisions": [d.model_dump(mode="json") for d in r.decisions], "payment": r.payment})
-        self.ledger.finish_run(r.trace_id, invoice_number=inv.invoice_number if inv else None, vendor_key=vkey,
-                               vendor_name=inv.vendor_name if inv else None, invoice_date=str(inv.invoice_date) if inv and inv.invoice_date else None,
-                               total=str(inv.total) if inv and inv.total is not None else None, currency=inv.currency if inv else None,
-                               tier=r.tier.value if r.tier else None, outcome=r.outcome.value, reason=r.reason,
-                               confidence=r.confidence, result_json=r.model_dump_json(), lines_sig=lines_signature(inv) if inv else None)
+        self.ledger.finish_run(r.trace_id, **_match_columns(r), tier=r.tier.value if r.tier else None, outcome=r.outcome.value, reason=r.reason,
+                               confidence=r.confidence, result_json=r.model_dump_json(), retryable=any(f.code in RETRYABLE for f in r.flags))
+        self.ledger.close_retried(r.trace_id, r.file)
         if r.outcome is Outcome.HELD:
             review_flags = [f for f in r.flags if f.severity in (Severity.REVIEW, Severity.BLOCK)] or r.flags
             self.ledger.enqueue_review(r.trace_id, file=r.file, invoice_number=inv.invoice_number if inv else None,
@@ -204,6 +298,15 @@ class Pipeline:
                                        currency=inv.currency if inv else None, confidence=r.confidence,
                                        reasons_json=_json([f.message for f in review_flags] or [d.rationale for d in r.decisions[-1:]] or [r.reason]),
                                        flagged_fields_json=_json(sorted({f.field for f in review_flags if f.field})))
+
+
+def _match_columns(r: RunResult) -> dict:
+    """What duplicate, repeat and split checks compare a later invoice against."""
+    inv = r.invoice
+    return {"invoice_number": inv.invoice_number if inv else None, "vendor_key": r.vendor_id or norm.vendor_key(inv.vendor_name if inv else None),
+            "vendor_name": inv.vendor_name if inv else None, "invoice_date": str(inv.invoice_date) if inv and inv.invoice_date else None,
+            "total": str(inv.total) if inv and inv.total is not None else None, "currency": inv.currency if inv else None,
+            "lines_sig": lines_signature(inv) if inv else None}
 
 
 def _json(v) -> str:
@@ -218,36 +321,76 @@ def _gate_reason(flags: list[Flag], outcome: Outcome) -> str:
     return f"{action}: {', '.join(codes)}. The approval agent is not consulted when data is unclear or a hard check fails."
 
 
-def explain(r: RunResult) -> tuple[str, list[str]]:
-    """Why the invoice ended where it did, in plain English, and what a person does next.
+def explain(r: RunResult) -> tuple[list[str], list[str], list[Step]]:
+    """Why the invoice ended where it did, in plain English, and what a person does next and who.
     Built from the checks that decided the outcome; vendor and amount are shown alongside, not repeated here."""
     last = r.decisions[-1] if r.decisions else None
     if r.outcome is Outcome.PAID:
-        who = r.vendor_master_name or r.invoice.vendor_name
-        if last.actor == "policy:auto-approve":
+        payee = (r.vendor_master_name or r.invoice.vendor_name).rstrip(".")
+        if last.actor == "payment:earlier-attempt":
+            why = last.rationale
+        elif last.actor == "policy:auto-approve":
             why = "Every check passed and the amount is under $5,000, so it was approved automatically."
         else:
             limits = "$5,000 to $25,000" if r.tier is Tier.VP else "over $25,000"
-            approver = "rule-based" if last.actor.endswith("-rules") else "AI"
-            why = f"Every check passed. The amount is in the {r.tier.value.upper()} approval range ({limits}) and the simulated {r.tier.value.upper()} review ({approver}) approved it."
-        return why, [f"Nothing. Payment {r.payment['transfer_id']} was sent to {who.rstrip('.')}."]
+            if last.actor.endswith("-rules"):
+                why = (f"Every check passed. Amounts of {limits} need {r.tier.value.upper()} sign-off; in this demo that sign-off "
+                       "is automatic for an invoice that passes every check, and no person reviewed it.")
+            else:
+                why = f"Every check passed. Amounts of {limits} need {r.tier.value.upper()} sign-off, and the AI reviewer standing in for the {r.tier.value.upper()} approved it."
+        return [why], [], [Step(who="No one", what=f"Nothing to do. The money was sent to {payee}.")]
     uncertain = any(f.code in UNCERTAIN_EXTRACTION for f in r.flags)
     deciding = {Severity.BLOCK} if r.outcome is Outcome.REJECTED else {Severity.REVIEW} | ({Severity.BLOCK} if uncertain else set())
     decisive = [f for f in r.flags if f.severity in deciding]
-    why = _sentences([f.message for f in decisive] or ([last.rationale] if last else []))
-    steps = list(dict.fromkeys(f.action for f in decisive if f.action))
+    why = [f.message.rstrip(".") + "." for f in decisive] or ([last.rationale] if last else [])
     if r.outcome is Outcome.REJECTED:
-        also = [f.message for f in r.flags if f.severity is Severity.REVIEW]
-        fraud = [f.action for f in r.flags if f.code is FlagCode.FRAUD_SIGNALS]
-        return why + (" Also: " + _sentences(also) if also else ""), list(dict.fromkeys(fraud + steps)) or ["Send the vendor the reason above."]
-    return why, steps or ["Read the approver's notes and decide whether to pay."]
+        also = [f.message.rstrip(".") + "." for f in r.flags if f.severity is Severity.REVIEW]
+        fraud = [f for f in r.flags if f.code is FlagCode.FRAUD_SIGNALS]
+        # Possible fraud: the sender is not to be contacted through the invoice, so the vendor-facing steps are dropped.
+        acting = fraud or [f for f in r.flags if f.code is FlagCode.MISSING_VENDOR] + decisive
+        return why, also, _steps(acting) or [Step(who=Team.AP, what="Send the vendor the reason above.")]
+    return why, [], _steps(decisive) or [Step(who=Team.AP, what="Read the approver's notes and decide whether to pay.")]
+
+
+def _steps(flags: list[Flag]) -> list[Step]:
+    seen = dict.fromkeys((OWNER.get(f.code, Team.AP), f.action) for f in flags if f.action)
+    # A suspected impersonation or fraud is checked before anyone works on the rest of the invoice.
+    return [Step(who=who, what=what) for who, what in sorted(seen, key=lambda s: s[0] is not Team.SECURITY)]
 
 
 def _sentences(parts: list[str]) -> str:
     return " ".join(p.rstrip(".") + "." for p in parts)
 
 
+def superseded_in_batch(paths: list[Path]) -> dict[str, str]:
+    """Earlier versions of an invoice whose revision is in the same batch, by unit name (as run_file names them),
+    mapped to the revision's unit name. Versions are grouped by vendor and invoice number; identical copies are not
+    versions (the duplicate check rejects them). The version with the highest revision label stands; files that
+    cannot be read are left to the pipeline."""
+    groups: dict[tuple[str, str], list[tuple[str, str, str]]] = {}
+    for p in paths:
+        try:
+            doc = read_document(p)
+            invoices = parse(doc)
+        except Exception:
+            continue
+        for i, inv in enumerate(invoices, 1):
+            unit = p.name if len(invoices) == 1 else f"{p.name}#{i}"
+            if inv is not None and inv.invoice_number and inv.vendor_name:
+                key = doc.sha256 if len(invoices) == 1 else f"{doc.sha256}#{i}"
+                groups.setdefault((norm.vendor_key(inv.vendor_name), inv.invoice_number), []).append((inv.revision or "", key, unit))
+    out = {}
+    for versions in groups.values():
+        latest = max(versions, key=lambda v: v[0])
+        if not latest[0]:
+            continue  # no revision label: two different documents under one number are the duplicate check's to judge
+        for rev, sha, unit in versions:
+            if rev < latest[0] and sha != latest[1]:
+                out[unit] = latest[2]
+    return out
+
+
 def collect(path: Path) -> list[Path]:
     if path.is_dir():
-        return sorted(p for p in path.iterdir() if p.is_file() and p.suffix.lower() in SUPPORTED)
+        return sorted(p for p in path.iterdir() if p.is_file() and not p.name.startswith("."))  # every file gets a decision, whatever its extension
     return [path]

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<invoice type="invoice">
+  <header>
+    <invoice_number>INV87467</invoice_number>
+    <vendor>Summit Manufacturing Co.</vendor>
+    <bill_to>Acme Corp</bill_to>
+    <date>2027-03-01</date>
+    <due_date>2027-03-16</due_date>
+    <currency>USD</currency>
+    <payment_terms>Net 15</payment_terms>
+  </header>
+  <line_items>
+    <item>
+      <name>WidgetA</name>
+      <quantity>4</quantity>
+      <unit_price>250.00</unit_price>
+      <amount>1000.00</amount>
+    </item>
+  </line_items>
+  <totals>
+    <subtotal>1000.00</subtotal>
+    <tax_rate>0.0000</tax_rate>
+    <tax_amount>0.00</tax_amount>
+    <total>1000.00</total>
+  </totals>
+</invoice>

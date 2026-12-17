@@ -1,0 +1,18 @@
+INVOICE
+
+SELLER    : Reliable Components Inc.
+INV NO.   : 2026-38283
+DATE      : May 2, 2026
+DUE       : Jun 16, 2026
+TERMS     : Net 45
+
+ITEM                      QTY   UNIT PRICE        AMOUNT
+--------------------------------------------------------
+WidgetB                     2       500.00      1,000.00
+GadgetX                     1       750.00        750.00
+--------------------------------------------------------
+                                 SUB-TOTAL      1,750.00
+                                  TAX (5%)         87.50
+                                   BALANCE      1,837.50
+
+Make checks payable to: Brightline Trading Co.

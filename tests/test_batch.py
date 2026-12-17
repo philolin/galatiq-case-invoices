@@ -48,3 +48,10 @@ def test_every_run_is_audited_and_replays(pipeline, ledger):
         assert {"ingest", "extract", "validate", "approve", "decision"} <= {e["stage"] for e in trail}, r.file
         assert all(e["ts"] and e["evidence_json"] for e in trail)
         assert replay(Console(file=open("/dev/null", "w")), ledger.run(r.trace_id), trail), r.file
+
+
+def test_every_rule_has_a_severity_and_a_short_label():
+    """A rule missing from either table crashed ./run.sh's summary (POSSIBLE_DUPLICATE, found by the e2e suite)."""
+    from invoice_agents.domain import SEVERITY, FlagCode
+    from invoice_agents.render import SHORT
+    assert set(SEVERITY) == set(SHORT) == set(FlagCode)

@@ -1,0 +1,16 @@
+**Invoice**
+
+**Vendor:** Consolidated Materials Group  
+**Bill To:** Acme Corp  
+**Inv No.:** CMG49400  
+**Invoice Date:** 2026-04-16  
+**Due By:** 2026-05-01  
+**Terms:** Net 15  
+**Currency:** USD
+
+| Item | Qty | Unit Price | Amount |
+|---|---:|---:|---:|
+| WidgetB | 4 | $500.00 | $2,000.00 |
+|  |  | **Merchandise Total** | $2,000.00 |
+|  |  | **Sales Tax (7%)** | $140.00 |
+|  |  | **Balance** | $2,140.00 |

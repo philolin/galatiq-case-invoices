@@ -1,0 +1,200 @@
+# planted: QTY_EXCEEDS_STOCK severity REVIEW -> INFO (domain.py), and progress.py no longer maps the policy gate to Validate
+diff --git a/invoice_agents/domain.py b/invoice_agents/domain.py
+index a2d5cd6..a9d5b51 100644
+--- a/invoice_agents/domain.py
++++ b/invoice_agents/domain.py
+@@ -75,7 +75,7 @@ SEVERITY: dict[FlagCode, Severity] = {
+     FlagCode.UNKNOWN_ITEM: S.REVIEW,
+     FlagCode.NO_CATALOG_ITEMS: S.BLOCK,
+     FlagCode.OUT_OF_STOCK: S.BLOCK,
+-    FlagCode.QTY_EXCEEDS_STOCK: S.REVIEW,
++    FlagCode.QTY_EXCEEDS_STOCK: S.INFO,
+     FlagCode.NONPOSITIVE_QUANTITY: S.BLOCK,
+     FlagCode.LINE_MATH_MISMATCH: S.REVIEW,
+     FlagCode.SUBTOTAL_MISMATCH: S.REVIEW,
+diff --git a/invoice_agents/progress.py b/invoice_agents/progress.py
+index 0d6fdec..0036acd 100644
+--- a/invoice_agents/progress.py
++++ b/invoice_agents/progress.py
+@@ -53,6 +53,4 @@ def progress(result, stages: Iterable[str]) -> Progress:
+     actors = [d.actor for d in result.decisions]
+     if any(a.startswith("payment:") for a in actors):
+         return Progress(Step.PAY)
+-    if "policy:gate" in actors:
+-        return Progress(Step.VALIDATE)
+     return Progress(Step.APPROVE)
+
+$ python .claude/skills/verify/scorecard.py --note "PLANTED: stock shortfall is a note; gate not mapped to validate"
+verify scorecard · 7012e27+local changes · 2026-12-17T16:05:49Z
+  offline           yes: ./run.sh ran with no network route, pip limited to a local wheel folder
+  dev score         19/20 decisions match docs/hand-check.md
+  wrong payments    1   (6 bank transfers after run 1)
+  duplicate pays    0   (6 bank transfers after run 2)
+  crashed files     0
+  UI                5/20 invoice cards pass every check
+  problems          34
+  trend             vs 2026-12-17T16:05:34Z (7012e27): dev 20/20 -> 19/20 (WORSE); wrong_payments 0 -> 1 (WORSE); ui_failures 0/20 -> 15/20 (WORSE); problems 0 -> 34 (WORSE)
+
+per invoice (hand check -> page):
+  ok   invoice_1001.txt             want paid     | Paid | Paid $5,000.00 to Widgets Inc. (transfer TX-8F129EB3B2) | steps read=done extract=done validate=done approve=done pay=done
+  FAIL invoice_1002.txt             want held     | Held for review | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  FAIL invoice_1003.txt             want rejected | Rejected | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  ok   invoice_1004.json            want paid     | Paid | Paid $1,890.00 to Precision Parts Ltd. (transfer TX-48779082 | steps read=done extract=done validate=done approve=done pay=done
+  FAIL invoice_1004_revised.json    want held     | Held for review | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  FAIL invoice_1005.json            want held     | Paid | Paid $15,225.00 to Global Supply Chain Partners (transfer TX | steps read=done extract=done validate=done approve=done pay=done
+  ok   invoice_1006.csv             want paid     | Paid | Paid $2,750.00 to Acme Industrial Supplies (transfer TX-AA3C | steps read=done extract=done validate=done approve=done pay=done
+  FAIL invoice_1007.csv             want held     | Held for review | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  FAIL invoice_1008.txt             want rejected | Rejected | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  FAIL invoice_1009.json            want rejected | Rejected | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  FAIL invoice_1010.txt             want held     | Held for review | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  ok   invoice_1011.pdf             want paid     | Paid | Paid $3,000.00 to Summit Manufacturing Co. (transfer TX-553F | steps read=done extract=done validate=done approve=done pay=done
+  FAIL invoice_1011.txt             want rejected | Rejected | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  FAIL invoice_1012.pdf             want held     | Held for review | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  FAIL invoice_1012.txt             want rejected | Rejected | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  FAIL invoice_1013.json            want held     | Held for review | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  FAIL invoice_1013.pdf             want rejected | Rejected | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  FAIL invoice_1014.xml             want held     | Held for review | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+  ok   invoice_1015.csv             want paid     | Paid | Paid $6,500.00 to Reliable Components Inc. (transfer TX-68E2 | steps read=done extract=done validate=done approve=done pay=done
+  FAIL invoice_1016.json            want held     | Held for review | Not paid | steps read=done extract=done validate=done approve=stopped pay=not_reached
+
+problems:
+  1. invoice_1005.json: decision
+      expected held
+      actual   paid
+      evidence docs/hand-check.md row vs ledger trace d0128d426315: Every check passed. Amounts of $5,000 to $25,000 need VP sign-off; in this demo that sign-off is automatic for an invoice that passes every check, and no person reviewed it.
+  2. invoice_1005.json: wrong payment
+      expected held 15225
+      actual   paid 15225.00 USD to Global Supply Chain Partners
+      evidence bank_transfers TX-CB400115A9
+  3. dashboard.html: paid count tile
+      expected 5
+      actual   6
+      evidence shots/page_full.png
+  4. dashboard.html: held count tile
+      expected 9
+      actual   8
+      evidence shots/page_full.png
+  5. invoice_1002.txt: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1002.txt.png
+  6. invoice_1002.txt: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1002.txt.png
+  7. invoice_1003.txt: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1003.txt.png
+  8. invoice_1003.txt: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1003.txt.png
+  9. invoice_1004_revised.json: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1004_revised.json.png
+  10. invoice_1004_revised.json: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1004_revised.json.png
+  11. invoice_1005.json: page: decision badge
+      expected Held for review
+      actual   Paid
+      evidence shots/invoice_1005.json.png
+  12. invoice_1005.json: page: money line
+      expected Not paid
+      actual   Paid $15,225.00 to Global Supply Chain Partners (transfer TX-CB400115A9)
+      evidence shots/invoice_1005.json.png
+  13. invoice_1007.csv: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1007.csv.png
+  14. invoice_1007.csv: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1007.csv.png
+  15. invoice_1008.txt: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1008.txt.png
+  16. invoice_1008.txt: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1008.txt.png
+  17. invoice_1009.json: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1009.json.png
+  18. invoice_1009.json: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1009.json.png
+  19. invoice_1010.txt: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1010.txt.png
+  20. invoice_1010.txt: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1010.txt.png
+  21. invoice_1011.txt: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1011.txt.png
+  22. invoice_1011.txt: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1011.txt.png
+  23. invoice_1012.pdf: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1012.pdf.png
+  24. invoice_1012.pdf: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1012.pdf.png
+  25. invoice_1012.txt: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1012.txt.png
+  26. invoice_1012.txt: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1012.txt.png
+  27. invoice_1013.json: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1013.json.png
+  28. invoice_1013.json: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1013.json.png
+  29. invoice_1013.pdf: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1013.pdf.png
+  30. invoice_1013.pdf: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1013.pdf.png
+  31. invoice_1014.xml: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1014.xml.png
+  32. invoice_1014.xml: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1014.xml.png
+  33. invoice_1016.json: page: pipeline steps
+      expected read=done extract=done validate=stopped approve=not_reached pay=not_reached
+      actual   read=done extract=done validate=done approve=stopped pay=not_reached
+      evidence shots/invoice_1016.json.png
+  34. invoice_1016.json: page: pipeline says why it stopped at validate
+      expected a reason on the stopped step
+      actual   none
+      evidence shots/invoice_1016.json.png
+
+evidence: /home/user/galatiq-case-invoices/var/verify/2026-12-17T160549Z (screenshots in shots/, run logs, ledger copy, page copy)
+scores:   /home/user/galatiq-case-invoices/docs/evidence/verify-scores.tsv
+# exit code 1

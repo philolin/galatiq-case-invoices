@@ -1,0 +1,13 @@
+<html><head><title>Invoice INV-46746</title></head><body>
+<h2>Invoice</h2>
+<p><b>QuickShip Distributors</b><br>9 Depot Circle, Louisville, KY 40213</p>
+<p>No: INV-46746<br>Date: May 3, 2026<br>Due: June 2, 2026 (Net 30)<br>Bill to: Acme Corp<br>Currency: USD</p>
+<table border="1" cellpadding="3">
+<tr><th>Item</th><th>Qty</th><th>Unit</th><th>Disc</th><th>Amount</th></tr>
+<tr><td>WidgetB</td><td>1</td><td>$500.00</td><td>10%</td><td>$450.00</td></tr>
+<tr><td>WidgetA</td><td>5</td><td>$250.00</td><td>15%</td><td>$1,062.50</td></tr>
+<tr><td colspan="4" align="right">Subtotal</td><td>$1,512.50</td></tr>
+<tr><td colspan="4" align="right">Sales Tax (0%)</td><td>$0.00</td></tr>
+<tr><td colspan="4" align="right">Balance</td><td>$1,512.50</td></tr>
+</table>
+</body></html>

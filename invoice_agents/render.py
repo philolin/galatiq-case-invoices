@@ -28,7 +28,7 @@ def card(r: RunResult) -> Panel:
     rows.add_column(style="bold", no_wrap=True)
     rows.add_column()
     rows.add_row("Why", Text(r.reason))
-    rows.add_row("Next", Text("\n".join(r.next_steps)))
+    rows.add_row("Next", Text("\n".join(f"{s.who}: {s.what}" for s in r.next_steps)))
     if inv is not None:
         vendor = inv.vendor_name or "[red]missing[/red]"
         if r.vendor_id:
@@ -82,15 +82,21 @@ def _verdict_style(v: Verdict) -> str:
 SHORT = {
     FlagCode.UNREADABLE_DOCUMENT: "file unreadable", FlagCode.MISSING_VENDOR: "no vendor", FlagCode.MISSING_INVOICE_NUMBER: "no invoice number",
     FlagCode.MISSING_TOTAL: "no total", FlagCode.MISSING_DUE_DATE: "no due date", FlagCode.MISSING_PAYMENT_TERMS: "no terms",
-    FlagCode.UNPARSEABLE_DATE: "date not a real date", FlagCode.OCR_CORRECTION: "scan errors repaired", FlagCode.LOW_CONFIDENCE: "low confidence",
+    FlagCode.UNPARSEABLE_DATE: "date not a real date", FlagCode.OCR_CORRECTION: "letters where digits belong", FlagCode.LOW_CONFIDENCE: "low confidence",
     FlagCode.UNKNOWN_VENDOR: "unknown vendor", FlagCode.VENDOR_NAME_MISMATCH: "vendor name mismatch",
     FlagCode.UNKNOWN_ITEM: "item not in catalog", FlagCode.NO_CATALOG_ITEMS: "no catalog items",
     FlagCode.OUT_OF_STOCK: "not a product we buy", FlagCode.QTY_EXCEEDS_STOCK: "quantity over stock", FlagCode.NONPOSITIVE_QUANTITY: "negative quantity",
     FlagCode.LINE_MATH_MISMATCH: "line math wrong", FlagCode.SUBTOTAL_MISMATCH: "subtotal wrong", FlagCode.TAX_MISMATCH: "tax wrong",
     FlagCode.TOTAL_MISMATCH: "total doesn't add up", FlagCode.NEGATIVE_TOTAL: "non-positive total", FlagCode.PRICE_VARIANCE: "price over catalog",
     FlagCode.NON_USD_CURRENCY: "non-USD", FlagCode.DUE_BEFORE_TERMS: "due earlier than terms", FlagCode.FRAUD_SIGNALS: "fraud signals",
-    FlagCode.DUPLICATE_INVOICE: "duplicate copy", FlagCode.REVISED_INVOICE: "revision of earlier invoice",
+    FlagCode.DUPLICATE_INVOICE: "duplicate copy", FlagCode.REVISED_INVOICE: "revision of earlier invoice", FlagCode.POSSIBLE_DUPLICATE: "possible duplicate",
     FlagCode.MISSING_LINE_ITEMS: "no line items", FlagCode.UNSUPPORTED_CHARGES: "unsupported charges",
+    FlagCode.SUPERSEDED_BY_REVISION: "revised version in this batch",
+    FlagCode.INTERPRETATION: "read with care", FlagCode.AMOUNT_WORDS_MISMATCH: "words and digits differ", FlagCode.CREDIT_MEMO: "credit memo",
+    FlagCode.PAYEE_MISMATCH: "pay someone else", FlagCode.PROMPT_INJECTION: "instructions to the system", FlagCode.PRESSURE_LANGUAGE: "urgency",
+    FlagCode.SPLIT_BELOW_TIER: "split under a limit", FlagCode.FUTURE_DATED: "dated in the future", FlagCode.UNGROUNDED_EXTRACTION: "value not in document",
+    FlagCode.MULTIPLE_INVOICES: "several invoices in one file", FlagCode.INVENTORY_UNAVAILABLE: "inventory unavailable",
+    FlagCode.PAYMENT_NOT_CONFIRMED: "bank did not confirm",
 }
 
 
@@ -120,14 +126,18 @@ def summary(results: list[RunResult]) -> Table:
 
 
 def totals_line(results: list[RunResult]) -> str:
+    """Counts for this run. Files decided by an earlier run are counted apart, so their payments are never reported as new."""
+    earlier = [r for r in results if r.decided_earlier]
+    results = [r for r in results if not r.decided_earlier]
     paid = [r for r in results if r.outcome is Outcome.PAID]
     by_currency: dict[str, Decimal] = {}
     for r in paid:
         by_currency[r.payment["currency"]] = by_currency.get(r.payment["currency"], Decimal(0)) + Decimal(r.payment["amount"])
     paid_text = ", ".join(money(v, k) for k, v in by_currency.items()) or "$0.00"
     n = lambda o: sum(r.outcome is o for r in results)
-    return (f"[green]{n(Outcome.PAID)} paid ({paid_text})[/green] · [red]{n(Outcome.REJECTED)} rejected[/red] · "
+    line = (f"[green]{n(Outcome.PAID)} paid ({paid_text})[/green] · [red]{n(Outcome.REJECTED)} rejected[/red] · "
             f"[yellow]{n(Outcome.HELD)} held for review[/yellow]")
+    return line + (f" · [dim]{len(earlier)} already decided by an earlier run, nothing redone or paid again[/dim]" if earlier else "")
 
 
 def replay(console: Console, run_row, events) -> bool:
