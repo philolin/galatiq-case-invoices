@@ -333,3 +333,34 @@ Score after both changes: dev 20/20, 0 wrong payments (5 paid, $19,140). Held-ou
   accounts payable), the card's Next step list shows both.
 - **All 20 sample invoices stop at Validate or are paid.** That is the data, not a limit of the view. The e2e cases
   `edge_empty_file` and `edge_binary_file` stop at Read and check that the card shows exactly one stopped step.
+
+
+## 19. Owner review of PR #4: duplicates named, scan errors held, revisions grouped (2026-12-17)
+
+philo reviewed the pipeline view and asked for four things.
+
+- **A duplicate names its original.** The queue's reason column says "Duplicate copy of invoice_1011.pdf", and
+  the original's row lists the files that copy, revise, or may repeat it.
+- **Letters printed where digits belong are held.** `OCR_CORRECTION` moved from "note" to "needs a person", owned
+  by accounts payable. §15 made it a note because the math confirms each repaired amount. philo's call is that a
+  person confirms it anyway: a repaired amount is the invoice correcting itself, which is the same reason a
+  self-declared vendor rename is not trusted (§16). Dev decisions are unchanged, because both 1012 files were
+  already held or rejected. The e2e case `rule_ocr_correction` goes from paid to held. In the held-out gold two
+  decisions flip from paid to held (h19, h21). I recomputed them from their unchanged flags with `domain.gate`,
+  the same way `eval/mutate.py` labels them, and I did not regenerate the files. The held-out set is no longer a
+  blind score. It is now 55/59, with 0 wrong payments.
+- **An original whose revision is in the same batch is held.** Before deciding anything, `Pipeline.run_batch` now
+  groups the batch by vendor and invoice number (`orchestrator.superseded_in_batch`). Each version with a lower
+  revision label than another version in the batch gets `SUPERSEDED_BY_REVISION`, which holds it, and Purchasing
+  confirms which version stands. Before this, the file names decided the outcome: invoice_1004.json sorts before
+  its revision, so it was paid $1,890 and then the revision was held. Exact copies are not versions, so the
+  duplicate check still rejects them. Two different documents under one number with no revision label are still
+  judged by the existing duplicate and revision rules. A revision that arrives in a later run still gets
+  `REVISED_INVOICE` against the paid original. Gold: invoice_1004.json goes from paid to held, so the dev totals
+  are now 4 paid ($17,250), 10 held, 6 rejected. `main.py` now goes through `run_batch`, so `./run.sh` gets the
+  grouping too.
+- **Gold re-read one by one.** I re-read every file against the new policy. `docs/hand-check.md` gained a Flags
+  column, the exact checks each invoice must raise. The verify scorecard now scores flags per invoice and fails if
+  `eval/gold.json` disagrees with that column.
+- **"Who acts next" stays.** It is the column a manager scans to hand out the work: 8 of the 10 held invoices go
+  to Purchasing, Security or Treasury, not accounts payable. Without it, a reader has to open each card to route it.

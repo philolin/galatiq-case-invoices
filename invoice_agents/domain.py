@@ -57,6 +57,7 @@ class FlagCode(StrEnum):
     POSSIBLE_DUPLICATE = "POSSIBLE_DUPLICATE"
     MISSING_LINE_ITEMS = "MISSING_LINE_ITEMS"
     UNSUPPORTED_CHARGES = "UNSUPPORTED_CHARGES"
+    SUPERSEDED_BY_REVISION = "SUPERSEDED_BY_REVISION"
 
 
 S = Severity
@@ -68,7 +69,7 @@ SEVERITY: dict[FlagCode, Severity] = {
     FlagCode.MISSING_DUE_DATE: S.REVIEW,
     FlagCode.MISSING_PAYMENT_TERMS: S.INFO,
     FlagCode.UNPARSEABLE_DATE: S.REVIEW,
-    FlagCode.OCR_CORRECTION: S.INFO,  # digit-for-letter repairs only; the arithmetic checks confirm every repaired amount
+    FlagCode.OCR_CORRECTION: S.REVIEW,  # a letter printed where a digit belongs: a person compares the repaired value with the original
     FlagCode.LOW_CONFIDENCE: S.REVIEW,
     FlagCode.UNKNOWN_VENDOR: S.REVIEW,
     FlagCode.VENDOR_NAME_MISMATCH: S.REVIEW,
@@ -91,6 +92,7 @@ SEVERITY: dict[FlagCode, Severity] = {
     FlagCode.POSSIBLE_DUPLICATE: S.REVIEW,  # same goods and total under a new number: a repeat order or a renumbered copy
     FlagCode.MISSING_LINE_ITEMS: S.REVIEW,
     FlagCode.UNSUPPORTED_CHARGES: S.REVIEW,
+    FlagCode.SUPERSEDED_BY_REVISION: S.REVIEW,  # a revised version of this invoice is in the same batch: pay neither until one is confirmed
 }
 
 
@@ -108,6 +110,7 @@ OWNER: dict[FlagCode, Team] = {
     FlagCode.QTY_EXCEEDS_STOCK: Team.PURCHASING,
     FlagCode.PRICE_VARIANCE: Team.PURCHASING,
     FlagCode.REVISED_INVOICE: Team.PURCHASING,
+    FlagCode.SUPERSEDED_BY_REVISION: Team.PURCHASING,
     FlagCode.POSSIBLE_DUPLICATE: Team.PURCHASING,
     FlagCode.NON_USD_CURRENCY: Team.TREASURY,
     FlagCode.FRAUD_SIGNALS: Team.SECURITY,

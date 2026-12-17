@@ -110,7 +110,7 @@ def test_the_rule_named_by_each_case_is_what_decides_it(case: Case, tmp_path):
         (folder / name).write_bytes(body if isinstance(body, bytes) else body.encode())
     seed(tmp_path / "inventory.db")
     pipeline = Pipeline(Reference(tmp_path / "inventory.db"), Ledger(tmp_path / "state.db"))
-    results = {p.name: pipeline.run(p) for p in collect(folder)}
+    results = {r.file: r for r in pipeline.run_batch(collect(folder))}
     for file, e in case.expect.items():
         if not e.rule or SEVERITY[e.rule] is Severity.INFO:
             continue

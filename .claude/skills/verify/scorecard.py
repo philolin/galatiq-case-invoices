@@ -37,7 +37,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 LABEL = {"paid": "Paid", "held": "Held for review", "rejected": "Rejected"}
 STEPS = ("read", "extract", "validate", "approve", "pay")
-METRICS = ("dev", "wrong_payments", "duplicate_payments", "crashed", "ui_failures", "problems")  # dev: higher is better; the rest lower
+METRICS = ("dev", "flags", "wrong_payments", "duplicate_payments", "crashed", "ui_failures", "problems")  # dev: higher is better; the rest lower
 
 
 @dataclass(frozen=True)
@@ -45,6 +45,7 @@ class Expected:
     file: str
     decision: str  # paid | held | rejected
     total: Decimal | None  # the amount a paid invoice must be paid
+    flags: frozenset[str]  # every check the invoice must raise, no more
 
 
 @dataclass(frozen=True)
@@ -66,14 +67,15 @@ class Card:
 
 
 def hand_check(path: Path) -> dict[str, Expected]:
-    """Rows of the 'Expected answers' table: file, decision, and for a paid invoice the total to pay."""
+    """Rows of the 'Expected answers' table: file, decision, flags, and for a paid invoice the total to pay."""
     rows = {}
     for line in path.read_text().splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) != 7 or not re.fullmatch(r"invoice_\S+", cells[0]):
+        if len(cells) != 8 or not re.fullmatch(r"invoice_\S+", cells[0]):
             continue
         total = re.search(r"[\d,]+(?:\.\d+)?", cells[4].split(" / ")[-1])
-        rows[cells[0]] = Expected(cells[0], cells[5].lower(), Decimal(total.group().replace(",", "")) if total else None)
+        rows[cells[0]] = Expected(cells[0], cells[5].lower(), Decimal(total.group().replace(",", "")) if total else None,
+                                  frozenset(re.findall(r"`([A-Z_]+)`", cells[6])))
     if len(rows) != 20:
         raise SystemExit(f"read {len(rows)} rows from {path}, expected 20: the table format changed")
     return rows
@@ -152,6 +154,10 @@ def check_ledger(expected: dict[str, Expected], db: Path, files: list[str]) -> t
         want = expected.get(f)
         if want and r["outcome"] != want.decision:
             problems.append(Problem(f, "decision", want.decision, r["outcome"], f"docs/hand-check.md row vs ledger trace {r['trace_id']}: {r['reason']}"))
+        got = {fl["code"] for fl in res.get("flags", [])}
+        if want and got != want.flags:
+            problems.append(Problem(f, "flags", ", ".join(sorted(want.flags)) or "none", ", ".join(sorted(got)) or "none",
+                                    f"docs/hand-check.md Flags column vs ledger trace {r['trace_id']}; missing {sorted(want.flags - got)}, extra {sorted(got - want.flags)}"))
     return decided, problems, crashed
 
 
@@ -275,18 +281,16 @@ def wheelhouse(clone: Path) -> Path:
 
 def record(scores: Path, row: dict) -> str:
     """Append the row and compare it with the previous one."""
-    prev = None
+    rows = []
     if scores.exists():
         with scores.open() as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
-            prev = rows[-1] if rows else None
-    new = not scores.exists()
+    prev = rows[-1] if rows else None
     scores.parent.mkdir(parents=True, exist_ok=True)
-    with scores.open("a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(row), delimiter="\t")
-        if new:
-            w.writeheader()
-        w.writerow(row)
+    with scores.open("w", newline="") as f:  # rewritten whole, so a column added later lines up (older rows leave it blank)
+        w = csv.DictWriter(f, fieldnames=list(row), delimiter="\t", restval="")
+        w.writeheader()
+        w.writerows({k: r.get(k, "") for k in row} for r in rows + [row])
     if prev is None:
         return "first row in the scores file; nothing to compare with"
     out = []
@@ -294,7 +298,7 @@ def record(scores: Path, row: dict) -> str:
         a, b = _num(prev.get(m)), _num(row[m])
         if a is None or a == b:
             continue
-        better = (b > a) if m == "dev" else (b < a)
+        better = (b > a) if m in ("dev", "flags") else (b < a)
         out.append(f"{m} {prev[m]} -> {row[m]} ({'better' if better else 'WORSE'})")
     return f"vs {prev['when']} ({prev['commit']}): " + ("; ".join(out) if out else "no change")
 
@@ -331,8 +335,10 @@ def main() -> int:
         files = sorted(p.name for p in (clone / "data/invoices").iterdir() if p.is_file() and not p.name.startswith("."))
         env = {k: v for k, v in os.environ.items() if k not in ("XAI_API_KEY", "GEMINI_API_KEY", "LLM_PROVIDER")} | {"NO_OPEN": "1"}
         env |= {"PIP_NO_INDEX": "1", "PIP_FIND_LINKS": str(wheelhouse(clone))}
-        problems: list[Problem] = [Problem(g["file"], "eval/gold.json agrees with docs/hand-check.md", expected[g["file"]].decision, g["decision"], "eval/gold.json")
-                                   for g in json.loads((clone / "eval/gold.json").read_text())["invoices"] if g["decision"] != expected[g["file"]].decision]
+        problems: list[Problem] = [Problem(g["file"], "eval/gold.json agrees with docs/hand-check.md", f"{expected[g['file']].decision} {sorted(expected[g['file']].flags)}",
+                                           f"{g['decision']} {sorted(g['flags'])}", "eval/gold.json")
+                                   for g in json.loads((clone / "eval/gold.json").read_text())["invoices"]
+                                   if (g["decision"], frozenset(g["flags"])) != (expected[g["file"]].decision, expected[g["file"]].flags)]
         net = sh(offline_prefix(args.online) + [sys.executable, "-c", "import socket\ntry: socket.create_connection(('pypi.org', 443), timeout=5); print('NETWORK REACHABLE')\nexcept OSError as e: print('no route out:', type(e).__name__)"], clone, out / "network.txt", env)
         offline = "no route out" in net.stdout
         if not args.online and not offline:
@@ -368,7 +374,8 @@ def main() -> int:
         shutil.rmtree(tmp, ignore_errors=True)
 
     dev = sum(decided.get(f, {}).get("outcome") == e.decision for f, e in expected.items())
-    row = {"when": when, "commit": label, "offline": "yes" if offline else "NO", "dev": f"{dev}/{len(expected)}",
+    flags_ok = sum(not any(p.file == f and p.check == "flags" for p in problems) and f in decided for f in expected)
+    row = {"when": when, "commit": label, "offline": "yes" if offline else "NO", "dev": f"{dev}/{len(expected)}", "flags": f"{flags_ok}/{len(expected)}",
            "wrong_payments": wrong, "duplicate_payments": dupes, "crashed": len(crashed),
            "ui_failures": f"{ui_fail}/{len(expected)}", "problems": len(problems), "note": args.note, "evidence": str(out.relative_to(REPO)) if out.is_relative_to(REPO) else str(out)}
     trend = record(args.scores, row)
@@ -376,6 +383,7 @@ def main() -> int:
     lines = [f"verify scorecard · {label} · {when}",
              f"  offline           {'yes: ./run.sh ran with no network route, pip limited to a local wheel folder' if offline else 'NO (--online)' if args.online else 'NO'}",
              f"  dev score         {dev}/{len(expected)} decisions match docs/hand-check.md",
+             f"  flags             {flags_ok}/{len(expected)} invoices raise exactly the checks in the hand check's Flags column",
              f"  wrong payments    {wrong}   ({len(first)} bank transfers after run 1)",
              f"  duplicate pays    {dupes}   ({len(second)} bank transfers after run 2)",
              f"  crashed files     {len(crashed)}{' ' + ', '.join(crashed) if crashed else ''}",

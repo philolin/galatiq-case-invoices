@@ -136,7 +136,7 @@ def render(ledger: Ledger, run_log: str | None = None, batch: list[str] | None =
                    f"<div class='l'>{e(label)}</div><div class='s'>{e(sub[key])}</div></a>")
     out.append("</div>")
     if runs:
-        out.append(_queue([(r, res, steps[r["trace_id"]]) for key in DECISIONS for r, res in by_decision[key]]))
+        out.append(_queue([(r, res, steps[r["trace_id"]]) for key in DECISIONS for r, res in by_decision[key]], later))
     if not runs:
         out.append("<p data-testid='empty'>No invoice files were found, so nothing was checked and nothing was paid. "
                    "Put invoice files (PDF, text, JSON, CSV or XML) in the folder and run it again.</p>")
@@ -207,7 +207,7 @@ def _pipeline(res: dict, p: Progress) -> str:
             f"<div class='nextcell'><span class='l'>Who acts next</span><span data-testid='who-next'>{nxt}</span></div></div>")
 
 
-def _queue(rows: list) -> str:
+def _queue(rows: list, later: dict) -> str:
     """Every invoice in one table, in the same order as the cards: its five steps, where it stopped and why, and who acts next."""
     head = "".join(f"<th class='c' title='{STEP_MEANS[s]}'>{STEP_NAMES[s]}</th>" for s in STEPS)
     body = []
@@ -216,7 +216,9 @@ def _queue(rows: list) -> str:
         inv = res.get("invoice") or {}
         name = inv.get("vendor_name") or ("Duplicate copy" if _copy_of(res) else "(no sender printed)")
         icons = "".join(f"<td class='c'><span class='ic {p.state(s)}' title='{STEP_NAMES[s]}: {p.state(s).replace('_', ' ')}'>{ICON[p.state(s)]}</span></td>" for s in STEPS)
-        why = f"<b>{STEP_NAMES[p.stopped_at]}</b>{e(_stopped_why(res))}" if p.stopped_at else "Paid, every step done"
+        copy_of = _copy_of(res)
+        why = (f"<b>{STEP_NAMES[p.stopped_at]}</b>" + (f"Duplicate copy of {e(copy_of)}" if copy_of else e(_stopped_why(res)))) if p.stopped_at else "Paid, every step done"
+        why += "".join(f"<div class='f' data-testid='related'>{e(f)} is {kind} of this file</div>" for f, kind, _ in later.get(r["file"], []))
         who = _who_next(res)
         body.append(f"<tr class='{r['outcome']}' data-file='{e(r['file'])}'><td><a href='#{_anchor(r['file'])}'><b>{e(name)}</b><div class='f'>{e(r['file'])}</div></a></td>"
                     f"<td><span class='badge {cls}'>{e(label)}</span></td><td class='num'>{money(r['total'], r['currency'])}</td>{icons}"

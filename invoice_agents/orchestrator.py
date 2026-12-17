@@ -62,10 +62,18 @@ class Pipeline:
     llm: LLM | None = None
     notes: list[str] = field(default_factory=list)
 
-    def run_batch(self, paths: list[Path]) -> list[RunResult]:
-        return [self.run(p) for p in paths]
+    def run_batch(self, paths: list[Path], on_result=None) -> list[RunResult]:
+        """Decide a folder. Invoices are first grouped by vendor and invoice number, so an original whose revision is
+        in the same batch is held with it instead of being paid before the revision is read."""
+        superseded = superseded_in_batch(paths)
+        results = []
+        for p in paths:
+            results.append(self.run(p, superseded.get(p)))
+            if on_result:
+                on_result(results[-1])
+        return results
 
-    def run(self, path: Path) -> RunResult:
+    def run(self, path: Path, superseded_by: str | None = None) -> RunResult:
         """Decide one file. Running the same file again (same name, same bytes) returns the earlier decision
         and redoes nothing, so a second batch run converges on the first one's ledger and pays nothing new."""
         try:
@@ -81,7 +89,7 @@ class Pipeline:
         audit = lambda stage, actor, verdict, evidence: self.ledger.audit(trace_id, stage, actor, verdict, evidence)
         self.ledger.start_run(trace_id, path.name, sha256)
         try:
-            result = self._run(trace_id, path, audit)
+            result = self._run(trace_id, path, audit, superseded_by)
         except Exception as e:  # last line of defense: one bad invoice never stops a batch
             self._safe_audit(audit, "error", "orchestrator", "exception", {"error": repr(e), "traceback": traceback.format_exc()})
             sent = self.ledger.conn.execute("SELECT * FROM payments WHERE trace_id = ?", (trace_id,)).fetchone()
@@ -101,7 +109,7 @@ class Pipeline:
         except Exception:
             pass  # the error path must not raise; the run row and review queue still record the failure
 
-    def _run(self, trace_id: str, path: Path, audit) -> RunResult:
+    def _run(self, trace_id: str, path: Path, audit, superseded_by: str | None = None) -> RunResult:
         llm_label = self.llm.label if self.llm else "off"
         try:
             doc = read_document(path)
@@ -121,6 +129,11 @@ class Pipeline:
 
         val = validate(inv, doc.text, self.ref, self.ledger, trace_id, doc.sha256)
         flags = val.flags
+        if superseded_by:
+            flags.append(Flag(code=FlagCode.SUPERSEDED_BY_REVISION, field="invoice_number",
+                              message=f"A revised version of {inv.invoice_number}, {superseded_by}, is in the same batch, so this earlier version is not paid",
+                              action=f"Confirm with whoever placed the order which version stands, then pay that one only ({superseded_by} or this file).",
+                              evidence={"revision_file": superseded_by}))
         tier = tier_for(inv.total)
         audit("validate", "validator", f"{len(flags)} flags", {"flags": [f.model_dump(mode="json") for f in flags], "vendor": val.vendor.__dict__,
                                                                "computed_subtotal": str(val.computed_subtotal), "confidence": val.confidence, "tier": tier})
@@ -276,6 +289,30 @@ def _steps(flags: list[Flag]) -> list[Step]:
 
 def _sentences(parts: list[str]) -> str:
     return " ".join(p.rstrip(".") + "." for p in parts)
+
+
+def superseded_in_batch(paths: list[Path]) -> dict[Path, str]:
+    """Earlier versions of an invoice whose revision is in the same batch, mapped to the revision's file name.
+    Versions are grouped by vendor and invoice number; identical copies are not versions (the duplicate check rejects them).
+    The version with the highest revision label stands; files that cannot be read are left to the pipeline."""
+    groups: dict[tuple[str, str], list[tuple[str, str, Path]]] = {}
+    for p in paths:
+        try:
+            doc = read_document(p)
+            inv = parse(doc)
+        except Exception:
+            continue
+        if inv.invoice_number and inv.vendor_name:
+            groups.setdefault((norm.vendor_key(inv.vendor_name), inv.invoice_number), []).append((inv.revision or "", doc.sha256, p))
+    out = {}
+    for versions in groups.values():
+        latest = max(versions, key=lambda v: v[0])
+        if not latest[0]:
+            continue  # no revision label: two different documents under one number are the duplicate check's to judge
+        for rev, sha, p in versions:
+            if rev < latest[0] and sha != latest[1]:
+                out[p] = latest[2].name
+    return out
 
 
 def collect(path: Path) -> list[Path]:

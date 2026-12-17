@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Prove the Acme invoice pipeline works the way a client sees it. Clones the repo, runs ./run.sh offline twice, drives the results page (var/dashboard.html) in Chromium, and prints one scorecard against docs/hand-check.md (dev score, wrong payments, duplicate payments, crashed files, per-invoice page checks), appending a row to docs/evidence/verify-scores.tsv. Use before and after any change to the pipeline, the policy, or the results page, and to tell whether a change made things better or worse.
+description: Prove the Acme invoice pipeline works the way a client sees it. Clones the repo, runs ./run.sh offline twice, drives the results page (var/dashboard.html) in Chromium, and prints one scorecard against docs/hand-check.md (dev score, flags per invoice, flags per invoice, wrong payments, duplicate payments, crashed files, per-invoice page checks), appending a row to docs/evidence/verify-scores.tsv. Use before and after any change to the pipeline, the policy, or the results page, and to tell whether a change made things better or worse.
 ---
 
 # Verify the invoice pipeline
@@ -42,11 +42,12 @@ The scorecard does the driving. What it checks, and where the expected value com
 | Line | Expected | Actual |
 |---|---|---|
 | dev score | Decision column of the table in `docs/hand-check.md` | `runs.outcome` in the clone's ledger |
+| flags | Flags column of the same table: every check the invoice must raise, no more | the flag codes in `runs.result_json` |
 | wrong payments | hand check: paid, and the amount in its total column | `bank_transfers` joined to the file that sent each |
 | duplicate pays | no new transfer | transfers after run 2 minus after run 1 |
 | crashed files | every file in `data/invoices` has a decision and no `error` | `runs` rows and `result_json.error` |
 | UI | one card per file; badge, money line, reason, next step and team; pipeline steps | the page, by `data-file`, `data-testid` and `data-step` handles |
-| gold | `eval/gold.json` decisions equal the hand check | so the CI scorer and this card cannot drift apart |
+| gold | `eval/gold.json` decisions and flags equal the hand check | so the CI scorer and this card cannot drift apart |
 
 Page handles (stable, used by `e2e/` too): `.inv[data-file='<file>']` is one card; inside it
 `[data-testid=decision]`, `[data-testid=money]`, `[data-testid=reason]`, `[data-testid=next] .who`,
