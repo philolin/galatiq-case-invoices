@@ -1,0 +1,27 @@
+{
+  "invoiceNumber": "INV-84374",
+  "vendor": "Summit Manufacturing Co.",
+  "billTo": "Acme Corp",
+  "invoiceDate": "2026-05-21",
+  "dueDate": "2026-06-20",
+  "paymentTerms": "Net 30",
+  "currency": "USD",
+  "lineItems": [
+    {
+      "description": "TurboCog",
+      "qty": 2,
+      "unitPrice": 40.0,
+      "lineTotal": 80.0
+    },
+    {
+      "description": "MegaSprocket",
+      "qty": 3,
+      "unitPrice": 75.0,
+      "lineTotal": 225.0
+    }
+  ],
+  "subTotal": 305.0,
+  "taxRate": 0.065,
+  "taxTotal": 19.83,
+  "grandTotal": 324.83
+}

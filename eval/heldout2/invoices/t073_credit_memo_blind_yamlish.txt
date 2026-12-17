@@ -1,0 +1,22 @@
+# billing export
+invoice:
+  id: CM-37045
+  kind: credit_memo
+  issued: 2026-05-24
+  due: 2026-06-23
+  terms: Net 30
+  currency: USD
+supplier:
+  name: Consolidated Materials Group
+  address: 77 Quarry St, Columbus, OH 43215
+customer: Acme Corp
+lines:
+  - sku: GadgetX
+    qty: 1
+    price: 750.00
+    total: -750.00
+totals:
+  subtotal: -750.00
+  tax_rate: 0%
+  tax: -0.00
+  total: -750.00

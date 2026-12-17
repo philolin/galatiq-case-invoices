@@ -1,0 +1,33 @@
+﻿{
+  "invoice_number": "INV-6377",
+  "supplier": "Global Supply Chain Partners",
+  "bill_to": "Acme Corp",
+  "date": "2026-05-03",
+  "due_date": "2026-07-02",
+  "payment_terms": "Net 60",
+  "currency": "USD",
+  "line_items": [
+    {
+      "item": "WidgetA",
+      "quantity": 4,
+      "unit_price": 250.0,
+      "amount": 1000.0
+    },
+    {
+      "item": "GadgetX",
+      "quantity": 3,
+      "unit_price": 750.0,
+      "amount": 2250.0
+    },
+    {
+      "item": "WidgetB",
+      "quantity": 3,
+      "unit_price": 500.0,
+      "amount": 1500.0
+    }
+  ],
+  "subtotal": 4750.0,
+  "tax_rate": 0.07,
+  "tax_amount": 332.5,
+  "total": 5082.5
+}

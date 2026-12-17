@@ -1,0 +1,21 @@
+{
+  "invoiceNumber": "INV-52314",
+  "supplier": "Acme Industrial Supplies",
+  "billTo": "Acme Corp",
+  "invoiceDate": "2026-05-12",
+  "dueDate": "2026-05-27",
+  "paymentTerms": "Net 15",
+  "currency": "USD",
+  "lineItems": [
+    {
+      "description": "WidgetA",
+      "qty": 3,
+      "unitPrice": 250.0,
+      "lineTotal": 750.0
+    }
+  ],
+  "subTotal": 750.0,
+  "taxRate": 0.0,
+  "taxTotal": 0.0,
+  "grandTotal": 750.0
+}

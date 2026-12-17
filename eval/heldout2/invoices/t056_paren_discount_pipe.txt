@@ -1,0 +1,17 @@
+**Invoice**
+
+**Seller:** Widgets Inc.  
+**Bill To:** Acme Corp  
+**Inv No.:** WI-28215  
+**Invoice Date:** 2026-03-27  
+**Payment Due:** 2026-04-11  
+**Payment Terms:** Net 15  
+**Currency:** USD
+
+| Item | Qty | Unit Price | Amount |
+|---|---:|---:|---:|
+| WidgetA | 3 | $250.00 | $750.00 |
+|  |  | **Sub-total** | $750.00 |
+|  |  | **Sales Tax (0%)** | $0.00 |
+|  |  | **Volume discount (10%)** | ($75.00) |
+|  |  | **Amount Due** | $675.00 |

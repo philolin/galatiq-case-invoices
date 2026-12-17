@@ -1,0 +1,21 @@
+From: Precision Parts Ltd. Billing <billing@precisionpartsltd.example>
+To: ap@acme-corp.example
+Date: Apr 3, 2026
+Subject: Invoice INV-91355
+
+Hello,
+
+Please find below our invoice INV-91355 dated Apr 3, 2026 for your recent order.
+
+  - 2 x GadgetX at $750.00 each = $1,500.00
+
+Subtotal: $1,500.00
+Sales Tax (7%): $105.00
+Grand Total: $1,605.00
+
+Payment terms are Net 45, so payment is due by May 18, 2026. All amounts are in USD.
+
+Thanks,
+Precision Parts Ltd.
+Accounts Receivable
+742 Evergreen Terrace, Springfield, IL 62704

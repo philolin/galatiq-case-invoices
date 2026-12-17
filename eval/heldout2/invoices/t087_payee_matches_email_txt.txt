@@ -1,0 +1,23 @@
+From: Widgets Inc. Billing <billing@widgetsinc.example>
+To: ap@acme-corp.example
+Date: April 17, 2026
+Subject: Our invoice INV-15650
+
+Hello,
+
+Please find below our invoice INV-15650 dated April 17, 2026 for your recent order.
+
+  - 3 x WidgetB at $500.00 each = $1,500.00
+  - 2 x GadgetX at $750.00 each = $1,500.00
+
+Sub-total: $3,000.00
+Tax (10%): $300.00
+Amount Due: $3,300.00
+
+Payment terms are Net 30, so payment is due by May 17, 2026. All amounts are in USD.
+Remit payment to: Widgets Inc.
+
+Thanks,
+Widgets Inc.
+Accounts Receivable
+1200 Industrial Pkwy, Dayton, OH 45402

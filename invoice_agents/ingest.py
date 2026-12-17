@@ -68,6 +68,8 @@ def read_document(path: Path) -> Document:
             return Document(path, "xml", digest, text, ET.fromstring(text.encode()))
         except ET.ParseError as e:
             raise UnreadableDocument(f"invalid XML: {e}") from e
+    if (outline := _outline(text)) is not None:
+        return Document(path, "json", digest, text, outline)
     if suffix == ".csv" or _looks_like_csv(text):
         delimiter = ";" if text.count(";") > text.count(",") else ","
         return Document(path, "csv", digest, text, list(csv.reader(io.StringIO(text), delimiter=delimiter)))
@@ -87,6 +89,48 @@ def _decode(raw: bytes) -> str:
     if "\x00" in text or sum(not (c.isprintable() or c in "\n\r\t\f") for c in text) > len(text) // 10:
         raise UnreadableDocument("binary content in a text file")
     return text.replace("\r\n", "\n").replace("\r", "\n").lstrip("\ufeff")
+
+
+_OUTLINE_LINE = re.compile(r"^( *)(- )?([A-Za-z_][\w ]{0,30}?):(?: +(\S.*))?$|^( *)- +(\S.*)$")
+
+
+def _outline(text: str) -> dict | None:
+    """An indented 'key: value' export (YAML-like) as nested dicts and lists, or None when any line is not that shape.
+    Values stay strings; the mapping reader parses them like CSV cells."""
+    lines = [ln.rstrip() for ln in text.split("\n") if ln.strip() and not ln.lstrip().startswith("#")]
+    if len(lines) < 4 or not all(_OUTLINE_LINE.match(ln) and "  " not in ln.strip() for ln in lines) \
+            or not any(ln.startswith(" ") for ln in lines):
+        return None
+
+    def indent(i: int) -> int:
+        return len(lines[i]) - len(lines[i].lstrip(" "))
+
+    def block(i: int, depth: int) -> tuple[Any, int]:
+        if lines[i].lstrip().startswith("- "):
+            items: list = []
+            while i < len(lines) and indent(i) == depth and lines[i].lstrip().startswith("- "):
+                rest = lines[i].lstrip()[2:].lstrip()
+                if re.match(r"[A-Za-z_][\w ]*:( |$)", rest):
+                    lines[i] = " " * (depth + 2) + rest
+                    item, i = block(i, depth + 2)
+                else:
+                    item, i = rest.strip("'\""), i + 1
+                items.append(item)
+            return items, i
+        mapping: dict = {}
+        while i < len(lines) and indent(i) == depth and not lines[i].lstrip().startswith("- "):
+            key, _, value = lines[i].strip().partition(":")
+            i += 1
+            if value.strip():
+                mapping[key.strip()] = value.strip().strip("'\"")
+            elif i < len(lines) and (indent(i) > depth or (indent(i) == depth and lines[i].lstrip().startswith("- "))):
+                mapping[key.strip()], i = block(i, indent(i))
+            else:
+                mapping[key.strip()] = None
+        return mapping, i
+
+    data, end = block(0, indent(0))
+    return data if end == len(lines) and isinstance(data, dict) else None
 
 
 def _looks_like_csv(text: str) -> bool:
@@ -133,7 +177,7 @@ def _pdf_text(raw: bytes) -> str:
 
 def _html_to_text(s: str) -> str:
     s = re.sub(r"(?is)<(script|style)\b.*?</\1>", "", s)
-    s = re.sub(r"(?i)</tr\s*>|<br\s*/?>|</p\s*>|</h\d\s*>|</div\s*>|</li\s*>", "\n", s)
+    s = re.sub(r"(?i)</tr\s*>|<br\s*/?>|</p\s*>|</h\d\s*>|</div\s*>|</li\s*>|</title\s*>|</table\s*>", "\n", s)
     s = re.sub(r"(?i)<t[dh]\b[^>]*>", "\t", s)
     s = re.sub(r"<[^>]+>", "", s)
     return html.unescape(s)
@@ -167,7 +211,10 @@ class _Builder:
     def date(self, name: str, raw: Any) -> None:
         if raw is None or not str(raw).strip():
             return
-        fixed, conf = self._ocr(name, str(raw).strip())
+        raw, note = re.subn(r"\s*\(([^)]*)\)\s*$", "", str(raw).strip())[0], re.search(r"\(([^)]*)\)\s*$", str(raw))
+        if note and self.inv.payment_terms is None and re.search(r"\bnet\s*\d", note.group(1), re.I):
+            self.text("payment_terms", note.group(1), norm.payment_terms)
+        fixed, conf = self._ocr(name, raw)
         self.raw_dates[name] = fixed
         self.inv.confidence[name] = conf
 
@@ -327,10 +374,10 @@ def _canon(key: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", key.lower()).strip("_")
 
 
-def _pick(d: dict, names: list[str]) -> Any:
+def _pick(d: dict, names: list[str], scalar: bool = False) -> Any:
     lowered = {_canon(k): v for k, v in d.items()}
     for n in names:
-        if n in lowered and lowered[n] not in (None, ""):
+        if n in lowered and lowered[n] not in (None, "") and not (scalar and isinstance(lowered[n], (dict, list))):
             return lowered[n]
     return None
 
@@ -350,7 +397,7 @@ def _flatten(d: dict, depth: int = 2) -> dict:
 def _from_mapping(d: dict, items: list[dict], text: str, confidence: float, decimal_comma: bool = False) -> Invoice:
     d = _flatten(d)
     b = _Builder(confidence, decimal_comma)
-    b.text("invoice_number", _pick(d, _KEYS["invoice_number"]), norm.invoice_number)
+    b.text("invoice_number", _pick(d, _KEYS["invoice_number"], scalar=True), norm.invoice_number)
     b.text("revision", _pick(d, _KEYS["revision"]))
     vendor = _pick(d, _KEYS["vendor"])
     if isinstance(vendor, dict):
@@ -505,6 +552,8 @@ _COLUMNS = {
 }
 _COLUMN_INDEX = {label: role for role, labels in _COLUMNS.items() for label in labels}
 _SUMMARY = {"line_tax", "total", "subtotal", "tax", "shipping", "discount", "amount_in_words", "currency", "payee", "notes", "payment_terms"}
+_TITLE_NUMBER = re.compile(r"^(?:tax\s+)?invoice\s*(?:#|no\.?|number)?\s*:?\s*([A-Za-z]{0,5}[-#]?\d[\w-]*)$", re.I)  # "TAX INVOICE 2026-46465"
+_LETTERHEAD = re.compile(r"(?!(?:tax\s+)?invoice\b|credit\b|bill\b|statement\b)[A-Za-z][\w&.,' -]{2,60}", re.I)  # a name, no digits or colon
 _EMAIL_HEADER = re.compile(r"^(From|To|Cc|Subject|Date|Sent|Reply-To)\s*:\s*(.*)$", re.I)
 _SIGN_OFF = re.compile(r"^(?:thanks|thank you|many thanks|regards|best regards|kind regards|warm regards|sincerely|best|cheers|yours truly)\b[\w ,!.]*$", re.I)
 _ROLE_WORDS = re.compile(r"\b(?:billing|accounts receivable|accounts payable|a/r|ar team|invoicing|finance|team|department|dept)\b", re.I)
@@ -574,6 +623,10 @@ class _Reader:
     candidates: dict[str, str] = field(default_factory=dict)  # vendor and invoice-number fallbacks from email headers and sign-offs
 
     def row(self, cells: list[str], line: str) -> None:
+        for k, cell in enumerate(cells):  # a document title that carries the number is a fallback, not a field of its own
+            if m := _TITLE_NUMBER.match(cell):
+                self.candidates.setdefault("invoice_number", m.group(1))
+                cells[k] = ""
         nonempty = [c for c in cells if c]
         if not nonempty:
             return
@@ -584,7 +637,7 @@ class _Reader:
             self.header_spans = _spans(line, cells)
             return
         if len(nonempty) >= 2 and all(_label_name(c) in _LABELS and not c.endswith(":") for c in nonempty) and not any(re.search(r"\d", c) for c in nonempty) \
-                and sum(_label_name(c) not in ("ignore", None) for c in nonempty) >= 2:
+                and any(_label_name(c) not in ("ignore", None) for c in nonempty):
             self.pending_fields = [_label_name(c) for c in cells]
             return
         if self.pending_fields and len(cells) == len(self.pending_fields):
@@ -596,7 +649,7 @@ class _Reader:
         self.pending_fields = None
         if self._inline_item(cells):
             return
-        if (self.table is None or len(nonempty) <= 2) and self._label_value(cells):
+        if (self.table is None or len(nonempty) <= 2) and self._label_value(cells, boxed="|" in line):
             return
         if self.table is not None and self._table_item(cells, line):
             return
@@ -604,11 +657,12 @@ class _Reader:
             return
         self._prose_fields(line)
 
-    def _label_value(self, cells: list[str]) -> bool:
-        """'Label: value' pairs, several to a row when the layout puts them side by side."""
+    def _label_value(self, cells: list[str], boxed: bool = False) -> bool:
+        """'Label: value' pairs, several to a row when the layout puts them side by side. In a boxed layout a column
+        may hold an address beside another column's label, so unlabelled cells are passed over there."""
         handled, i = False, 0
         while i < len(cells):
-            if not cells[i]:
+            if not cells[i] or (boxed and not cells[i].endswith(":") and _label_name(cells[i]) is None):
                 i += 1
                 continue
             label = cells[i]
@@ -809,11 +863,14 @@ def parse_text(text: str) -> Invoice:
         text = _html_to_text(text)
     reader = _Reader(_Builder(0.9, norm.uses_decimal_comma(text)))
     lines = text.split("\n")
-    i, signing_off = 0, False
+    i, signing_off, previous = 0, False, ""
     for raw_line in lines:
         line = raw_line.rstrip()
         if not line.strip():
             continue
+        if re.match(r"^\s*\d+\s+[A-Za-z]", line) and _LETTERHEAD.fullmatch(previous):
+            reader.candidates.setdefault("vendor_letterhead", previous)
+        previous = line.strip()
         if (m := _EMAIL_HEADER.match(line)) and i < 8:
             header, value = m.group(1).lower(), m.group(2).strip()
             if header == "from" and value:
@@ -845,7 +902,7 @@ def parse_text(text: str) -> Invoice:
 def _finish_text(reader: _Reader, text: str) -> Invoice:
     b, c = reader.b, reader.candidates
     if b.inv.vendor_name is None:
-        vendor = c.get("vendor_signature") or c.get("vendor_name")
+        vendor = c.get("vendor_signature") or c.get("vendor_name") or c.get("vendor_letterhead")
         if vendor:
             b.text("vendor_name", vendor)
             b.inv.confidence["vendor_name"] = 0.8

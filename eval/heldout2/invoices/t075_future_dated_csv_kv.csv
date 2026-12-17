@@ -1,0 +1,15 @@
+field,value
+document_type,invoice
+invoice_number,INV-13108
+vendor,Reliable Components Inc.
+date,2027-03-12
+due_date,2027-05-11
+currency,USD
+item,GadgetX
+quantity,1
+unit_price,750.00
+line_total,750.00
+subtotal,750.00
+tax,0.00
+total,750.00
+payment_terms,Net 60

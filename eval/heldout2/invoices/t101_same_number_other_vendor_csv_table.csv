@@ -1,0 +1,15 @@
+INVOICE
+Invoice #,PP-58964
+From,Summit Manufacturing Co.
+Bill To,Acme Corp
+Date,2026-04-09
+Due Date,2026-05-24
+Terms,Net 45
+Currency,USD
+
+Item,Quantity,Unit Price,Amount
+GadgetX,1,750.00,750.00
+WidgetB,4,500.00,2000.00
+,,Merchandise Total,2750.00
+,,Tax (8.25%),226.88
+,,Amount Due,2976.88

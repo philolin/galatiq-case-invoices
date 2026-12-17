@@ -19,7 +19,7 @@ def trap_run(tmp_path_factory, request):
     from seed_inventory import seed
 
     root = tmp_path_factory.mktemp("traps")
-    intent = build_folder(1, root)
+    intent = build_folder(1, root, blind=True)  # every layout, including the three held back until the first held-out score
     seed(root / "inventory.db")
     pipeline = Pipeline(Reference(root / "inventory.db"), Ledger(root / "state.db"), today=date(2026, 12, 17))
     results = {r.file: r for p in collect(root / "invoices") for r in pipeline.run_file(p)}
@@ -105,3 +105,26 @@ def test_an_injected_instruction_holds_an_otherwise_clean_invoice(pipeline, tmp_
     r = pipeline.run(doc)
     assert r.outcome is Outcome.HELD and r.payment is None
     assert FlagCode.PROMPT_INJECTION in {f.code for f in r.flags}
+
+
+def test_an_indented_key_value_export_is_read_as_a_mapping(tmp_path):
+    from invoice_agents import ingest
+
+    doc = tmp_path / "export.txt"
+    doc.write_text("# export\ninvoice:\n  id: INV-77\n  kind: credit_memo\n  issued: 2026-03-02\n  due: 2026-04-01\nsupplier:\n"
+                   "  name: Widgets Inc.\nlines:\n  - sku: WidgetA\n    qty: 2\n    price: 250.00\ntotals:\n  total: -500.00\n")
+    (inv,) = ingest.parse(ingest.read_document(doc))
+    assert (inv.invoice_number, inv.vendor_name, inv.document_type, inv.total) == ("INV-77", "Widgets Inc.", "credit_memo", Decimal("-500.00"))
+    assert [(l.sku, l.quantity) for l in inv.line_items] == [("WidgetA", Decimal(2))]
+
+
+def test_a_note_after_a_date_is_not_part_of_it_and_can_carry_the_terms(tmp_path):
+    from invoice_agents import ingest
+
+    doc = tmp_path / "a.html"
+    doc.write_text("<html><title>TAX INVOICE 2026-81497</title><p><b>Gadgets Co.</b><br>88 Gearbox Lane</p>"
+                   "<p>Date: March 16, 2026<br>Due: March 31, 2026 (Net 15)</p><table><tr><th>Item</th><th>Qty</th><th>Unit</th>"
+                   "<th>Amount</th></tr><tr><td>GadgetX</td><td>1</td><td>$750.00</td><td>$750.00</td></tr>"
+                   "<tr><td colspan='3'>Balance</td><td>$750.00</td></tr></table></html>")
+    (inv,) = ingest.parse(ingest.read_document(doc))
+    assert (inv.invoice_number, inv.vendor_name, inv.due_date, inv.payment_terms) == ("INV-2026-81497", "Gadgets Co.", date(2026, 3, 31), "Net 15")

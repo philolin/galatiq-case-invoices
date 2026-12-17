@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<invoice type="invoice">
+  <header>
+    <invoice_number>INV-26449</invoice_number>
+    <vendor>Summit Manufacturing Co.</vendor>
+    <bill_to>Acme Corp</bill_to>
+    <date>2026-03-26</date>
+    <due_date>2026-04-25</due_date>
+    <currency>USD</currency>
+    <payment_terms>Net 30</payment_terms>
+  </header>
+  <line_items>
+    <item>
+      <name>Gadget Xs</name>
+      <quantity>3</quantity>
+      <unit_price>750.00</unit_price>
+      <amount>2250.00</amount>
+    </item>
+    <item>
+      <name>Widgets A</name>
+      <quantity>5</quantity>
+      <unit_price>250.00</unit_price>
+      <amount>1250.00</amount>
+    </item>
+    <item>
+      <name>Widgets B</name>
+      <quantity>4</quantity>
+      <unit_price>500.00</unit_price>
+      <amount>2000.00</amount>
+    </item>
+  </line_items>
+  <totals>
+    <subtotal>5500.00</subtotal>
+    <tax_rate>0.0000</tax_rate>
+    <tax_amount>0.00</tax_amount>
+    <total>5500.00</total>
+  </totals>
+</invoice>

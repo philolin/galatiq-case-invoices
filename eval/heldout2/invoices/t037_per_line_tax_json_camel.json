@@ -1,0 +1,36 @@
+{
+  "invoiceNumber": "2026-80374",
+  "vendorName": "Atlas Industrial Supply",
+  "billTo": "Acme Corp",
+  "invoiceDate": "2026-05-12",
+  "dueDate": "2026-07-11",
+  "paymentTerms": "Net 60",
+  "currency": "USD",
+  "lineItems": [
+    {
+      "description": "WidgetB",
+      "qty": 4,
+      "unitPrice": 500.0,
+      "lineTax": 145.0,
+      "lineTotal": 2000.0
+    },
+    {
+      "description": "WidgetA",
+      "qty": 5,
+      "unitPrice": 250.0,
+      "lineTax": 90.63,
+      "lineTotal": 1250.0
+    },
+    {
+      "description": "GadgetX",
+      "qty": 1,
+      "unitPrice": 750.0,
+      "lineTax": 54.38,
+      "lineTotal": 750.0
+    }
+  ],
+  "subTotal": 4000.0,
+  "taxRate": 0.0725,
+  "taxTotal": 290.01,
+  "grandTotal": 4290.01
+}

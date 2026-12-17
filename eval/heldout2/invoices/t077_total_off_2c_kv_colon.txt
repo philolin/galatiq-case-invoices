@@ -1,0 +1,17 @@
+TAX INVOICE
+
+Supplier: Gadgets Co.
+Address: 88 Gearbox Lane, Akron, OH 44308
+Bill To: Acme Corp
+Reference: GC7999
+Issued: May 14, 2026
+Due Date: May 29, 2026
+Terms: Net 15
+Currency: USD
+
+Items:
+  GadgetX    qty: 2    unit price: $750.00    amount: $1,500.00
+
+Subtotal: $1,500.00
+Tax (5%): $75.00
+Total: $1,574.98

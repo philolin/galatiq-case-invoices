@@ -1,0 +1,17 @@
+**Invoice**
+
+**Vendor:** Gadgets Co.  
+**Bill To:** Acme Corp  
+**Invoice #:** INV-31508  
+**Issued:** 05/15/26  
+**Due By:** 05/30/26  
+**Terms:** Net 15  
+**Currency:** USD
+
+| Item | Qty | Unit Price | Amount |
+|---|---:|---:|---:|
+| WidgetA | 1 | $250.00 | $250.00 |
+| WidgetB | 2 | $500.00 | $1,000.00 |
+|  |  | **Sub-total** | $1,250.00 |
+|  |  | **Sales Tax (8%)** | $100.00 |
+|  |  | **Amount Due** | $1,350.00 |
