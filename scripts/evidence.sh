@@ -41,8 +41,8 @@ second_run() {
   local dir; dir="$(mktemp -d)"
   git clone --quiet . "$dir/clone" && cd "$dir/clone"
   transfers() { python -c "import sqlite3; c = sqlite3.connect('var/ap_state.db'); print(c.execute('select count(*) from runs').fetchone()[0], 'decisions;', c.execute('select count(*) from bank_transfers').fetchone()[0], 'bank transfers:', ' '.join(r[0] for r in c.execute('select transfer_id from bank_transfers order by transfer_id')))"; }
-  echo "== first ./run.sh"; offline env PIP_NO_INDEX=1 PIP_FIND_LINKS="$WHEELS" NO_OPEN=1 ./run.sh | tail -3; transfers
-  echo "== second ./run.sh on the same folder"; offline env NO_OPEN=1 ./run.sh | tail -3; transfers
+  echo "== first ./run.sh"; offline env PIP_NO_INDEX=1 PIP_FIND_LINKS="$WHEELS" NO_OPEN=1 ./run.sh | tail -4; transfers
+  echo "== second ./run.sh on the same folder"; offline env NO_OPEN=1 ./run.sh | tail -4; transfers
 }
 
 replay_all() {
@@ -55,6 +55,18 @@ replay_all() {
 }
 
 ARGS=("$@")
+more_commands() {  # the README's "More commands", each run once
+  local t
+  set -x
+  offline python main.py --reset --invoice_path=data/invoices/invoice_1004.json
+  t="$(python -c "import sqlite3; print(sqlite3.connect('var/ap_state.db').execute('select trace_id from runs').fetchone()[0])")"
+  offline python main.py --replay "$t"
+  offline python main.py --invoice_path=data/invoices --summary-only > /dev/null
+  offline python main.py --queue
+  offline python dashboard.py
+  offline python -m eval.mutate --seed 7 --layouts std,alt,alt2 --out "$(mktemp -d)/heldout" | tail -3
+}
+
 sel() { [ ${#ARGS[@]} -eq 0 ] || [[ " ${ARGS[*]} " == *" $1 "* ]]; }
 
 [ -d "$WHEELS" ] || pip download --quiet -r requirements.txt -d "$WHEELS"
@@ -66,4 +78,5 @@ sel e2e           && record e2e           offline env CHROMIUM_PATH="${CHROMIUM_
 sel offline-run   && record offline-run   fresh_clone_offline_run
 sel second-run    && record second-run    second_run
 sel replay-all    && record replay-all    replay_all
+sel more-commands && record more-commands more_commands
 exit 0

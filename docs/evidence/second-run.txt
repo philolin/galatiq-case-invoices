@@ -1,0 +1,15 @@
+$ second_run
+# commit 8ec6530 · 2026-12-17T08:15:58Z · run by scripts/evidence.sh
+
+== first ./run.sh
+Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
+
+Results page: /tmp/tmp.8mFXBdSYwU/clone/var/dashboard.html
+20 decisions; 5 bank transfers: TX-10D07ED5C5 TX-25D99EF324 TX-2726997D37 TX-6900546EAB TX-880054205A
+== second ./run.sh on the same folder
+Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
+
+Results page: /tmp/tmp.8mFXBdSYwU/clone/var/dashboard.html
+20 decisions; 5 bank transfers: TX-10D07ED5C5 TX-25D99EF324 TX-2726997D37 TX-6900546EAB TX-880054205A
+
+# exit code 0

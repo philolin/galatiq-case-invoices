@@ -1,0 +1,44 @@
+$ fresh_clone_offline_run
+# commit 8ec6530 · 2026-12-17T08:15:54Z · run by scripts/evidence.sh
+
+fresh clone of 8ec6530 in /tmp/tmp.X23iSdRLci/clone; pip may use only the local wheel folder; no network route
+network check: no route out (gaierror)
+Setting up (first run only)…
+Acme AP pipeline · 20 invoice(s) · LLM: off (rules only: deterministic extraction and approval) · ledger: var/ap_state.db
+                                                               Batch summary                                                                
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ file                      ┃ invoice  ┃ vendor                      ┃       amount ┃ tier ┃ outcome         ┃ why                         ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ invoice_1001.txt          │ INV-1001 │ Widgets Inc.                │    $5,000.00 │  VP  │ PAID            │ approved by vp-rules        │
+│ invoice_1002.txt          │ INV-1002 │ Gadgets Co.                 │   $15,000.00 │  VP  │ HELD FOR REVIEW │ quantity over stock, due    │
+│                           │          │                             │              │      │                 │ earlier than terms          │
+│ invoice_1003.txt          │ INV-1003 │ Fraudster LLC               │  $100,000.00 │ CFO  │ REJECTED        │ not a product we buy        │
+│ invoice_1004.json         │ INV-1004 │ Precision Parts Ltd.        │    $1,890.00 │ AUTO │ PAID            │ auto-approved               │
+│ invoice_1004_revised.json │ INV-1004 │ Precision Parts Ltd.        │    $5,940.00 │  VP  │ HELD FOR REVIEW │ revision of earlier invoice │
+│ invoice_1005.json         │ INV-1005 │ Global Supply Chain         │   $15,225.00 │  VP  │ HELD FOR REVIEW │ quantity over stock         │
+│                           │          │ Partners                    │              │      │                 │                             │
+│ invoice_1006.csv          │ INV-1006 │ Acme Industrial Supplies    │    $2,750.00 │ AUTO │ PAID            │ auto-approved               │
+│ invoice_1007.csv          │ INV-1007 │ MegaWidgets Corp            │   $15,525.00 │  VP  │ HELD FOR REVIEW │ quantity over stock, total  │
+│                           │          │                             │              │      │                 │ doesn't add up              │
+│ invoice_1008.txt          │ INV-1008 │ NoProd Industries           │    $9,900.00 │  VP  │ REJECTED        │ no catalog items            │
+│ invoice_1009.json         │ INV-1009 │ —                           │     -$250.00 │ AUTO │ REJECTED        │ negative quantity,          │
+│                           │          │                             │              │      │                 │ non-positive total          │
+│ invoice_1010.txt          │ INV-1010 │ Consolidated Materials      │    $7,185.00 │  VP  │ HELD FOR REVIEW │ price over catalog          │
+│                           │          │ Group                       │              │      │                 │                             │
+│ invoice_1011.pdf          │ INV-1011 │ Summit Manufacturing Co.    │    $3,000.00 │ AUTO │ PAID            │ auto-approved               │
+│ invoice_1011.txt          │ INV-1011 │ Summit Manufacturing Co.    │    $3,000.00 │ AUTO │ REJECTED        │ duplicate copy              │
+│ invoice_1012.pdf          │ INV-1012 │ QuickShip Distributers      │    $9,975.00 │  VP  │ HELD FOR REVIEW │ vendor name mismatch        │
+│ invoice_1012.txt          │ INV-1012 │ QuickShip Distributers      │    $9,975.00 │  VP  │ REJECTED        │ duplicate copy              │
+│ invoice_1013.json         │ INV-1013 │ Atlas Industrial Supply     │   $22,562.80 │  VP  │ HELD FOR REVIEW │ quantity over stock, total  │
+│                           │          │                             │              │      │                 │ doesn't add up              │
+│ invoice_1013.pdf          │ INV-1013 │ Atlas Industrial Supply     │   $22,562.80 │  VP  │ REJECTED        │ duplicate copy              │
+│ invoice_1014.xml          │ INV-1014 │ TechParts International     │ 4,125.00 EUR │ AUTO │ HELD FOR REVIEW │ non-USD                     │
+│ invoice_1015.csv          │ INV-1015 │ Reliable Components Inc.    │    $6,500.00 │  VP  │ PAID            │ approved by vp-rules        │
+│ invoice_1016.json         │ INV-1016 │ Widgets Inc.                │    $3,233.00 │ AUTO │ HELD FOR REVIEW │ item not in catalog         │
+└───────────────────────────┴──────────┴─────────────────────────────┴──────────────┴──────┴─────────────────┴─────────────────────────────┘
+5 paid ($19,140.00) · 6 rejected · 9 held for review
+Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
+
+Results page: /tmp/tmp.X23iSdRLci/clone/var/dashboard.html
+
+# exit code 0
