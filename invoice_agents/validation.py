@@ -27,7 +27,7 @@ from .domain import (
     money,
 )
 from .domain import FlagCode as F
-from .store import Ledger, Reference, VendorMatch
+from .store import CatalogItem, Ledger, Reference, VendorMatch
 
 _FRAUD_PATTERNS = {
     "urgency": r"\burgent(?:ly)?\b|\basap\b|\bimmediately\b|\bfinal notice\b|\btime[- ]sensitive\b|\bwithout delay\b",
@@ -381,94 +381,72 @@ def _line_net(line: LineItem) -> Decimal | None:
     return (line.quantity * line.unit_price - (line.discount or 0)).quantize(CENT)
 
 
-def _items(inv: Invoice, ref: Reference) -> list[Flag]:
-    out: list[Flag] = []
-    totals: dict[str, Decimal] = defaultdict(Decimal)
-    lines_by_sku: dict[str, list[int]] = defaultdict(list)
-    unknown: list[str] = []
-    goods = [(i, line) for i, line in enumerate(inv.line_items) if line.kind is LineKind.GOODS]
-    credit_memo = inv.document_type == "credit_memo"
-    for i, line in enumerate(inv.line_items):
-        net = _line_net(line)
-        if (
-            net is not None
-            and line.unit_price is not None
-            and line.amount is not None
-            and abs(net - line.amount) > CENT
-        ):
-            off = f" less {money(line.discount, inv.currency)} discount" if line.discount else ""
-            out.append(
-                Flag(
-                    code=F.LINE_MATH_MISMATCH,
-                    field=f"line_items[{i}].amount",
-                    message=(
-                        f"{line.description}: {line.quantity} x {money(line.unit_price, inv.currency)}{off} "
-                        f"is {money(net, inv.currency)}, but the line says {money(line.amount, inv.currency)}"
-                    ),
-                    action="Ask the vendor for a corrected invoice; the amounts do not add up.",
-                    evidence={"line": i, "expected": str(net), "stated": str(line.amount)},
-                )
-            )
-    for i, line in goods:
-        item = ref.item(line.sku)
-        if line.quantity <= 0 and not credit_memo:
-            out.append(
-                Flag(
-                    code=F.NONPOSITIVE_QUANTITY,
-                    field=f"line_items[{i}].quantity",
-                    message=(
-                        f"{line.description} is billed with a quantity of {line.quantity}, which is not a real order"
-                    ),
-                    action=(
-                        "Ask the sender to resend a normal invoice; returns and credits belong on a credit "
-                        "memo, not as negative quantities."
-                    ),
-                    evidence={"line": i, "quantity": str(line.quantity)},
-                )
-            )
-        if item is None:
-            unknown.append(line.description)
-            continue
-        if line.unit_price == 0 or credit_memo:
-            continue  # a free sample or a credit bills nothing, so it does not draw on stock or price
-        totals[item.sku] += max(line.quantity, Decimal(0))
-        lines_by_sku[item.sku].append(i)
-        line_net = _line_net(line)
-        net_price = (
-            line_net / line.quantity
-            if line_net is not None and line.unit_price is not None and line.quantity > 0
-            else None
+def _line_math_flag(inv: Invoice, i: int, line: LineItem) -> Flag | None:
+    net = _line_net(line)
+    if net is None or line.unit_price is None or line.amount is None or abs(net - line.amount) <= CENT:
+        return None
+    off = f" less {money(line.discount, inv.currency)} discount" if line.discount else ""
+    return Flag(
+        code=F.LINE_MATH_MISMATCH,
+        field=f"line_items[{i}].amount",
+        message=(
+            f"{line.description}: {line.quantity} x {money(line.unit_price, inv.currency)}{off} "
+            f"is {money(net, inv.currency)}, but the line says {money(line.amount, inv.currency)}"
+        ),
+        action="Ask the vendor for a corrected invoice; the amounts do not add up.",
+        evidence={"line": i, "expected": str(net), "stated": str(line.amount)},
+    )
+
+
+def _nonpositive_quantity_flag(i: int, line: LineItem) -> Flag:
+    return Flag(
+        code=F.NONPOSITIVE_QUANTITY,
+        field=f"line_items[{i}].quantity",
+        message=f"{line.description} is billed with a quantity of {line.quantity}, which is not a real order",
+        action=(
+            "Ask the sender to resend a normal invoice; returns and credits belong on a credit "
+            "memo, not as negative quantities."
+        ),
+        evidence={"line": i, "quantity": str(line.quantity)},
+    )
+
+
+def _price_variance_flag(inv: Invoice, i: int, line: LineItem, item: CatalogItem) -> Flag | None:
+    line_net = _line_net(line)
+    net_price = (
+        line_net / line.quantity if line_net is not None and line.unit_price is not None and line.quantity > 0 else None
+    )
+    if (
+        item.unit_price is None
+        or net_price is None
+        or (inv.currency or HOME_CURRENCY) != HOME_CURRENCY
+        or net_price <= item.unit_price * (1 + PRICE_VARIANCE_TOLERANCE)
+    ):
+        return None
+    pct = (net_price / item.unit_price - 1) * 100
+    return Flag(
+        code=F.PRICE_VARIANCE,
+        field=f"line_items[{i}].unit_price",
+        message=(
+            f"{line.description} is billed at {money(net_price)} a unit, {pct:.0f}% above our "
+            f"catalog price of {money(item.unit_price)}"
         )
-        if (
-            item.unit_price is not None
-            and net_price is not None
-            and (inv.currency or HOME_CURRENCY) == HOME_CURRENCY
-            and net_price > item.unit_price * (1 + PRICE_VARIANCE_TOLERANCE)
-        ):
-            pct = (net_price / item.unit_price - 1) * 100
-            out.append(
-                Flag(
-                    code=F.PRICE_VARIANCE,
-                    field=f"line_items[{i}].unit_price",
-                    message=(
-                        f"{line.description} is billed at {money(net_price)} a unit, {pct:.0f}% above our "
-                        f"catalog price of {money(item.unit_price)}"
-                    )
-                    + (f" (marked '{line.note}')" if line.note else ""),
-                    action=(
-                        "Confirm the higher price with whoever placed the order, or ask the vendor to bill "
-                        "at catalog price."
-                    ),
-                    evidence={
-                        "line": i,
-                        "sku": item.sku,
-                        "invoice_price": str(net_price),
-                        "catalog_price": str(item.unit_price),
-                    },
-                )
-            )
-    if unknown and len(unknown) == len(goods):
-        out.append(
+        + (f" (marked '{line.note}')" if line.note else ""),
+        action=("Confirm the higher price with whoever placed the order, or ask the vendor to bill at catalog price."),
+        evidence={
+            "line": i,
+            "sku": item.sku,
+            "invoice_price": str(net_price),
+            "catalog_price": str(item.unit_price),
+        },
+    )
+
+
+def _unknown_item_flags(unknown: list[str], goods_count: int) -> list[Flag]:
+    if not unknown:
+        return []
+    if len(unknown) == goods_count:
+        return [
             Flag(
                 code=F.NO_CATALOG_ITEMS,
                 field="line_items",
@@ -476,73 +454,237 @@ def _items(inv: Invoice, ref: Reference) -> list[Flag]:
                 action="Tell the vendor we have no record of buying these products.",
                 evidence={"items": unknown},
             )
+        ]
+    return [
+        Flag(
+            code=F.UNKNOWN_ITEM,
+            field="line_items",
+            message=f"{', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not in our catalog",
+            action=(
+                f"Check whether we ordered {', '.join(unknown)}: add it to the catalog if so, otherwise "
+                "dispute that line with the vendor."
+            ),
+            evidence={"items": unknown},
         )
-    elif unknown:
-        out.append(
-            Flag(
-                code=F.UNKNOWN_ITEM,
-                field="line_items",
-                message=f"{', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not in our catalog",
-                action=(
-                    f"Check whether we ordered {', '.join(unknown)}: add it to the catalog if so, otherwise "
-                    "dispute that line with the vendor."
-                ),
-                evidence={"items": unknown},
-            )
-        )
+    ]
+
+
+def _unpriced_item_flag(sku: str, qty: Decimal, item: CatalogItem) -> Flag:
+    return Flag(
+        code=F.OUT_OF_STOCK,
+        field="line_items",
+        message=(
+            f"{qty} {sku} billed, but our inventory lists {sku} with {item.stock} in stock and "
+            "no price: it is not a product we buy"
+        ),
+        action=f"Tell the vendor we do not buy {sku}.",
+        evidence={"sku": sku, "billed": str(qty), "stock": item.stock},
+    )
+
+
+def _shortfall_flag(short: list[tuple[str, Decimal, int]], lines_by_sku: dict[str, list[int]]) -> Flag:
+    parts = [
+        f"{qty} {sku}"
+        + (f" (lines {', '.join(str(i + 1) for i in lines_by_sku[sku])})" if len(lines_by_sku[sku]) > 1 else "")
+        + f" against {stock} in stock"
+        for sku, qty, stock in short
+    ]
+    names = [sku for sku, _, _ in short]
+    skus = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    return Flag(
+        code=F.QTY_EXCEEDS_STOCK,
+        field="line_items",
+        message="More units are billed than our inventory records hold: " + "; ".join(parts),
+        action=(
+            f"Check the {skus} {'quantity' if len(names) == 1 else 'quantities'} against the "
+            "purchase order and with the warehouse before paying. If fewer were ordered or delivered, ask "
+            "the vendor to correct the invoice."
+        ),
+        evidence={
+            "short": [
+                {"sku": sku, "billed": str(qty), "stock": stock, "lines": lines_by_sku[sku]}
+                for sku, qty, stock in short
+            ]
+        },
+    )
+
+
+def _stock_flags(ref: Reference, totals: dict[str, Decimal], lines_by_sku: dict[str, list[int]]) -> list[Flag]:
+    out: list[Flag] = []
     short: list[tuple[str, Decimal, int]] = []
     for sku, qty in totals.items():
         item = ref.item(sku)
         assert item is not None, "only catalog items are summed into totals"
         if item.unit_price is None and qty > 0:  # listed but unpriced: a placeholder, not a product we buy
-            out.append(
-                Flag(
-                    code=F.OUT_OF_STOCK,
-                    field="line_items",
-                    message=(
-                        f"{qty} {sku} billed, but our inventory lists {sku} with {item.stock} in stock and "
-                        "no price: it is not a product we buy"
-                    ),
-                    action=f"Tell the vendor we do not buy {sku}.",
-                    evidence={"sku": sku, "billed": str(qty), "stock": item.stock},
-                )
-            )
+            out.append(_unpriced_item_flag(sku, qty, item))
         elif qty > item.stock:
             short.append((sku, qty, item.stock))
     if short:
-        parts = [
-            f"{qty} {sku}"
-            + (f" (lines {', '.join(str(i + 1) for i in lines_by_sku[sku])})" if len(lines_by_sku[sku]) > 1 else "")
-            + f" against {stock} in stock"
-            for sku, qty, stock in short
-        ]
-        names = [sku for sku, _, _ in short]
-        skus = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+        out.append(_shortfall_flag(short, lines_by_sku))
+    return out
+
+
+def _items(inv: Invoice, ref: Reference) -> list[Flag]:
+    out = [flag for i, line in enumerate(inv.line_items) if (flag := _line_math_flag(inv, i, line))]
+    totals: dict[str, Decimal] = defaultdict(Decimal)
+    lines_by_sku: dict[str, list[int]] = defaultdict(list)
+    unknown: list[str] = []
+    goods = [(i, line) for i, line in enumerate(inv.line_items) if line.kind is LineKind.GOODS]
+    credit_memo = inv.document_type == "credit_memo"
+    for i, line in goods:
+        item = ref.item(line.sku)
+        if line.quantity <= 0 and not credit_memo:
+            out.append(_nonpositive_quantity_flag(i, line))
+        if item is None:
+            unknown.append(line.description)
+            continue
+        if line.unit_price == 0 or credit_memo:
+            continue  # a free sample or a credit bills nothing, so it does not draw on stock or price
+        totals[item.sku] += max(line.quantity, Decimal(0))
+        lines_by_sku[item.sku].append(i)
+        if flag := _price_variance_flag(inv, i, line, item):
+            out.append(flag)
+    return out + _unknown_item_flags(unknown, len(goods)) + _stock_flags(ref, totals, lines_by_sku)
+
+
+def _subtotal_flags(inv: Invoice, goods: Decimal, computed: Decimal) -> list[Flag]:
+    if inv.subtotal is None or not inv.line_items or min(abs(s - inv.subtotal) for s in [computed, goods]) <= CENT:
+        return []
+    return [
+        Flag(
+            code=F.SUBTOTAL_MISMATCH,
+            field="subtotal",
+            message=(
+                f"The lines add up to {money(computed, inv.currency)}, but the subtotal says "
+                f"{money(inv.subtotal, inv.currency)}"
+            ),
+            action="Ask the vendor for a corrected invoice; the amounts do not add up.",
+            evidence={"computed": str(computed), "stated": str(inv.subtotal)},
+        )
+    ]
+
+
+def _tax_flags(inv: Invoice, base: Decimal, goods: Decimal) -> list[Flag]:
+    if inv.tax is None:
+        return []
+    expected = _expected_taxes(inv, base, goods)
+    if not expected or min(abs(t - inv.tax) for t in expected) <= CENT:
+        return []
+    rate = f" at {inv.tax_rate:.2%}" if inv.tax_rate is not None else " printed on the lines"
+    return [
+        Flag(
+            code=F.TAX_MISMATCH,
+            field="tax",
+            message=(
+                f"Tax{rate} of {money(base, inv.currency)} is {money(expected[0], inv.currency)}, "
+                f"but the invoice charges {money(inv.tax, inv.currency)}"
+            ),
+            action="Ask the vendor for a corrected invoice with the right tax.",
+            evidence={"expected": [str(t) for t in expected], "stated": str(inv.tax)},
+        )
+    ]
+
+
+def _unsupported_charge_flags(inv: Invoice, goods: Decimal) -> list[Flag]:
+    if goods <= 0:
+        return []
+    out: list[Flag] = []
+    charges = (inv.shipping or Decimal(0)) + sum(
+        (_line_net(li) or 0 for li in inv.line_items if li.kind is LineKind.CHARGE), Decimal(0)
+    )
+    if charges > goods * MAX_SHIPPING_SHARE:
         out.append(
             Flag(
-                code=F.QTY_EXCEEDS_STOCK,
-                field="line_items",
-                message="More units are billed than our inventory records hold: " + "; ".join(parts),
-                action=(
-                    f"Check the {skus} {'quantity' if len(names) == 1 else 'quantities'} against the "
-                    "purchase order and with the warehouse before paying. If fewer were ordered or delivered, ask "
-                    "the vendor to correct the invoice."
+                code=F.UNSUPPORTED_CHARGES,
+                field="shipping",
+                message=(
+                    f"Shipping and fees of {money(charges, inv.currency)} are more than "
+                    f"{MAX_SHIPPING_SHARE:.0%} of the goods ({money(goods, inv.currency)})"
                 ),
-                evidence={
-                    "short": [
-                        {"sku": sku, "billed": str(qty), "stock": stock, "lines": lines_by_sku[sku]}
-                        for sku, qty, stock in short
-                    ]
-                },
+                action="Ask the vendor to justify the shipping charge.",
+                evidence={"shipping": str(charges), "goods": str(goods)},
+            )
+        )
+    if inv.tax is not None and inv.tax > goods * MAX_TAX_RATE:
+        out.append(
+            Flag(
+                code=F.UNSUPPORTED_CHARGES,
+                field="tax",
+                message=(
+                    f"Tax of {money(inv.tax, inv.currency)} is more than {MAX_TAX_RATE:.0%} of the "
+                    f"goods ({money(goods, inv.currency)})"
+                ),
+                action="Ask the vendor to justify the tax charge.",
+                evidence={"tax": str(inv.tax), "goods": str(goods)},
             )
         )
     return out
 
 
+def _total_flags(inv: Invoice, base: Decimal, goods: Decimal, other: Decimal) -> list[Flag]:
+    if inv.total is None:
+        return []
+    out: list[Flag] = []
+    below = (inv.tax or 0) + (inv.shipping or 0) - (inv.discount or 0)
+    candidates = [base + below]
+    if inv.subtotal is not None and abs(inv.subtotal - goods) <= CENT and other:
+        candidates.append(base + other + below)  # fee and discount lines printed after a goods-only subtotal
+    if (inv.line_items or inv.subtotal is not None) and min(abs(c - inv.total) for c in candidates) > CENT:
+        expected_total = candidates[-1]
+        gap = inv.total - expected_total
+        out.append(
+            Flag(
+                code=F.TOTAL_MISMATCH,
+                field="total",
+                message=(
+                    f"The total is {money(inv.total, inv.currency)}, but subtotal, tax and charges add "
+                    f"up to {money(expected_total, inv.currency)}, so the printed total is "
+                    f"{money(abs(gap), inv.currency)} {'higher' if gap > 0 else 'lower'} than it should be"
+                ),
+                action="Ask the vendor for a corrected invoice; do not pay a total that does not add up.",
+                evidence={"expected": str(expected_total), "stated": str(inv.total)},
+            )
+        )
+    if inv.total <= 0 and inv.document_type != "credit_memo":
+        out.append(
+            Flag(
+                code=F.NEGATIVE_TOTAL,
+                field="total",
+                message=f"The total is {money(inv.total, inv.currency)}, which is not an amount we can pay",
+                action=(
+                    "Ask the sender to resend a normal invoice; returns and credits belong on a credit "
+                    "memo, not as negative quantities."
+                ),
+                evidence={"total": str(inv.total)},
+            )
+        )
+    return out
+
+
+def _credit_memo_flags(inv: Invoice) -> list[Flag]:
+    if inv.document_type != "credit_memo":
+        return []
+    return [
+        Flag(
+            code=F.CREDIT_MEMO,
+            field="document",
+            message=(
+                f"This is a credit memo for "
+                f"{money(abs(inv.total) if inv.total is not None else None, inv.currency)}, not a bill. Nothing "
+                "is paid"
+            ),
+            action=(
+                f"Record the credit against {inv.vendor_name or 'the vendor'}'s account so it comes off "
+                "their next invoice."
+            ),
+            evidence={"total": str(inv.total)},
+        )
+    ]
+
+
 def _arithmetic(inv: Invoice) -> tuple[Decimal, list[Flag]]:
     """Lines -> subtotal -> tax -> total, allowing each common way of printing them: fee and discount lines inside
     or below the subtotal, tax on the subtotal or per line, and a one-cent rounding difference at each step."""
-    out = []
     goods = sum(
         (_line_net(li) or Decimal(0) for li in inv.line_items if li.kind is LineKind.GOODS), Decimal(0)
     ).quantize(CENT)
@@ -550,118 +692,14 @@ def _arithmetic(inv: Invoice) -> tuple[Decimal, list[Flag]]:
         (_line_net(li) or Decimal(0) for li in inv.line_items if li.kind is not LineKind.GOODS), Decimal(0)
     ).quantize(CENT)
     computed = goods + other
-    subtotal_options = [computed, goods]
-    if inv.subtotal is not None and inv.line_items and min(abs(s - inv.subtotal) for s in subtotal_options) > CENT:
-        out.append(
-            Flag(
-                code=F.SUBTOTAL_MISMATCH,
-                field="subtotal",
-                message=(
-                    f"The lines add up to {money(computed, inv.currency)}, but the subtotal says "
-                    f"{money(inv.subtotal, inv.currency)}"
-                ),
-                action="Ask the vendor for a corrected invoice; the amounts do not add up.",
-                evidence={"computed": str(computed), "stated": str(inv.subtotal)},
-            )
-        )
     base = inv.subtotal if inv.subtotal is not None else computed
-    if inv.tax is not None:
-        expected = _expected_taxes(inv, base, goods)
-        if expected and min(abs(t - inv.tax) for t in expected) > CENT:
-            rate = f" at {inv.tax_rate:.2%}" if inv.tax_rate is not None else " printed on the lines"
-            out.append(
-                Flag(
-                    code=F.TAX_MISMATCH,
-                    field="tax",
-                    message=(
-                        f"Tax{rate} of {money(base, inv.currency)} is {money(expected[0], inv.currency)}, "
-                        f"but the invoice charges {money(inv.tax, inv.currency)}"
-                    ),
-                    action="Ask the vendor for a corrected invoice with the right tax.",
-                    evidence={"expected": [str(t) for t in expected], "stated": str(inv.tax)},
-                )
-            )
-    charges = (inv.shipping or Decimal(0)) + sum(
-        (_line_net(li) or 0 for li in inv.line_items if li.kind is LineKind.CHARGE), Decimal(0)
-    )
-    if goods > 0:
-        if charges > goods * MAX_SHIPPING_SHARE:
-            out.append(
-                Flag(
-                    code=F.UNSUPPORTED_CHARGES,
-                    field="shipping",
-                    message=(
-                        f"Shipping and fees of {money(charges, inv.currency)} are more than "
-                        f"{MAX_SHIPPING_SHARE:.0%} of the goods ({money(goods, inv.currency)})"
-                    ),
-                    action="Ask the vendor to justify the shipping charge.",
-                    evidence={"shipping": str(charges), "goods": str(goods)},
-                )
-            )
-        if inv.tax is not None and inv.tax > goods * MAX_TAX_RATE:
-            out.append(
-                Flag(
-                    code=F.UNSUPPORTED_CHARGES,
-                    field="tax",
-                    message=(
-                        f"Tax of {money(inv.tax, inv.currency)} is more than {MAX_TAX_RATE:.0%} of the "
-                        f"goods ({money(goods, inv.currency)})"
-                    ),
-                    action="Ask the vendor to justify the tax charge.",
-                    evidence={"tax": str(inv.tax), "goods": str(goods)},
-                )
-            )
-    if inv.total is not None:
-        below = (inv.tax or 0) + (inv.shipping or 0) - (inv.discount or 0)
-        candidates = [base + below]
-        if inv.subtotal is not None and abs(inv.subtotal - goods) <= CENT and other:
-            candidates.append(base + other + below)  # fee and discount lines printed after a goods-only subtotal
-        if (inv.line_items or inv.subtotal is not None) and min(abs(c - inv.total) for c in candidates) > CENT:
-            expected_total = candidates[-1]
-            gap = inv.total - expected_total
-            out.append(
-                Flag(
-                    code=F.TOTAL_MISMATCH,
-                    field="total",
-                    message=(
-                        f"The total is {money(inv.total, inv.currency)}, but subtotal, tax and charges add "
-                        f"up to {money(expected_total, inv.currency)}, so the printed total is "
-                        f"{money(abs(gap), inv.currency)} {'higher' if gap > 0 else 'lower'} than it should be"
-                    ),
-                    action="Ask the vendor for a corrected invoice; do not pay a total that does not add up.",
-                    evidence={"expected": str(expected_total), "stated": str(inv.total)},
-                )
-            )
-        if inv.total <= 0 and inv.document_type != "credit_memo":
-            out.append(
-                Flag(
-                    code=F.NEGATIVE_TOTAL,
-                    field="total",
-                    message=f"The total is {money(inv.total, inv.currency)}, which is not an amount we can pay",
-                    action=(
-                        "Ask the sender to resend a normal invoice; returns and credits belong on a credit "
-                        "memo, not as negative quantities."
-                    ),
-                    evidence={"total": str(inv.total)},
-                )
-            )
-    if inv.document_type == "credit_memo":
-        out.append(
-            Flag(
-                code=F.CREDIT_MEMO,
-                field="document",
-                message=(
-                    f"This is a credit memo for "
-                    f"{money(abs(inv.total) if inv.total is not None else None, inv.currency)}, not a bill. Nothing "
-                    "is paid"
-                ),
-                action=(
-                    f"Record the credit against {inv.vendor_name or 'the vendor'}'s account so it comes off "
-                    "their next invoice."
-                ),
-                evidence={"total": str(inv.total)},
-            )
-        )
+    out = [
+        *_subtotal_flags(inv, goods, computed),
+        *_tax_flags(inv, base, goods),
+        *_unsupported_charge_flags(inv, goods),
+        *_total_flags(inv, base, goods, other),
+        *_credit_memo_flags(inv),
+    ]
     return computed, out
 
 

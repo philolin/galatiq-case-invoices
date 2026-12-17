@@ -29,7 +29,7 @@ from invoice_agents.resolve import Action, AlreadyResolved, ResolveRefused, reso
 from invoice_agents.store import Ledger, LedgerBusy, Reference  # noqa: E402
 
 
-def main(argv: list[str] | None = None) -> int:
+def _parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Multi-agent invoice processing: ingest, validate, approve, pay.")
     ap.add_argument("--invoice_path", type=Path, help="invoice file or folder of invoices")
     ap.add_argument(
@@ -53,66 +53,61 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--note", help="with --resolve: why, written in the audit trail")
     ap.add_argument("--json", action="store_true", help="print results as JSON instead of cards")
     ap.add_argument("--summary-only", action="store_true", help="skip per-invoice cards")
-    args = ap.parse_args(argv)
-    console = Console()
+    return ap
 
-    if args.reset:
-        for suffix in ("", "-wal", "-shm"):
-            Path(f"{args.state}{suffix}").unlink(missing_ok=True)
-    ledger = Ledger(args.state)
 
-    if args.replay:
-        row = ledger.run(args.replay)
-        if row is None:
-            console.print(f"[red]No run with trace id {args.replay}[/red]")
-            return 1
-        return 0 if render.replay(console, row, ledger.audit_trail(row["trace_id"])) else 1
-    if args.resolve:
-        if not (args.pay or args.reject):
-            ap.error("--resolve needs --pay or --reject")
-        try:
-            action = Action.PAY if args.pay else Action.REJECT
-            done = resolve(ledger, args.resolve, action, args.by, args.note, args.second)
-        except AlreadyResolved as e:
-            console.print(f"[yellow]{e}[/yellow]")
-            return 0 if e.decision == ("paid" if args.pay else "rejected") else 1
-        except ResolveRefused as e:
-            console.print(f"[red]{e}[/red]")
-            return 1
-        except LedgerBusy as e:
-            console.print(f"[red]{e}[/red]")
-            return 1
-        console.print(f"[green]{done.summary()}[/green]")
-        return 0
-    if args.queue:
-        queue = ledger.review_queue()
-        if not queue:
-            console.print("Nothing is waiting for a person.")
-        for item in queue:
-            console.print(
-                f"[yellow]●[/yellow] {item['file']} · {item['invoice_number']} · "
-                f"{item['vendor_name'] or 'no vendor'} · "
-                f"{render.money(item['total'], item['currency'])} · confidence {item['confidence']} · fields "
-                f"{item['flagged_fields_json']}"
-            )
-            for reason in json.loads(item["reasons_json"]):
-                console.print(f"    - {reason}")
-        answered = ledger.resolutions()
-        if answered:
-            console.print("\n[bold]Answered by a person[/bold]")
-        for r in answered:
-            what = {"paid": "paid", "rejected": "rejected", "superseded": "closed, replaced by its other version"}
-            console.print(
-                f"[green]✓[/green] {r['file']} · {r['invoice_number'] or 'no number'} · {what[r['decision']]} by "
-                f"{r['by_name']}{' and ' + r['second_by'] if r['second_by'] else ''} · "
-                f"{r['at'][:16].replace('T', ' ')} UTC · {r['note']}"
-            )
-        return 0
-    if not args.invoice_path:
-        ap.error("--invoice_path is required (or use --replay / --queue / --resolve)")
-    if not args.invoice_path.exists():
-        ap.error(f"{args.invoice_path} does not exist")
+def _replay(console: Console, ledger: Ledger, trace_id: str) -> int:
+    row = ledger.run(trace_id)
+    if row is None:
+        console.print(f"[red]No run with trace id {trace_id}[/red]")
+        return 1
+    return 0 if render.replay(console, row, ledger.audit_trail(row["trace_id"])) else 1
 
+
+def _resolve(console: Console, ledger: Ledger, args: argparse.Namespace) -> int:
+    try:
+        action = Action.PAY if args.pay else Action.REJECT
+        done = resolve(ledger, args.resolve, action, args.by, args.note, args.second)
+    except AlreadyResolved as e:
+        console.print(f"[yellow]{e}[/yellow]")
+        return 0 if e.decision == ("paid" if args.pay else "rejected") else 1
+    except ResolveRefused as e:
+        console.print(f"[red]{e}[/red]")
+        return 1
+    except LedgerBusy as e:
+        console.print(f"[red]{e}[/red]")
+        return 1
+    console.print(f"[green]{done.summary()}[/green]")
+    return 0
+
+
+def _queue(console: Console, ledger: Ledger) -> int:
+    queue = ledger.review_queue()
+    if not queue:
+        console.print("Nothing is waiting for a person.")
+    for item in queue:
+        console.print(
+            f"[yellow]●[/yellow] {item['file']} · {item['invoice_number']} · "
+            f"{item['vendor_name'] or 'no vendor'} · "
+            f"{render.money(item['total'], item['currency'])} · confidence {item['confidence']} · fields "
+            f"{item['flagged_fields_json']}"
+        )
+        for reason in json.loads(item["reasons_json"]):
+            console.print(f"    - {reason}")
+    answered = ledger.resolutions()
+    if answered:
+        console.print("\n[bold]Answered by a person[/bold]")
+    for r in answered:
+        what = {"paid": "paid", "rejected": "rejected", "superseded": "closed, replaced by its other version"}
+        console.print(
+            f"[green]✓[/green] {r['file']} · {r['invoice_number'] or 'no number'} · {what[r['decision']]} by "
+            f"{r['by_name']}{' and ' + r['second_by'] if r['second_by'] else ''} · "
+            f"{r['at'][:16].replace('T', ' ')} UTC · {r['note']}"
+        )
+    return 0
+
+
+def _process(console: Console, ledger: Ledger, args: argparse.Namespace) -> int:
     llm = make_llm(args.llm)
     reference = Reference(args.inventory)
     if reference.unavailable:
@@ -153,6 +148,31 @@ def main(argv: list[str] | None = None) -> int:
             "python dashboard.py[/dim]"
         )
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = _parser()
+    args = ap.parse_args(argv)
+    console = Console()
+
+    if args.reset:
+        for suffix in ("", "-wal", "-shm"):
+            Path(f"{args.state}{suffix}").unlink(missing_ok=True)
+    ledger = Ledger(args.state)
+
+    if args.replay:
+        return _replay(console, ledger, args.replay)
+    if args.resolve:
+        if not (args.pay or args.reject):
+            ap.error("--resolve needs --pay or --reject")
+        return _resolve(console, ledger, args)
+    if args.queue:
+        return _queue(console, ledger)
+    if not args.invoice_path:
+        ap.error("--invoice_path is required (or use --replay / --queue / --resolve)")
+    if not args.invoice_path.exists():
+        ap.error(f"{args.invoice_path} does not exist")
+    return _process(console, ledger, args)
 
 
 if __name__ == "__main__":
