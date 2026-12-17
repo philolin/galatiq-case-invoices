@@ -273,6 +273,10 @@ class _Reader:
 
     def _add_item(self, values: dict[str, str]) -> bool:
         desc = values["description"]
+        charge = values.get("amount") or values.get("unit_price")
+        if norm.line_kind(desc) == "charge" and charge and values.get("quantity") in (None, "1"):
+            self.assign("shipping", charge, desc)  # a freight row in the item table is a charge, not goods
+            return True
         for role, value in values.items():
             if role.startswith("field:") and role[6:] not in self.seen:
                 self.assign(role[6:], value, "")

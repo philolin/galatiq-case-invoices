@@ -162,3 +162,11 @@ def test_an_accounting_export_with_columns_of_its_own(tmp_path):
     assert (inv.invoice_number, inv.invoice_date, inv.due_date) == ("PR-881", date(2026, 2, 10), date(2026, 3, 12))
     assert items(inv) == [("GasketKit", 4, Decimal("12.50"))]
     assert inv.vendor_name == "Pine Ridge Supply"
+
+
+def test_a_freight_row_in_the_item_table_is_a_charge():
+    inv = parse_text(
+        "Invoice No: FR-1\nItem            Qty   Price    Amount\nGasket Kit        4   12.50     50.00\n"
+        "Freight           1    9.00      9.00\nTotal: $59.00\n"
+    )
+    assert (items(inv), inv.shipping) == ([("GasketKit", 4, Decimal("12.50"))], Decimal("9.00"))
