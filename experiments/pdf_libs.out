@@ -1,0 +1,7 @@
+extractor          row_integrity value_recall   ms/pdf
+pdfplumber                 1.000        1.000     10.0
+pdfplumber-layout          1.000        1.000     11.6
+pymupdf                    0.333        1.000      2.9
+pymupdf-sort               1.000        1.000      3.1
+pypdf                      1.000        1.000      2.1
+pypdf-layout               1.000        1.000      1.8

@@ -1,0 +1,7 @@
+Invoice Number,Vendor,Date,Due Date,Item,Qty,Unit Price,Line Total,Currency,Terms
+INV-7112,TechParts International,03/13/2026,04/13/2026,WidgetA,4,225.00,900.00,EUR,Net 30
+INV-7112,TechParts International,03/13/2026,04/13/2026,WidgetB,6,475.00,2850.00,EUR,Net 30
+INV-7112,TechParts International,03/13/2026,04/13/2026,WidgetB,5,475.00,2375.00,EUR,Net 30
+,,,,,,Subtotal:,6125.00
+,,,,,,Tax (10%):,612.50
+,,,,,,Total:,6737.50

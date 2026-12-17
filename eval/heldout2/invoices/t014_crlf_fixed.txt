@@ -1,0 +1,15 @@
+TAX INVOICE
+
+SELLER    : Atlas Industrial Supply
+INVOICE # : INV-42430
+DATE      : Apr 5, 2026
+DUE       : Jun 4, 2026
+TERMS     : Net 60
+
+ITEM                      QTY   UNIT PRICE        AMOUNT
+--------------------------------------------------------
+WidgetB                     4       500.00      2,000.00
+--------------------------------------------------------
+                         MERCHANDISE TOTAL      2,000.00
+                                  TAX (6%)        120.00
+                                   BALANCE      2,120.00

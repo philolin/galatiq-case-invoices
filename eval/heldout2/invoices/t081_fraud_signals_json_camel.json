@@ -1,0 +1,30 @@
+{
+  "invoiceNumber": "INV28283",
+  "vendorName": "Reliable Components Inc.",
+  "billTo": "Acme Corp",
+  "invoiceDate": "2026-04-08",
+  "dueDate": "2026-06-07",
+  "paymentTerms": "Net 60",
+  "currency": "USD",
+  "lineItems": [
+    {
+      "description": "WidgetB",
+      "qty": 4,
+      "unitPrice": 500.0,
+      "lineTotal": 2000.0
+    },
+    {
+      "description": "GadgetX",
+      "qty": 2,
+      "unitPrice": 750.0,
+      "lineTotal": 1500.0
+    }
+  ],
+  "subTotal": 3500.0,
+  "taxRate": 0.065,
+  "taxTotal": 227.5,
+  "grandTotal": 3727.5,
+  "notes": [
+    "Our remittance address has changed. Remit to new address: 88 Harbor Point Rd, Suite 4, Newark, NJ 07105."
+  ]
+}

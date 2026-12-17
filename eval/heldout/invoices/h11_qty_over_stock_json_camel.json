@@ -1,0 +1,25 @@
+{
+  "invoiceNumber": "INV-7111",
+  "vendorName": "Acme Industrial Supplies",
+  "invoiceDate": "2026-03-12",
+  "dueDate": "2026-03-28",
+  "currencyCode": "USD",
+  "paymentTerms": "Net 15",
+  "items": [
+    {
+      "productCode": "WidgetA",
+      "quantity": 17,
+      "unitPrice": 250.0,
+      "lineTotal": 4250.0
+    },
+    {
+      "productCode": "WidgetB",
+      "quantity": 3,
+      "unitPrice": 500.0,
+      "lineTotal": 1500.0
+    }
+  ],
+  "subTotal": 5750.0,
+  "taxTotal": 0.0,
+  "grandTotal": 5750.0
+}

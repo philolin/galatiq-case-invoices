@@ -1,0 +1,25 @@
+{
+  "invoiceNumber": "INV-7105",
+  "vendorName": "TechParts International",
+  "invoiceDate": "2026-03-06",
+  "dueDate": "2026-04-06",
+  "currencyCode": "EUR",
+  "paymentTerms": "Net 30",
+  "items": [
+    {
+      "productCode": "WidgetA",
+      "quantity": 4,
+      "unitPrice": 236.25,
+      "lineTotal": 945.0
+    },
+    {
+      "productCode": "WidgetB",
+      "quantity": 6,
+      "unitPrice": 475.0,
+      "lineTotal": 2850.0
+    }
+  ],
+  "subTotal": 3795.0,
+  "taxTotal": 379.5,
+  "grandTotal": 4174.5
+}

@@ -1,0 +1,23 @@
+From: Summit Manufacturing Co. Billing <billing@summitmanufacturingco.example>
+To: ap@acme-corp.example
+Date: March 3, 2026
+Subject: Our invoice INV72505
+
+Hello,
+
+Please find below our invoice INV72505 dated March 3, 2026 for your recent order.
+
+  - 1 x GADGET-X at $750.00 each = $750.00
+  - 4 x WIDGET-B at $500.00 each = $2,000.00
+  - 5 x WIDGET-A at $250.00 each = $1,250.00
+
+Sub-total: $4,000.00
+Sales Tax (6%): $240.00
+Grand Total: $4,240.00
+
+Payment terms are Net 30, so payment is due by April 2, 2026. All amounts are in USD.
+
+Thanks,
+Summit Manufacturing Co.
+Accounts Receivable
+410 Summit Ave, Rochester, NY 14607

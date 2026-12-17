@@ -1,0 +1,23 @@
+field,value
+document_type,invoice
+invoice_number,INV-20122
+vendor,MegaWidgets Corp
+date,2026-03-31
+due_date,2026-05-15
+currency,USD
+item,WidgetB
+quantity,2
+unit_price,500.00
+line_total,1000.00
+item,WidgetA
+quantity,3
+unit_price,250.00
+line_total,750.00
+item,GadgetX
+quantity,1
+unit_price,750.00
+line_total,750.00
+subtotal,2500.00
+tax,0.00
+total,2500.00
+payment_terms,Net 45

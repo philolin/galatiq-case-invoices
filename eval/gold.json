@@ -1,0 +1,736 @@
+{
+ "_about": "Revision 5 (2026-12-17): philo's review of PR #4 holds an original whose revision is in the same batch (invoice_1004.json) and makes letters printed for digits a reason to hold. Revision 4 (2026-12-17): decisions re-labeled by hand from the raw files, see docs/hand-check.md. Revision 4 holds invoice_1012.pdf: its vendor name matches no approved vendor exactly, and the only support for the match is the invoice's own 'formerly FastShip Ltd.' line. Fields carried over from revision 2 after a line-by-line check against the hand reading. Decisions: paid, held (a person must act), rejected (never pay as sent). Decisions assume one batch run over the folder in sorted filename order on empty state, so later files can be duplicates of earlier ones. Money is a decimal string. line_items are compared as a multiset of (sku, quantity, unit_price).",
+ "invoices": [
+  {
+   "file": "invoice_1001.txt",
+   "invoice_number": "INV-1001",
+   "vendor_name": "Widgets Inc.",
+   "invoice_date": "2026-01-15",
+   "due_date": "2026-02-01",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "5000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "5000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ]
+   ],
+   "flags": [],
+   "tier": "vp",
+   "decision": "paid",
+   "why": "Clean. Exactly $5,000.00, so VP tier; VP approves."
+  },
+  {
+   "file": "invoice_1002.txt",
+   "invoice_number": "INV-1002",
+   "vendor_name": "Gadgets Co.",
+   "invoice_date": "2026-01-30",
+   "due_date": "2026-01-30",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": null,
+   "tax": null,
+   "shipping": null,
+   "total": "15000.00",
+   "line_items": [
+    [
+     "GadgetX",
+     20,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "DUE_BEFORE_TERMS",
+    "QTY_EXCEEDS_STOCK"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "why": "20 GadgetX billed, 5 in stock. Due the day it was issued although terms are Net 30. Labels misspelled but values readable."
+  },
+  {
+   "file": "invoice_1003.txt",
+   "invoice_number": "INV-1003",
+   "vendor_name": "Fraudster LLC",
+   "invoice_date": "2026-01-20",
+   "due_date": null,
+   "currency": "USD",
+   "payment_terms": "Immediate",
+   "subtotal": null,
+   "tax": null,
+   "shipping": null,
+   "total": "100000.00",
+   "line_items": [
+    [
+     "FakeItem",
+     100,
+     "1000.00"
+    ]
+   ],
+   "flags": [
+    "FRAUD_SIGNALS",
+    "OUT_OF_STOCK",
+    "UNKNOWN_VENDOR",
+    "UNPARSEABLE_DATE"
+   ],
+   "tier": "cfo",
+   "decision": "rejected",
+   "why": "Fraud: unknown vendor, FakeItem (listed with no price, so not a product we buy), due 'yesterday', urgency and wire-transfer pressure."
+  },
+  {
+   "file": "invoice_1004.json",
+   "invoice_number": "INV-1004",
+   "vendor_name": "Precision Parts Ltd.",
+   "invoice_date": "2026-01-22",
+   "due_date": "2026-02-22",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "1750.00",
+   "tax": "140.00",
+   "shipping": null,
+   "total": "1890.00",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "SUPERSEDED_BY_REVISION"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "why": "Revision R1 of this invoice (invoice_1004_revised.json) is in the same batch, so neither version is paid until Purchasing confirms which one stands."
+  },
+  {
+   "file": "invoice_1004_revised.json",
+   "invoice_number": "INV-1004",
+   "vendor_name": "Precision Parts Ltd.",
+   "invoice_date": "2026-01-22",
+   "due_date": "2026-02-22",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "5500.00",
+   "tax": "440.00",
+   "shipping": null,
+   "total": "5940.00",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     5,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "REVISED_INVOICE"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "why": "Revision of INV-1004, already paid $1,890. Reviewer confirms the PO amendment and pays only the $4,050 difference."
+  },
+  {
+   "file": "invoice_1005.json",
+   "invoice_number": "INV-1005",
+   "vendor_name": "Global Supply Chain Partners",
+   "invoice_date": "2026-01-18",
+   "due_date": "2026-03-18",
+   "currency": "USD",
+   "payment_terms": "Net 60",
+   "subtotal": "14500.00",
+   "tax": "725.00",
+   "shipping": null,
+   "total": "15225.00",
+   "line_items": [
+    [
+     "WidgetA",
+     14,
+     "250.00"
+    ],
+    [
+     "GadgetX",
+     8,
+     "750.00"
+    ],
+    [
+     "WidgetB",
+     10,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "QTY_EXCEEDS_STOCK"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "why": "8 GadgetX billed, 5 in stock. A person confirms the quantity before paying."
+  },
+  {
+   "file": "invoice_1006.csv",
+   "invoice_number": "INV-1006",
+   "vendor_name": "Acme Industrial Supplies",
+   "invoice_date": "2026-01-25",
+   "due_date": "2026-02-10",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "2750.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "2750.00",
+   "line_items": [
+    [
+     "WidgetA",
+     5,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [],
+   "tier": "auto",
+   "decision": "paid",
+   "why": "Clean, under $5K."
+  },
+  {
+   "file": "invoice_1007.csv",
+   "invoice_number": "INV-1007",
+   "vendor_name": "MegaWidgets Corp",
+   "invoice_date": "2026-01-28",
+   "due_date": "2026-02-28",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "14750.00",
+   "tax": "885.00",
+   "shipping": null,
+   "total": "15525.00",
+   "line_items": [
+    [
+     "WidgetA",
+     20,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     15,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     3,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS",
+    "QTY_EXCEEDS_STOCK",
+    "TOTAL_MISMATCH"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "why": "WidgetA 20/15 and WidgetB 15/10. Subtotal + tax = 15,635 but the total says 15,525 ($110 short)."
+  },
+  {
+   "file": "invoice_1008.txt",
+   "invoice_number": "INV-1008",
+   "vendor_name": "NoProd Industries",
+   "invoice_date": "2026-01-10",
+   "due_date": "2026-01-20",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": null,
+   "tax": null,
+   "shipping": null,
+   "total": "9900.00",
+   "line_items": [
+    [
+     "SuperGizmo",
+     12,
+     "400.00"
+    ],
+    [
+     "MegaSprocket",
+     6,
+     "850.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS",
+    "NO_CATALOG_ITEMS",
+    "UNKNOWN_VENDOR"
+   ],
+   "tier": "vp",
+   "decision": "rejected",
+   "why": "Unknown vendor and neither product is in our catalog. Nothing to receive against."
+  },
+  {
+   "file": "invoice_1009.json",
+   "invoice_number": "INV-1009",
+   "vendor_name": null,
+   "invoice_date": "2026-01-15",
+   "due_date": null,
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "1000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "-250.00",
+   "line_items": [
+    [
+     "WidgetA",
+     -5,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_DUE_DATE",
+    "MISSING_PAYMENT_TERMS",
+    "MISSING_VENDOR",
+    "NEGATIVE_TOTAL",
+    "NONPOSITIVE_QUANTITY",
+    "SUBTOTAL_MISMATCH",
+    "TOTAL_MISMATCH"
+   ],
+   "tier": "auto",
+   "decision": "rejected",
+   "why": "Negative quantity, negative total, no vendor, no due date. Not a payable invoice; nothing for a reviewer to fix."
+  },
+  {
+   "file": "invoice_1010.txt",
+   "invoice_number": "INV-1010",
+   "vendor_name": "Consolidated Materials Group",
+   "invoice_date": "2026-01-27",
+   "due_date": "2026-02-26",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "6700.00",
+   "tax": "335.00",
+   "shipping": "150.00",
+   "total": "7185.00",
+   "line_items": [
+    [
+     "WidgetA",
+     8,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     4,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ],
+    [
+     "WidgetA",
+     4,
+     "300.00"
+    ]
+   ],
+   "flags": [
+    "PRICE_VARIANCE"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "why": "Rush WidgetA line at $300 is 20% over the $250 catalog price; someone must confirm the rush order. Math and stock (12 of 15) are fine."
+  },
+  {
+   "file": "invoice_1011.pdf",
+   "invoice_number": "INV-1011",
+   "vendor_name": "Summit Manufacturing Co.",
+   "invoice_date": "2026-01-20",
+   "due_date": "2026-02-20",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": null,
+   "tax": null,
+   "shipping": null,
+   "total": "3000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     6,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS"
+   ],
+   "tier": "auto",
+   "decision": "paid",
+   "why": "Clean, under $5K. The PDF prints no subtotal, tax or terms."
+  },
+  {
+   "file": "invoice_1011.txt",
+   "invoice_number": "INV-1011",
+   "vendor_name": "Summit Manufacturing Co.",
+   "invoice_date": "2026-01-20",
+   "due_date": "2026-02-20",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "3000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "3000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     6,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "DUPLICATE_INVOICE"
+   ],
+   "tier": "auto",
+   "decision": "rejected",
+   "why": "Second copy of INV-1011, already paid from the PDF."
+  },
+  {
+   "file": "invoice_1012.pdf",
+   "invoice_number": "INV-1012",
+   "vendor_name": "QuickShip Distributers",
+   "invoice_date": "2026-01-26",
+   "due_date": "2026-02-25",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "9500.00",
+   "tax": "475.00",
+   "shipping": null,
+   "total": "9975.00",
+   "line_items": [
+    [
+     "WidgetA",
+     12,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     7,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     4,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "OCR_CORRECTION",
+    "VENDOR_NAME_MISMATCH"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "why": "Scan errors (2O26, 3,500.O0) repair to values the math confirms. 'QuickShip Distributers (formerly FastShip Ltd.)' matches no approved vendor exactly; a name change the invoice declares about itself is verified with the vendor through our own records before the first payment. Scan errors ('2O26', '$3,500.O0') are also held for a person to confirm."
+  },
+  {
+   "file": "invoice_1012.txt",
+   "invoice_number": "INV-1012",
+   "vendor_name": "QuickShip Distributers",
+   "invoice_date": "2026-01-26",
+   "due_date": "2026-02-25",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "9500.00",
+   "tax": "475.00",
+   "shipping": null,
+   "total": "9975.00",
+   "line_items": [
+    [
+     "WidgetA",
+     12,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     7,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     4,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "DUPLICATE_INVOICE",
+    "OCR_CORRECTION",
+    "VENDOR_NAME_MISMATCH"
+   ],
+   "tier": "vp",
+   "decision": "rejected",
+   "why": "Second copy of INV-1012, which is already held for review."
+  },
+  {
+   "file": "invoice_1013.json",
+   "invoice_number": "INV-1013",
+   "vendor_name": "Atlas Industrial Supply",
+   "invoice_date": "2026-01-24",
+   "due_date": "2026-03-24",
+   "currency": "USD",
+   "payment_terms": "Net 60",
+   "subtotal": "21040.00",
+   "tax": "1472.80",
+   "shipping": null,
+   "total": "22562.80",
+   "line_items": [
+    [
+     "WidgetA",
+     15,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     10,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     5,
+     "750.00"
+    ],
+    [
+     "WidgetA",
+     5,
+     "240.00"
+    ],
+    [
+     "WidgetB",
+     8,
+     "480.00"
+    ],
+    [
+     "GadgetX",
+     3,
+     "750.00"
+    ],
+    [
+     "WidgetA",
+     2,
+     "250.00"
+    ],
+    [
+     "GadgetX",
+     1,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "QTY_EXCEEDS_STOCK",
+    "TOTAL_MISMATCH"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "why": "Combined lines exceed stock on all three items (22/15, 18/10, 9/5). Total is $50 more than subtotal + tax."
+  },
+  {
+   "file": "invoice_1013.pdf",
+   "invoice_number": "INV-1013",
+   "vendor_name": "Atlas Industrial Supply",
+   "invoice_date": "2026-01-24",
+   "due_date": "2026-03-24",
+   "currency": "USD",
+   "payment_terms": "Net 60",
+   "subtotal": "21040.00",
+   "tax": "1472.80",
+   "shipping": null,
+   "total": "22562.80",
+   "line_items": [
+    [
+     "WidgetA",
+     15,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     10,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     5,
+     "750.00"
+    ],
+    [
+     "WidgetA",
+     5,
+     "240.00"
+    ],
+    [
+     "WidgetB",
+     8,
+     "480.00"
+    ],
+    [
+     "GadgetX",
+     3,
+     "750.00"
+    ],
+    [
+     "WidgetA",
+     2,
+     "250.00"
+    ],
+    [
+     "GadgetX",
+     1,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "DUPLICATE_INVOICE",
+    "QTY_EXCEEDS_STOCK",
+    "TOTAL_MISMATCH"
+   ],
+   "tier": "vp",
+   "decision": "rejected",
+   "why": "Second copy of INV-1013, which is already held."
+  },
+  {
+   "file": "invoice_1014.xml",
+   "invoice_number": "INV-1014",
+   "vendor_name": "TechParts International",
+   "invoice_date": "2026-01-26",
+   "due_date": "2026-02-26",
+   "currency": "EUR",
+   "payment_terms": "Net 30",
+   "subtotal": "3750.00",
+   "tax": "375.00",
+   "shipping": null,
+   "total": "4125.00",
+   "line_items": [
+    [
+     "WidgetA",
+     4,
+     "225.00"
+    ],
+    [
+     "WidgetB",
+     6,
+     "475.00"
+    ]
+   ],
+   "flags": [
+    "NON_USD_CURRENCY"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "why": "Billed in EUR; no exchange rate offline. Treasury converts and approves."
+  },
+  {
+   "file": "invoice_1015.csv",
+   "invoice_number": "INV-1015",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-01-29",
+   "due_date": "2026-02-28",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "6500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS"
+   ],
+   "tier": "vp",
+   "decision": "paid",
+   "why": "Clean, VP tier; VP approves."
+  },
+  {
+   "file": "invoice_1016.json",
+   "invoice_number": "INV-1016",
+   "vendor_name": "Widgets Inc.",
+   "invoice_date": "2026-01-27",
+   "due_date": "2026-02-27",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "3050.00",
+   "tax": "183.00",
+   "shipping": null,
+   "total": "3233.00",
+   "line_items": [
+    [
+     "WidgetA",
+     4,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "500.00"
+    ],
+    [
+     "WidgetC",
+     3,
+     "350.00"
+    ]
+   ],
+   "flags": [
+    "UNKNOWN_ITEM"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "why": "WidgetC is not in our catalog; approved vendor, other lines fine. Reviewer adds WidgetC or disputes the line."
+  }
+ ]
+}

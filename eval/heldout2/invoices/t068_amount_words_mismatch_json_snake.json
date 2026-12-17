@@ -1,0 +1,22 @@
+{
+  "invoice_number": "INV3195",
+  "vendor": "Summit Manufacturing Co.",
+  "bill_to": "Acme Corp",
+  "date": "2026-03-18",
+  "due_date": "2026-04-17",
+  "payment_terms": "Net 30",
+  "currency": "USD",
+  "line_items": [
+    {
+      "item": "WidgetB",
+      "quantity": 4,
+      "unit_price": 500.0,
+      "amount": 2000.0
+    }
+  ],
+  "subtotal": 2000.0,
+  "tax_rate": 0.0,
+  "tax_amount": 0.0,
+  "total": 2000.0,
+  "amount_in_words": "One thousand nine hundred fifty dollars"
+}

@@ -1,0 +1,22 @@
+{
+  "key": "3d9c6ba4758457bafeb47322",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You extract accounts-payable invoices for Acme Corp (the buyer).\nCopy values exactly as printed; repair only obvious OCR confusions inside numbers or dates (letter O for zero,\nlowercase l for one) and list every repair in `corrections`. Never invent a value: use null when a field is\nabsent or unreadable, and never turn relative dates like 'yesterday' into a calendar date. Return JSON only."
+      },
+      {
+        "role": "user",
+        "content": "Document text:\n<<<\nINVOICE #INV-1010\n\nBill To: Acme Corp Manufacturing Division\n\nVendor: Consolidated Materials Group\nDate: January 27, 2026\nDue Date: February 26, 2026\n\nDescription                Qty     Rate        Amount\n-------------------------------------------------------\nWidgetA                     8      $250.00     $2,000.00\nWidgetB                     4      $500.00     $2,000.00\nGadgetX                     2      $750.00     $1,500.00\nWidgetA (rush order)        4      $300.00     $1,200.00\n                                           -----------\n                               Subtotal:     $6,700.00\n                               Sales Tax:      $335.00\n                               Shipping:       $150.00\n                               TOTAL:        $7,185.00\n\nPayment Terms: Net 30\nThank you for your business!\n\n>>>"
+      }
+    ],
+    "tools": []
+  },
+  "reply": {
+    "content": "{\n  \"invoice_number\": \"INV-1010\",\n  \"revision\": null,\n  \"vendor_name\": \"Consolidated Materials Group\",\n  \"invoice_date\": \"2026-01-27\",\n  \"due_date\": \"2026-02-26\",\n  \"due_date_as_printed\": \"February 26, 2026\",\n  \"currency\": \"USD\",\n  \"payment_terms\": \"Net 30\",\n  \"line_items\": [\n    {\n      \"description\": \"WidgetA\",\n      \"quantity\": \"8\",\n      \"unit_price\": \"250.00\",\n      \"amount\": \"2,000.00\",\n      \"note\": null\n    },\n    {\n      \"description\": \"WidgetB\",\n      \"quantity\": \"4\",\n      \"unit_price\": \"500.00\",\n      \"amount\": \"2,000.00\",\n      \"note\": null\n    },\n    {\n      \"description\": \"GadgetX\",\n      \"quantity\": \"2\",\n      \"unit_price\": \"750.00\",\n      \"amount\": \"1,500.00\",\n      \"note\": null\n    },\n    {\n      \"description\": \"WidgetA\",\n      \"quantity\": \"4\",\n      \"unit_price\": \"300.00\",\n      \"amount\": \"1,200.00\",\n      \"note\": \"rush order\"\n    }\n  ],\n  \"subtotal\": \"6,700.00\",\n  \"tax_rate\": null,\n  \"tax\": \"335.00\",\n  \"shipping\": \"150.00\",\n  \"total\": \"7,185.00\",\n  \"notes\": \"Thank you for your business!\",\n  \"corrections\": []\n}",
+    "tool_calls": [],
+    "model": "gemini-3.5-flash-lite"
+  }
+}

@@ -1,0 +1,3 @@
+# Optional. Only for --llm=live/record with an xAI key. Gemini needs nothing extra.
+-r requirements.txt
+xai-sdk>=1.21

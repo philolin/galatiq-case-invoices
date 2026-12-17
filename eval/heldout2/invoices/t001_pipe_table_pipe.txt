@@ -1,0 +1,17 @@
+**TAX INVOICE**
+
+**Vendor:** MegaWidgets Corp  
+**Bill To:** Acme Corp  
+**Inv No.:** MC-4618  
+**Issued:** 2026-05-10  
+**Due By:** 2026-06-09  
+**Payment Terms:** Net 30  
+**Currency:** USD
+
+| Item | Qty | Unit Price | Amount |
+|---|---:|---:|---:|
+| WidgetB | 3 | $500.00 | $1,500.00 |
+| WidgetA | 1 | $250.00 | $250.00 |
+|  |  | **Subtotal** | $1,750.00 |
+|  |  | **Sales Tax (5%)** | $87.50 |
+|  |  | **Amount Due** | $1,837.50 |

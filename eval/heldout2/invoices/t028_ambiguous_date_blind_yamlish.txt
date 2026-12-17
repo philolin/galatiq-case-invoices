@@ -1,0 +1,22 @@
+# billing export
+invoice:
+  id: INV-92387
+  kind: invoice
+  issued: 03/04/2026
+  due: 18/04/2026
+  terms: Net 15
+  currency: USD
+supplier:
+  name: Consolidated Materials Group
+  address: 77 Quarry St, Columbus, OH 43215
+customer: Acme Corp
+lines:
+  - sku: WidgetB
+    qty: 3
+    price: 500.00
+    total: 1500.00
+totals:
+  subtotal: 1500.00
+  tax_rate: 8%
+  tax: 120.00
+  total: 1620.00

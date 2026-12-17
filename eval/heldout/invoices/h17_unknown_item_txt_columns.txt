@@ -1,0 +1,14 @@
+BILL FROM
+Precision Parts Ltd.
+
+INVOICE #       DATE          DUE           TERMS
+INV-7117        2026-03-18    2026-04-18    Net 30
+
+ITEM                        QTY        RATE       AMOUNT
+WidgetA                       3      250.00       750.00
+WidgetB                       2      500.00     1,000.00
+WidgetD                       2      199.00       398.00
+
+                                   SUBTOTAL     2,148.00
+                                     TAX 8%       171.84
+                            BALANCE DUE USD     2,319.84
