@@ -99,7 +99,7 @@ def test_case(case: Case, tmp_path, browser):
     for _ in range(case.runs - 1):
         out = run_sh(clone, str(folder))
         assert bank_transfers(clone) == paid_after_first, "a second run sent another bank transfer"
-        assert "already decided by an earlier run" in out
+        assert "already decided by an earlier run" in " ".join(out.split())
         print(f"  second run: {len(paid_after_first)} bank transfers before and after; ledger {len(case.files)} runs")
 
     page = open_page(browser, clone)
