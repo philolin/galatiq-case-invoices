@@ -62,7 +62,7 @@ def parse_text(text: str) -> Invoice:
         text = _html_to_text(text)
     reader = _Reader(_Builder(0.9, norm.uses_decimal_comma(text)))
     lines = text.split("\n")
-    i, signing_off, previous = 0, False, ""
+    i, signing_off, previous, in_email = 0, False, "", False
     for raw_line in lines:
         line = raw_line.rstrip()
         if not line.strip():
@@ -75,8 +75,9 @@ def parse_text(text: str) -> Invoice:
             for name in ("vendor_name", "invoice_date"):
                 reader.candidates.pop(name, None)
             continue
-        if (m := _EMAIL_HEADER.match(line)) and i < 8:
+        if (m := _EMAIL_HEADER.match(line)) and i < 8 and (in_email or m.group(1).lower() not in ("date", "sent")):
             header, value = m.group(1).lower(), m.group(2).strip()
+            in_email = True  # a 'Date:' line counts as an email header only after From, To or Subject
             if header == "from" and value:
                 reader.candidates.setdefault(
                     "vendor_name", _ROLE_WORDS.sub("", re.sub(r"<[^>]*>|\S+@\S+", "", value)).strip(" ,\"'-")

@@ -210,3 +210,8 @@ def test_several_labels_on_one_line_separated_by_single_spaces():
     assert (inv.invoice_date, inv.payment_terms, inv.due_date) == (date(2026, 3, 3), "Net 30", date(2026, 4, 2))
     assert items(inv) == [("GasketKit", 4, Decimal("12.50"))]
     assert inv.notes == "call at 10:30 re: dock"
+
+
+def test_a_date_line_at_the_top_of_an_invoice_is_not_an_email_header():
+    inv = parse_text("INVOICE\nDate: March 3, 2026   Due: April 2, 2026\nInvoice No: DT-1\nTotal: $5.00\n")
+    assert (inv.invoice_date, inv.due_date) == (date(2026, 3, 3), date(2026, 4, 2))
