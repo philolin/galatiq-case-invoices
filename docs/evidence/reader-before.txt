@@ -1,0 +1,28 @@
+reader eval · page from ./run.sh at commit 4019850 · model gemini-3.5-flash · scored again after fixing the team check
+  decision understood    20/20
+  right team named       20/20
+  can act from the page  0/20
+  mean confidence        5.00 / 5
+  confusing points       0
+
+per invoice (decision ok, team ok):
+  ok  ok  invoice_1001.txt             said paid     | next: nobody: Nothing to do because the invoice was paid and money was sent. | from page: no | conf 5
+  ok  ok  invoice_1002.txt             said held     | next: Purchasing: Check the GadgetX quantity against the purchase order and warehouse before paying. | from page: no | conf 5
+  ok  ok  invoice_1003.txt             said rejected | next: Security: Treat it as possible fraud and do not pay it or reply to it. | from page: no | conf 5
+  ok  ok  invoice_1004.json            said held     | next: Purchasing: Confirm with whoever placed the order which version stands, then pay that one only. | from page: no | conf 5
+  ok  ok  invoice_1004_revised.json    said held     | next: Purchasing: Confirm the change with whoever placed the order, then decide which version is valid. | from page: no | conf 5
+  ok  ok  invoice_1005.json            said held     | next: Purchasing: Check the GadgetX quantity against the purchase order and warehouse before paying. | from page: no | conf 5
+  ok  ok  invoice_1006.csv             said paid     | next: nobody: Nothing to do because the invoice was paid and money was sent. | from page: no | conf 5
+  ok  ok  invoice_1007.csv             said held     | next: Purchasing: Check item quantities against the purchase order and ask the vendor for a corrected invoice. | from page: no | conf 5
+  ok  ok  invoice_1008.txt             said rejected | next: Accounts payable: Tell the vendor we have no record of buying these products. | from page: no | conf 5
+  ok  ok  invoice_1009.json            said rejected | next: Accounts payable: Find out which vendor sent it and ask them to resend a normal invoice with positive quantities. | from page: no | conf 5
+  ok  ok  invoice_1010.txt             said held     | next: Purchasing: Confirm the higher price with whoever placed the order, or ask the vendor to bill at catalog price. | from page: no | conf 5
+  ok  ok  invoice_1011.pdf             said paid     | next: nobody: Nothing to do because the invoice was paid and money was sent. | from page: no | conf 5
+  ok  ok  invoice_1011.txt             said rejected | next: Accounts payable: File this duplicate copy with invoice_1011.pdf. | from page: no | conf 5
+  ok  ok  invoice_1012.pdf             said held     | next: Security: Confirm with QuickShip Distributors that they sent this invoice using contact details from our records. | from page: no | conf 5
+  ok  ok  invoice_1012.txt             said rejected | next: Accounts payable: File this duplicate copy with invoice_1012.pdf. | from page: no | conf 5
+  ok  ok  invoice_1013.json            said held     | next: Purchasing: Check item quantities against the purchase order and ask the vendor for a corrected invoice. | from page: no | conf 5
+  ok  ok  invoice_1013.pdf             said rejected | next: Accounts payable: File this duplicate copy with invoice_1013.json. | from page: no | conf 5
+  ok  ok  invoice_1014.xml             said held     | next: Treasury: Convert EUR to dollars at today's rate and check prices against the catalog before approving. | from page: no | conf 5
+  ok  ok  invoice_1015.csv             said paid     | next: nobody: Nothing to do because the invoice was paid and money was sent. | from page: no | conf 5
+  ok  ok  invoice_1016.json            said held     | next: Purchasing: Check whether WidgetC was ordered, add it to the catalog if so, or dispute that line with the vendor. | from page: no | conf 5
