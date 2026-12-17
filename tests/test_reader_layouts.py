@@ -193,3 +193,10 @@ def test_a_timestamp_is_read_as_its_date(raw):
 def test_a_date_printed_beside_the_invoice_number_with_no_label_is_the_invoice_date():
     inv = parse_text("Fernwood Mills\nInvoice FM-310                    3 March 2026\n\nTotal: $70.00\n")
     assert (inv.invoice_number, inv.invoice_date) == ("FM-310", date(2026, 3, 3))
+
+
+@pytest.mark.parametrize("printed", ["Gasket Kit std", "Gasket Kit standard"])
+def test_the_standard_grade_word_after_an_item_name_is_not_part_of_it(printed):
+    from invoice_agents import normalize
+
+    assert normalize.item_keys(printed)[0] == "gasketkit"
