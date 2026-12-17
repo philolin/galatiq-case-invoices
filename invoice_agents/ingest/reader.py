@@ -234,7 +234,10 @@ class _Reader:
         header_spans = self.header_spans
         values: dict[str, str]
         if len(cells) == len(roles):
-            values = {r: c for r, c in zip(roles, cells, strict=False) if r and c}
+            values = {}
+            for r, c in zip(roles, cells, strict=False):
+                if r and c:
+                    values.setdefault(r, c)  # with a part number and a description, the part number names the item
         elif header_spans and (
             spans := _spans(line, cells)
         ):  # fixed width: each cell goes under the heading it overlaps

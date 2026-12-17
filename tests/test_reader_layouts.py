@@ -263,3 +263,11 @@ def test_a_quantity_in_parentheses_after_the_item(line, price):
     assert [(li.sku, li.quantity, li.unit_price, li.amount) for li in inv.line_items] == [
         ("GasketKit", 4, price, Decimal("50.00"))
     ]
+
+
+def test_more_column_heading_names():
+    inv = parse_text(
+        "Invoice No: CN-7\nItem #    Description     Qty Shipped   U/M   Unit Cost   Extension\n"
+        "GK-12     Gasket Kit                4   EA        12.50       50.00\nTotal: $50.00\n"
+    )
+    assert items(inv) == [("GK12", 4, Decimal("12.50"))]
