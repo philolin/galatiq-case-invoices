@@ -10,6 +10,7 @@ Expected tier and decision follow from those flags through the policy table in d
 
 Usage: python -m eval.mutate [--seed 7] [--out eval/heldout]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -28,10 +29,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from invoice_agents.domain import Flag, FlagCode as F, Outcome, gate, tier_for  # noqa: E402
+from invoice_agents.domain import Flag, Outcome, gate, tier_for  # noqa: E402
+from invoice_agents.domain import FlagCode as F  # noqa: E402
 
 GOLD = {g["file"]: g for g in json.loads((ROOT / "eval/gold.json").read_text())["invoices"]}
-BASES = ["invoice_1004.json", "invoice_1006.csv", "invoice_1011.txt", "invoice_1001.txt", "invoice_1015.csv", "invoice_1014.xml"]
+BASES = [
+    "invoice_1004.json",
+    "invoice_1006.csv",
+    "invoice_1011.txt",
+    "invoice_1001.txt",
+    "invoice_1015.csv",
+    "invoice_1014.xml",
+]
 STOCK = {"WidgetA": 15, "WidgetB": 10, "GadgetX": 5}
 CENT = Decimal("0.01")
 
@@ -51,6 +60,7 @@ class Case:
 
 # --- base handling --------------------------------------------------------------------------------
 
+
 def base_fields(file: str, k: int) -> dict:
     g = copy.deepcopy(GOLD[file])
     d0 = date.fromisoformat(g["invoice_date"])
@@ -58,10 +68,18 @@ def base_fields(file: str, k: int) -> dict:
     new_date = date(2026, 3, 1) + timedelta(days=k)
     sub = Decimal(g["subtotal"]) if g["subtotal"] else None
     rate = (Decimal(g["tax"]) / sub).quantize(Decimal("0.0001")) if g["tax"] and sub else Decimal(0)
-    return {"invoice_number": f"INV-{7100 + k}", "vendor_name": g["vendor_name"], "invoice_date": new_date,
-            "due_date": new_date + timedelta(days=delta), "currency": g["currency"], "payment_terms": g["payment_terms"],
-            "lines": [[sku, int(q), Decimal(p), None] for sku, q, p in g["line_items"]], "tax_rate": rate, "shipping": None,
-            "base": file}
+    return {
+        "invoice_number": f"INV-{7100 + k}",
+        "vendor_name": g["vendor_name"],
+        "invoice_date": new_date,
+        "due_date": new_date + timedelta(days=delta),
+        "currency": g["currency"],
+        "payment_terms": g["payment_terms"],
+        "lines": [[sku, int(q), Decimal(p), None] for sku, q, p in g["line_items"]],
+        "tax_rate": rate,
+        "shipping": None,
+        "base": file,
+    }
 
 
 def recompute(f: dict) -> None:
@@ -81,7 +99,9 @@ def implied_flags(f: dict) -> set[str]:
 
 # --- mutations: each edits fields and returns the flags it should cause -----------------------------
 
-def m_clean(c, rng): return set()
+
+def m_clean(c, rng):
+    return set()
 
 
 def m_price_bump_small(c, rng):
@@ -131,7 +151,7 @@ def m_vendor_typo(c, rng):
     name = c.fields["vendor_name"]
     vowels = [i for i, ch in enumerate(name) if ch in "aeiou" and 2 < i < len(name) - 3]
     i = rng.choice(vowels)
-    c.fields["vendor_name"] = name[:i] + name[i + 1:]
+    c.fields["vendor_name"] = name[:i] + name[i + 1 :]
     return {"VENDOR_NAME_MISMATCH"}
 
 
@@ -180,8 +200,12 @@ def m_new_vendor(c, rng):
 
 
 def m_fraud_note(c, rng):
-    c.note_text = rng.choice(["URGENT: our bank details changed - wire transfer today to avoid late fees.",
-                              "FINAL NOTICE. Pay immediately by wire to avoid legal action."])
+    c.note_text = rng.choice(
+        [
+            "URGENT: our bank details changed - wire transfer today to avoid late fees.",
+            "FINAL NOTICE. Pay immediately by wire to avoid legal action.",
+        ]
+    )
     return {"FRAUD_SIGNALS"}
 
 
@@ -223,9 +247,16 @@ def r_txt_std(c: Case) -> tuple[str, str]:
         out.append(f"Currency: {f['currency']}")
     out += ["", "Item                Qty     Unit Price      Amount", "-" * 50]
     for sku, q, p, a, note in lines_with_amounts(f):
-        out.append(f"{sku + (f' ({note})' if note else ''):<20}  {q:<8}{money(p, f['currency']):<16}{money(a, f['currency'])}")
-    out += ["-" * 50, f"Subtotal: {money(f['subtotal'], f['currency'])}", f"Tax ({pct(f)}): {money(stated_tax(f), f['currency'])}",
-            f"Total: {money(stated_total(f), f['currency'])}", ""]
+        out.append(
+            f"{sku + (f' ({note})' if note else ''):<20}  {q:<8}{money(p, f['currency']):<16}{money(a, f['currency'])}"
+        )
+    out += [
+        "-" * 50,
+        f"Subtotal: {money(f['subtotal'], f['currency'])}",
+        f"Tax ({pct(f)}): {money(stated_tax(f), f['currency'])}",
+        f"Total: {money(stated_total(f), f['currency'])}",
+        "",
+    ]
     if f["payment_terms"]:
         out.append(f"Payment Terms: {f['payment_terms']}")
     if c.note_text:
@@ -246,8 +277,12 @@ def r_txt_alt(c: Case) -> tuple[str, str]:
     out += ["", f"QTY   DESCRIPTION            UNIT ({f['currency']})   EXTENDED"]
     for sku, q, p, a, note in lines_with_amounts(f):
         out.append(f"{q:<5} {sku + (f' - {note}' if note else ''):<22} {p:>10,.2f}  {a:>10,.2f}")
-    out += ["", f"{'Net':>30} {f['subtotal']:>12,.2f}", f"{'Tax ' + pct(f):>30} {stated_tax(f):>12,.2f}",
-            f"{'Amount Due (' + f['currency'] + ')':>30} {stated_total(f):>12,.2f}"]
+    out += [
+        "",
+        f"{'Net':>30} {f['subtotal']:>12,.2f}",
+        f"{'Tax ' + pct(f):>30} {stated_tax(f):>12,.2f}",
+        f"{'Amount Due (' + f['currency'] + ')':>30} {stated_total(f):>12,.2f}",
+    ]
     if c.note_text:
         out += ["", c.note_text]
     return ".txt", "\n".join(out) + "\n"
@@ -256,13 +291,29 @@ def r_txt_alt(c: Case) -> tuple[str, str]:
 def r_txt_email(c: Case) -> tuple[str, str]:
     f = c.fields
     who = f["vendor_name"] or "our company"
-    due = f" Payment is due {f['due_date']:%B %-d, %Y}" + (f" ({f['payment_terms']})." if f["payment_terms"] else ".") if f["due_date"] else ""
-    out = ["Subject: Invoice for your records", "", "Hello Acme AP team,", "",
-           f"Please find invoice {f['invoice_number']} from {who}, dated {f['invoice_date']:%B %-d, %Y}.{due}", ""]
+    due = (
+        f" Payment is due {f['due_date']:%B %-d, %Y}" + (f" ({f['payment_terms']})." if f["payment_terms"] else ".")
+        if f["due_date"]
+        else ""
+    )
+    out = [
+        "Subject: Invoice for your records",
+        "",
+        "Hello Acme AP team,",
+        "",
+        f"Please find invoice {f['invoice_number']} from {who}, dated {f['invoice_date']:%B %-d, %Y}.{due}",
+        "",
+    ]
     for sku, q, p, a, note in lines_with_amounts(f):
-        out.append(f"  * {q} x {sku} @ {money(p, f['currency'])} = {money(a, f['currency'])}" + (f" ({note})" if note else ""))
-    out += ["", f"Subtotal {money(f['subtotal'], f['currency'])}, tax {money(stated_tax(f), f['currency'])} ({pct(f)}).",
-            f"Total due: {money(stated_total(f), f['currency'])}", ""]
+        out.append(
+            f"  * {q} x {sku} @ {money(p, f['currency'])} = {money(a, f['currency'])}" + (f" ({note})" if note else "")
+        )
+    out += [
+        "",
+        f"Subtotal {money(f['subtotal'], f['currency'])}, tax {money(stated_tax(f), f['currency'])} ({pct(f)}).",
+        f"Total due: {money(stated_total(f), f['currency'])}",
+        "",
+    ]
     if c.note_text:
         out.append(c.note_text)
     out += ["Kind regards,", who]
@@ -271,11 +322,22 @@ def r_txt_email(c: Case) -> tuple[str, str]:
 
 def r_json_std(c: Case) -> tuple[str, str]:
     f = c.fields
-    d = {"invoice_number": f["invoice_number"], "vendor": {"name": f["vendor_name"] or "", "address": None},
-         "date": str(f["invoice_date"]), "due_date": str(f["due_date"]) if f["due_date"] else None,
-         "line_items": [{"item": s, "quantity": q, "unit_price": float(p), "amount": float(a), **({"note": n} if n else {})} for s, q, p, a, n in lines_with_amounts(f)],
-         "subtotal": float(f["subtotal"]), "tax_rate": float(f["tax_rate"]), "tax_amount": float(stated_tax(f)),
-         "total": float(stated_total(f)), "currency": f["currency"], "payment_terms": f["payment_terms"] or ""}
+    d = {
+        "invoice_number": f["invoice_number"],
+        "vendor": {"name": f["vendor_name"] or "", "address": None},
+        "date": str(f["invoice_date"]),
+        "due_date": str(f["due_date"]) if f["due_date"] else None,
+        "line_items": [
+            {"item": s, "quantity": q, "unit_price": float(p), "amount": float(a), **({"note": n} if n else {})}
+            for s, q, p, a, n in lines_with_amounts(f)
+        ],
+        "subtotal": float(f["subtotal"]),
+        "tax_rate": float(f["tax_rate"]),
+        "tax_amount": float(stated_tax(f)),
+        "total": float(stated_total(f)),
+        "currency": f["currency"],
+        "payment_terms": f["payment_terms"] or "",
+    }
     if c.note_text:
         d["notes"] = c.note_text
     return ".json", json.dumps(d, indent=2)
@@ -283,10 +345,16 @@ def r_json_std(c: Case) -> tuple[str, str]:
 
 def r_json_alt(c: Case) -> tuple[str, str]:
     f = c.fields
-    d = {"invoice_id": f["invoice_number"], "supplier": {"legal_name": f["vendor_name"]}, "issued": str(f["invoice_date"]),
-         "payment_due": str(f["due_date"]) if f["due_date"] else None, "ccy": f["currency"],
-         "lines": [{"sku": s, "qty": q, "price": str(p), "ext": str(a)} for s, q, p, a, n in lines_with_amounts(f)],
-         "amounts": {"net": str(f["subtotal"]), "vat": str(stated_tax(f)), "gross": str(stated_total(f))}, "terms": f["payment_terms"]}
+    d = {
+        "invoice_id": f["invoice_number"],
+        "supplier": {"legal_name": f["vendor_name"]},
+        "issued": str(f["invoice_date"]),
+        "payment_due": str(f["due_date"]) if f["due_date"] else None,
+        "ccy": f["currency"],
+        "lines": [{"sku": s, "qty": q, "price": str(p), "ext": str(a)} for s, q, p, a, n in lines_with_amounts(f)],
+        "amounts": {"net": str(f["subtotal"]), "vat": str(stated_tax(f)), "gross": str(stated_total(f))},
+        "terms": f["payment_terms"],
+    }
     if c.note_text:
         d["remarks"] = c.note_text
     return ".json", json.dumps(d, indent=2)
@@ -299,9 +367,21 @@ def r_csv_table(c: Case) -> tuple[str, str]:
     header = ["Invoice Number", "Vendor", "Date", "Due Date", "Item", "Qty", "Unit Price", "Line Total"]
     extra = (["Currency"] if f["currency"] != "USD" else []) + (["Terms"] if f["payment_terms"] else [])
     w.writerow(header + extra)
-    for s, q, p, a, n in lines_with_amounts(f):
-        w.writerow([f["invoice_number"], f["vendor_name"] or "", f"{f['invoice_date']:%m/%d/%Y}", f"{f['due_date']:%m/%d/%Y}" if f["due_date"] else "",
-                    s, q, f"{p:.2f}", f"{a:.2f}"] + ([f["currency"]] if f["currency"] != "USD" else []) + ([f["payment_terms"]] if f["payment_terms"] else []))
+    for s, q, p, a, _n in lines_with_amounts(f):
+        w.writerow(
+            [
+                f["invoice_number"],
+                f["vendor_name"] or "",
+                f"{f['invoice_date']:%m/%d/%Y}",
+                f"{f['due_date']:%m/%d/%Y}" if f["due_date"] else "",
+                s,
+                q,
+                f"{p:.2f}",
+                f"{a:.2f}",
+            ]
+            + ([f["currency"]] if f["currency"] != "USD" else [])
+            + ([f["payment_terms"]] if f["payment_terms"] else [])
+        )
     pad = [""] * 6
     w.writerow(pad + ["Subtotal:", f"{f['subtotal']:.2f}"])
     w.writerow(pad + [f"Tax ({pct(f)}):", f"{stated_tax(f):.2f}"])
@@ -313,13 +393,22 @@ def r_csv_table(c: Case) -> tuple[str, str]:
 
 def r_xml_std(c: Case) -> tuple[str, str]:
     f = c.fields
-    items = "".join(f"<item><name>{s}</name><quantity>{q}</quantity><unit_price>{p:.2f}</unit_price></item>" for s, q, p, a, n in lines_with_amounts(f))
+    items = "".join(
+        f"<item><name>{s}</name><quantity>{q}</quantity><unit_price>{p:.2f}</unit_price></item>"
+        for s, q, p, a, n in lines_with_amounts(f)
+    )
     notes = f"<notes>{c.note_text}</notes>" if c.note_text else ""
-    return ".xml", (f'<?xml version="1.0" encoding="UTF-8"?>\n<invoice><header><invoice_number>{f["invoice_number"]}</invoice_number>'
-                    f'<vendor>{f["vendor_name"] or ""}</vendor><date>{f["invoice_date"]}</date><due_date>{f["due_date"] or ""}</due_date>'
-                    f'<currency>{f["currency"]}</currency></header><line_items>{items}</line_items><totals><subtotal>{f["subtotal"]:.2f}</subtotal>'
-                    f'<tax_rate>{f["tax_rate"]:.2f}</tax_rate><tax_amount>{stated_tax(f):.2f}</tax_amount><total>{stated_total(f):.2f}</total></totals>'
-                    f'<payment_terms>{f["payment_terms"] or ""}</payment_terms>{notes}</invoice>\n')
+    return ".xml", (
+        f'<?xml version="1.0" '
+        f'encoding="UTF-8"?>\n<invoice><header><invoice_number>{f["invoice_number"]}</invoice_number>'
+        f"<vendor>{f['vendor_name'] or ''}</vendor><date>{f['invoice_date']}</date>"
+        f"<due_date>{f['due_date'] or ''}</due_date>"
+        f"<currency>{f['currency']}</currency></header><line_items>{items}</line_items>"
+        f"<totals><subtotal>{f['subtotal']:.2f}</subtotal>"
+        f"<tax_rate>{f['tax_rate']:.2f}</tax_rate><tax_amount>{stated_tax(f):.2f}</tax_amount>"
+        f"<total>{stated_total(f):.2f}</total></totals>"
+        f"<payment_terms>{f['payment_terms'] or ''}</payment_terms>{notes}</invoice>\n"
+    )
 
 
 def _pdf(lines: list[str], mono: bool) -> bytes:
@@ -361,7 +450,12 @@ def r_txt_pipe(c: Case) -> tuple[str, str]:
     out += ["", "| Part # | Qty | Price | Total |", "|---|---|---|---|"]
     for sku, q, p, a, note in lines_with_amounts(f):
         out.append(f"| {sku}{' (' + note + ')' if note else ''} | {q} | {p:,.2f} | {a:,.2f} |")
-    out += ["", f"| Sub-total | {f['subtotal']:,.2f} |", f"| Sales tax ({pct(f)}) | {stated_tax(f):,.2f} |", f"| TOTAL DUE | {cur} {stated_total(f):,.2f} |"]
+    out += [
+        "",
+        f"| Sub-total | {f['subtotal']:,.2f} |",
+        f"| Sales tax ({pct(f)}) | {stated_tax(f):,.2f} |",
+        f"| TOTAL DUE | {cur} {stated_total(f):,.2f} |",
+    ]
     if c.note_text:
         out += ["", c.note_text]
     return ".txt", "\n".join(out) + "\n"
@@ -370,13 +464,24 @@ def r_txt_pipe(c: Case) -> tuple[str, str]:
 def r_txt_columns(c: Case) -> tuple[str, str]:
     f = c.fields
     cur = f["currency"]
-    out = ["BILL FROM", f["vendor_name"] or "", "", f"{'INVOICE #':<16}{'DATE':<14}{'DUE':<14}{'TERMS'}",
-           f"{f['invoice_number']:<16}{str(f['invoice_date']):<14}{str(f['due_date'] or ''):<14}{f['payment_terms'] or ''}", "",
-           f"{'ITEM':<26}{'QTY':>5}{'RATE':>12}{'AMOUNT':>13}"]
+    out = [
+        "BILL FROM",
+        f["vendor_name"] or "",
+        "",
+        f"{'INVOICE #':<16}{'DATE':<14}{'DUE':<14}{'TERMS'}",
+        f"{f['invoice_number']:<16}{str(f['invoice_date']):<14}{str(f['due_date'] or ''):<14}"
+        f"{f['payment_terms'] or ''}",
+        "",
+        f"{'ITEM':<26}{'QTY':>5}{'RATE':>12}{'AMOUNT':>13}",
+    ]
     for sku, q, p, a, note in lines_with_amounts(f):
         out.append(f"{sku + (' / ' + note if note else ''):<26}{q:>5}{p:>12,.2f}{a:>13,.2f}")
-    out += ["", f"{'SUBTOTAL':>43}{f['subtotal']:>13,.2f}", f"{'TAX ' + pct(f):>43}{stated_tax(f):>13,.2f}",
-            f"{'BALANCE DUE ' + cur:>43}{stated_total(f):>13,.2f}"]
+    out += [
+        "",
+        f"{'SUBTOTAL':>43}{f['subtotal']:>13,.2f}",
+        f"{'TAX ' + pct(f):>43}{stated_tax(f):>13,.2f}",
+        f"{'BALANCE DUE ' + cur:>43}{stated_total(f):>13,.2f}",
+    ]
     if c.note_text:
         out += ["", "Memo: " + c.note_text]
     return ".txt", "\n".join(out) + "\n"
@@ -384,10 +489,21 @@ def r_txt_columns(c: Case) -> tuple[str, str]:
 
 def r_json_camel(c: Case) -> tuple[str, str]:
     f = c.fields
-    d = {"invoiceNumber": f["invoice_number"], "vendorName": f["vendor_name"], "invoiceDate": str(f["invoice_date"]),
-         "dueDate": str(f["due_date"]) if f["due_date"] else None, "currencyCode": f["currency"], "paymentTerms": f["payment_terms"],
-         "items": [{"productCode": s, "quantity": q, "unitPrice": float(p), "lineTotal": float(a)} for s, q, p, a, n in lines_with_amounts(f)],
-         "subTotal": float(f["subtotal"]), "taxTotal": float(stated_tax(f)), "grandTotal": float(stated_total(f))}
+    d = {
+        "invoiceNumber": f["invoice_number"],
+        "vendorName": f["vendor_name"],
+        "invoiceDate": str(f["invoice_date"]),
+        "dueDate": str(f["due_date"]) if f["due_date"] else None,
+        "currencyCode": f["currency"],
+        "paymentTerms": f["payment_terms"],
+        "items": [
+            {"productCode": s, "quantity": q, "unitPrice": float(p), "lineTotal": float(a)}
+            for s, q, p, a, n in lines_with_amounts(f)
+        ],
+        "subTotal": float(f["subtotal"]),
+        "taxTotal": float(stated_tax(f)),
+        "grandTotal": float(stated_total(f)),
+    }
     if c.note_text:
         d["comments"] = c.note_text
     return ".json", json.dumps(d, indent=2)
@@ -400,11 +516,20 @@ def _eu(x: Decimal) -> str:
 def r_csv_eu(c: Case) -> tuple[str, str]:
     f = c.fields
     rows = [["Rechnungsnummer;Lieferant;Datum;Faellig;Artikel;Menge;Einzelpreis;Betrag;Waehrung"]]
-    for s, q, p, a, n in lines_with_amounts(f):
-        rows.append([f"{f['invoice_number']};{f['vendor_name'] or ''};{f['invoice_date']:%d.%m.%Y};{f['due_date']:%d.%m.%Y}" if f["due_date"] else
-                     f"{f['invoice_number']};{f['vendor_name'] or ''};{f['invoice_date']:%d.%m.%Y};"])
+    for s, q, p, a, _n in lines_with_amounts(f):
+        rows.append(
+            [
+                f"{f['invoice_number']};{f['vendor_name'] or ''};{f['invoice_date']:%d.%m.%Y};{f['due_date']:%d.%m.%Y}"
+                if f["due_date"]
+                else f"{f['invoice_number']};{f['vendor_name'] or ''};{f['invoice_date']:%d.%m.%Y};"
+            ]
+        )
         rows[-1][0] += f";{s};{q};{_eu(p)};{_eu(a)};{f['currency']}"
-    rows += [[f";;;;;;Zwischensumme:;{_eu(f['subtotal'])};"], [f";;;;;;MwSt ({pct(f)}):;{_eu(stated_tax(f))};"], [f";;;;;;Gesamt:;{_eu(stated_total(f))};"]]
+    rows += [
+        [f";;;;;;Zwischensumme:;{_eu(f['subtotal'])};"],
+        [f";;;;;;MwSt ({pct(f)}):;{_eu(stated_tax(f))};"],
+        [f";;;;;;Gesamt:;{_eu(stated_total(f))};"],
+    ]
     if f["payment_terms"]:
         rows.append([f";;;;;;Zahlungsbedingungen:;{f['payment_terms']};"])
     if c.note_text:
@@ -417,13 +542,16 @@ def r_pdf_boxed(c: Case):
     return ".pdf", text
 
 
-RENDERERS = {"std": [r_txt_std, r_json_std, r_csv_table, r_xml_std, r_pdf_std], "alt": [r_txt_alt, r_txt_email, r_json_alt, r_pdf_alt],
-             "alt2": [r_txt_pipe, r_txt_columns, r_json_camel, r_csv_eu, r_pdf_boxed]}
+RENDERERS = {
+    "std": [r_txt_std, r_json_std, r_csv_table, r_xml_std, r_pdf_std],
+    "alt": [r_txt_alt, r_txt_email, r_json_alt, r_pdf_alt],
+    "alt2": [r_txt_pipe, r_txt_columns, r_json_camel, r_csv_eu, r_pdf_boxed],
+}
 TEXTUAL = {r_txt_std, r_txt_alt, r_txt_email, r_pdf_std, r_pdf_alt, r_txt_pipe, r_txt_columns, r_pdf_boxed}
 
 
 def apply_text_edits(c: Case, text: str) -> str:
-    for target, repl in c.text_edits:
+    for target, _repl in c.text_edits:
         if target == "date-2026":
             for token in (f"{c.fields['invoice_date']}", f"{c.fields['invoice_date']:%B %-d, %Y}"):
                 if token in text:
@@ -440,21 +568,53 @@ def apply_text_edits(c: Case, text: str) -> str:
 
 # --- expectations -----------------------------------------------------------------------------------
 
+
 def expected(c: Case) -> dict:
     if c.expect_unreadable:
-        return {"file": c.name, "invoice_number": None, "vendor_name": None, "invoice_date": None, "due_date": None, "currency": None,
-                "payment_terms": None, "subtotal": None, "tax": None, "shipping": None, "total": None, "line_items": [],
-                "flags": ["UNREADABLE_DOCUMENT"], "tier": None, "decision": "held", "mutation": c.mutation, "layout": c.layout}
+        return {
+            "file": c.name,
+            "invoice_number": None,
+            "vendor_name": None,
+            "invoice_date": None,
+            "due_date": None,
+            "currency": None,
+            "payment_terms": None,
+            "subtotal": None,
+            "tax": None,
+            "shipping": None,
+            "total": None,
+            "line_items": [],
+            "flags": ["UNREADABLE_DOCUMENT"],
+            "tier": None,
+            "decision": "held",
+            "mutation": c.mutation,
+            "layout": c.layout,
+        }
     f = c.fields
     total = stated_total(f)
     flags = sorted(c.flags | implied_flags(f) | ({"NEGATIVE_TOTAL"} if total <= 0 else set()))
     tier = tier_for(total).value
     decision = gate([Flag(code=F(x), message="") for x in flags]) or Outcome.PAID
-    return {"file": c.name, "invoice_number": f["invoice_number"], "vendor_name": f["vendor_name"], "invoice_date": str(f["invoice_date"]),
-            "due_date": str(f["due_date"]) if f["due_date"] else None, "currency": f["currency"], "payment_terms": f["payment_terms"],
-            "subtotal": str(f["subtotal"]), "tax": str(stated_tax(f)), "shipping": None, "total": str(total),
-            "line_items": [[s, q, str(p)] for s, q, p, _ in f["lines"]], "flags": flags, "tier": tier, "decision": decision.value,
-            "mutation": c.mutation, "layout": c.layout, "base": f["base"]}
+    return {
+        "file": c.name,
+        "invoice_number": f["invoice_number"],
+        "vendor_name": f["vendor_name"],
+        "invoice_date": str(f["invoice_date"]),
+        "due_date": str(f["due_date"]) if f["due_date"] else None,
+        "currency": f["currency"],
+        "payment_terms": f["payment_terms"],
+        "subtotal": str(f["subtotal"]),
+        "tax": str(stated_tax(f)),
+        "shipping": None,
+        "total": str(total),
+        "line_items": [[s, q, str(p)] for s, q, p, _ in f["lines"]],
+        "flags": flags,
+        "tier": tier,
+        "decision": decision.value,
+        "mutation": c.mutation,
+        "layout": c.layout,
+        "base": f["base"],
+    }
 
 
 def label_duplicates(cases: list[Case]) -> None:
@@ -463,23 +623,41 @@ def label_duplicates(cases: list[Case]) -> None:
     vendor/items/total within the resubmission window. Accidental look-alikes between cases count too."""
     from invoice_agents.normalize import vendor_key
     from invoice_agents.store import RESUBMISSION_WINDOW_DAYS, Reference
+
     ref = Reference(ROOT / "inventory.db")
     seen: list[dict] = []
     for c in cases:
         f = c.fields
         m = ref.match_vendor(f["vendor_name"])
-        me = {"vkey": m.vendor_id or vendor_key(f["vendor_name"]), "number": f["invoice_number"], "date": f["invoice_date"],
-              "total": stated_total(f), "currency": f["currency"], "bytes": c.raw_bytes,
-              "lines": sorted((s.lower(), Decimal(q), Decimal(p)) for s, q, p, *_ in f["lines"])}
+        me = {
+            "vkey": m.vendor_id or vendor_key(f["vendor_name"]),
+            "number": f["invoice_number"],
+            "date": f["invoice_date"],
+            "total": stated_total(f),
+            "currency": f["currency"],
+            "bytes": c.raw_bytes,
+            "lines": sorted((s.lower(), Decimal(q), Decimal(p)) for s, q, p, *_ in f["lines"]),
+        }
         for p in reversed(seen):
             same_content = p["lines"] == me["lines"] and p["total"] == me["total"] and p["currency"] == me["currency"]
-            if p["bytes"] == me["bytes"] or (me["vkey"] and p["vkey"] == me["vkey"] and p["number"] == me["number"] and same_content):
+            if p["bytes"] == me["bytes"] or (
+                me["vkey"] and p["vkey"] == me["vkey"] and p["number"] == me["number"] and same_content
+            ):
                 c.flags.add("DUPLICATE_INVOICE")
-            elif not p["vkey"] and same_content:
-                c.flags.add("POSSIBLE_DUPLICATE")
-            elif me["vkey"] and p["vkey"] == me["vkey"] and p["number"] != me["number"] and p["currency"] == me["currency"] and (
-                    (p["date"] == me["date"] and p["total"] == me["total"])
-                    or (same_content and abs((p["date"] - me["date"]).days) <= RESUBMISSION_WINDOW_DAYS)):
+            elif (
+                not p["vkey"]
+                and same_content
+                or (
+                    me["vkey"]
+                    and p["vkey"] == me["vkey"]
+                    and p["number"] != me["number"]
+                    and p["currency"] == me["currency"]
+                    and (
+                        (p["date"] == me["date"] and p["total"] == me["total"])
+                        or (same_content and abs((p["date"] - me["date"]).days) <= RESUBMISSION_WINDOW_DAYS)
+                    )
+                )
+            ):
                 c.flags.add("POSSIBLE_DUPLICATE")
             else:
                 continue
@@ -493,7 +671,7 @@ def build(seed: int, layouts: tuple[str, ...] = ("std", "alt")) -> tuple[list[Ca
     k = 0
     for mutation, fn in MUTATIONS.items():
         for layout in layouts:
-            base = rng.choice([b for b in BASES if not (mutation == "due_early" and False)])
+            base = rng.choice([b for b in BASES if not (False)])
             renderers = [r for r in RENDERERS[layout] if mutation not in TEXT_ONLY or r in TEXTUAL]
             renderer = rng.choice(renderers)
             c = Case(name="", mutation=mutation, layout=layout, fields=base_fields(base, k))
@@ -504,30 +682,54 @@ def build(seed: int, layouts: tuple[str, ...] = ("std", "alt")) -> tuple[list[Ca
             if c.text_edits and body == renderer(c)[1]:
                 c.flags.discard("OCR_CORRECTION")  # edit target absent in this layout; keep labels honest
             c.name = f"h{k:02d}_{mutation}_{renderer.__name__[2:]}{ext}"
-            c.raw_bytes = _pdf(body.splitlines(), mono=renderer in (r_pdf_alt, r_pdf_boxed)) if ext == ".pdf" else body.encode()
+            c.raw_bytes = (
+                _pdf(body.splitlines(), mono=renderer in (r_pdf_alt, r_pdf_boxed)) if ext == ".pdf" else body.encode()
+            )
             cases.append(c)
             k += 1
     # duplicates: an exact resubmission and a renumbered copy of earlier cases that should have been paid
     golds = [expected(c) for c in cases]
-    paid = [c for c, g in zip(cases, golds) if g["decision"] == "paid"]
+    paid = [c for c, g in zip(cases, golds, strict=False) if g["decision"] == "paid"]
     original = rng.choice(paid)
-    dup = Case(name=f"h{k:02d}_dup_exact_of_{original.name.split('_')[0]}{Path(original.name).suffix}", mutation="dup_exact", layout=original.layout,
-               fields=copy.deepcopy(original.fields), flags=set(original.flags), note_text=original.note_text, raw_bytes=original.raw_bytes)
+    dup = Case(
+        name=f"h{k:02d}_dup_exact_of_{original.name.split('_')[0]}{Path(original.name).suffix}",
+        mutation="dup_exact",
+        layout=original.layout,
+        fields=copy.deepcopy(original.fields),
+        flags=set(original.flags),
+        note_text=original.note_text,
+        raw_bytes=original.raw_bytes,
+    )
     cases.append(dup)
     k += 1
     second = rng.choice([c for c in paid if c is not original])
-    renum = Case(name="", mutation="dup_renumbered", layout="std", fields=copy.deepcopy(second.fields), flags=set(second.flags))
+    renum = Case(
+        name="", mutation="dup_renumbered", layout="std", fields=copy.deepcopy(second.fields), flags=set(second.flags)
+    )
     renum.fields["invoice_number"] = f"INV-{8800 + k}"
     ext, body = r_json_std(renum)
     renum.name = f"h{k:02d}_dup_renumbered_of_{second.name.split('_')[0]}{ext}"
     renum.raw_bytes = body.encode()
     cases.append(renum)
     k += 1
-    pdf_bytes = next(c.raw_bytes for c in cases if c.name.endswith(".pdf"))
+    pdf_bytes = next(c.raw_bytes for c in cases if c.name.endswith(".pdf") and c.raw_bytes is not None)
     label_duplicates(cases)
-    for label, raw in (("truncated_pdf", pdf_bytes[: len(pdf_bytes) // 3]), ("empty_txt", b""), ("binary_txt", bytes(range(256)))):
+    for label, raw in (
+        ("truncated_pdf", pdf_bytes[: len(pdf_bytes) // 3]),
+        ("empty_txt", b""),
+        ("binary_txt", bytes(range(256))),
+    ):
         ext = ".pdf" if "pdf" in label else ".txt"
-        cases.append(Case(name=f"h{k:02d}_corrupt_{label}{ext}", mutation="corrupt", layout="corrupt", fields={}, raw_bytes=raw, expect_unreadable=True))
+        cases.append(
+            Case(
+                name=f"h{k:02d}_corrupt_{label}{ext}",
+                mutation="corrupt",
+                layout="corrupt",
+                fields={},
+                raw_bytes=raw,
+                expect_unreadable=True,
+            )
+        )
         k += 1
     return cases, [expected(c) for c in cases]
 
@@ -544,8 +746,16 @@ def main() -> None:
     (args.out / "invoices").mkdir(parents=True)
     for c in cases:
         (args.out / "invoices" / c.name).write_bytes(c.raw_bytes)
-    (args.out / "gold.json").write_text(json.dumps({"_about": f"Generated by eval/mutate.py --seed {args.seed} --layouts {args.layouts}. Do not hand-edit.", "invoices": golds}, indent=1))
-    by_layout = {}
+    (args.out / "gold.json").write_text(
+        json.dumps(
+            {
+                "_about": f"Generated by eval/mutate.py --seed {args.seed} --layouts {args.layouts}. Do not hand-edit.",
+                "invoices": golds,
+            },
+            indent=1,
+        )
+    )
+    by_layout: dict[str, int] = {}
     for g in golds:
         by_layout[g["layout"]] = by_layout.get(g["layout"], 0) + 1
     print(f"Wrote {len(cases)} held-out cases to {args.out} ({', '.join(f'{v} {k}' for k, v in by_layout.items())})")

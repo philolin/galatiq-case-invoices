@@ -4,3 +4,4 @@ __pycache__/
 var/
 inventory.db
 eval/results/*.tmp.json
+.venv/

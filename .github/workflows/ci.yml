@@ -33,6 +33,12 @@ jobs:
           except OSError as e:
               print('offline as expected:', e)"
 
+      - name: Lint, format and type check
+        run: |
+          ruff check .
+          ruff format --check .
+          mypy invoice_agents main.py dashboard.py eval
+
       - name: End to end on a fresh clone (offline, no API key)
         run: |
           scripts/offline.sh env PIP_NO_INDEX=1 PIP_FIND_LINKS="$RUNNER_TEMP/wheelhouse" E2E_ARTIFACTS="$PWD/e2e-artifacts" \
