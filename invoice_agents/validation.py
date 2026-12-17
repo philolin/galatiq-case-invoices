@@ -153,7 +153,10 @@ def _required_fields(inv: Invoice, today: date) -> list[Flag]:
                 code=F.MISSING_VENDOR,
                 field="vendor_name",
                 message="The invoice does not say who sent it",
-                action="Find out which vendor sent it and ask them to resend it with their name on it.",
+                action=(
+                    "Find out who sent it (check the email or the folder it came from), then ask them to resend it "
+                    "with their name on it."
+                ),
             )
         )
     if not inv.invoice_number:
@@ -400,7 +403,7 @@ def _items(inv: Invoice, ref: Reference) -> list[Flag]:
                         f"{line.description} is billed with a quantity of {line.quantity}, which is not a real order"
                     ),
                     action=(
-                        "Ask the vendor to resend a normal invoice; returns and credits belong on a credit "
+                        "Ask the sender to resend a normal invoice; returns and credits belong on a credit "
                         "memo, not as negative quantities."
                     ),
                     evidence={"line": i, "quantity": str(line.quantity)},
@@ -605,8 +608,8 @@ def _arithmetic(inv: Invoice) -> tuple[Decimal, list[Flag]]:
                     field="total",
                     message=(
                         f"The total is {money(inv.total, inv.currency)}, but subtotal, tax and charges add "
-                        f"up to {money(expected_total, inv.currency)} ({money(abs(gap), inv.currency)} "
-                        f"{'too much' if gap > 0 else 'too little'})"
+                        f"up to {money(expected_total, inv.currency)}, so the printed total is "
+                        f"{money(abs(gap), inv.currency)} {'higher' if gap > 0 else 'lower'} than it should be"
                     ),
                     action="Ask the vendor for a corrected invoice; do not pay a total that does not add up.",
                     evidence={"expected": str(expected_total), "stated": str(inv.total)},
@@ -619,7 +622,7 @@ def _arithmetic(inv: Invoice) -> tuple[Decimal, list[Flag]]:
                     field="total",
                     message=f"The total is {money(inv.total, inv.currency)}, which is not an amount we can pay",
                     action=(
-                        "Ask the vendor to resend a normal invoice; returns and credits belong on a credit "
+                        "Ask the sender to resend a normal invoice; returns and credits belong on a credit "
                         "memo, not as negative quantities."
                     ),
                     evidence={"total": str(inv.total)},

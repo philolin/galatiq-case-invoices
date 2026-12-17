@@ -18,7 +18,7 @@ import webbrowser
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -162,11 +162,23 @@ border:1px solid var(--ok);background:var(--ok);color:#fff;cursor:pointer}
 .howto{margin-top:12px;padding:10px 14px;border-radius:8px;background:var(--whobg);color:var(--who);font-size:13px}
 .confirm{max-width:560px;margin:40px auto;background:var(--card);border:1px solid var(--line);border-radius:10px;\
 padding:20px 24px}.confirm h1{font-size:19px}.confirm .big{font-size:22px;font-weight:700}
+[hidden]{display:none!important}
+.filters{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin:22px 0 0;padding:12px 14px;background:var(--card);\
+border:1px solid var(--line);border-radius:10px}.filters label{display:flex;flex-direction:column;font-weight:600;\
+font-size:12px;gap:3px}.filters select{font:inherit;font-weight:400;font-size:14px;padding:5px 8px;border:1px solid \
+#b9b6ad;border-radius:6px;background:#fff}.filters .count{color:var(--muted);font-size:13px;margin-left:auto}
+details.tech{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.queue .due{white-space:nowrap}
 footer{color:var(--muted);font-size:13px;margin-top:40px}
 @media (max-width:720px){.tiles{grid-template-columns:1fr}.steps{grid-template-columns:repeat(5,1fr)}\
 .nextcell{grid-column:1/-1;border:0;padding:8px 0 0}
-.step .note{display:none}.queue .f,.queue .why{display:none}.detail{grid-template-columns:1fr}\
-dl.facts{grid-template-columns:1fr}main,header{padding-left:16px;padding-right:16px}}
+.step .note{display:none}.detail{grid-template-columns:1fr}\
+dl.facts{grid-template-columns:1fr}main,header{padding-left:16px;padding-right:16px}
+.queue,.queue tbody,.queue tr,.queue td{display:block;width:auto}.queue tr.head,.queue td.c{display:none}
+.queue tr{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:8px}
+.queue td{border:0;padding:2px 0;text-align:left}.queue td.num{font-weight:700}.queue td.due:before{content:"Due: ";\
+color:var(--muted)}.queue td.why:before{content:"Because: ";color:var(--muted)}
+.detail table{display:block;overflow-x:auto}.detail,.facts dd,.top h3,.confirm{overflow-wrap:anywhere}
+.filters{flex-direction:column;align-items:stretch}.filters .count{margin-left:0}}
 """
 
 
@@ -203,10 +215,17 @@ def _badge(r, answers: dict) -> tuple[str, str]:
     return ANSWERS[a["decision"]] if a else DECISIONS[r["outcome"]][:2]
 
 
-def render(ledger: Ledger, run_log: str | None = None, batch: list[str] | None = None, live: Live | None = None) -> str:
+def render(
+    ledger: Ledger,
+    run_log: str | None = None,
+    batch: list[str] | None = None,
+    live: Live | None = None,
+    today: date | None = None,
+) -> str:
     """The whole ledger, or only the decisions one run covered (batch: its trace ids).
 
     Without `live` it is the static page ./run.sh writes; with it, held cards carry the form that answers them."""
+    today = today or date.today()
     answers = {a["trace_id"]: a for a in ledger.resolutions()}
     rows = ledger.runs()
     # a retryable hold that a later run of the same file decided again is history, not a decision
@@ -288,8 +307,14 @@ def render(ledger: Ledger, run_log: str | None = None, batch: list[str] | None =
         )
     out.append("</div>")
     if runs:
+        out.append(_filters(runs, by_decision, answers))
         out.append(
-            _queue([(r, res, steps[r["trace_id"]]) for key in DECISIONS for r, res in by_decision[key]], later, answers)
+            _queue(
+                [(r, res, steps[r["trace_id"]]) for key in DECISIONS for r, res in by_decision[key]],
+                later,
+                answers,
+                today,
+            )
         )
     if not runs:
         out.append(
@@ -302,15 +327,18 @@ def render(ledger: Ledger, run_log: str | None = None, batch: list[str] | None =
             break
         if key == "answered" and not items:
             continue
-        out.append(f"<h2 id='{key}'>{e(label)} <small>({len(items)})</small></h2><p class='lead'>{e(meaning)}</p>")
+        out.append(
+            f"<h2 id='{key}' data-group='{key}'>{e(label)} <small>({len(items)})</small></h2>"
+            f"<p class='lead' data-group='{key}'>{e(meaning)}</p>"
+        )
         if not items:
             out.append("<p>None.</p>")
         for r, res in items:
             p = steps[r["trace_id"]]
             out.append(
-                _copy_card(ledger, r, res, p)
+                _copy_card(ledger, r, res, p, answers)
                 if _copy_of(res)
-                else _card(ledger, r, res, p, later.get(r["file"], []), answers.get(r["trace_id"]), live)
+                else _card(ledger, r, res, p, later.get(r["file"], []), answers, live, today)
             )
     source = (
         f"<a href='{e(run_log)}'>the output of the run that made it</a>"
@@ -320,11 +348,42 @@ def render(ledger: Ledger, run_log: str | None = None, batch: list[str] | None =
     out.append(
         f"<footer><b>For the people who run this system.</b> The page shows the decisions recorded in <span "
         f"class='mono'>var/ap_state.db</span>; see {source}. "
-        "To recheck one decision from its audit trail, run <span class='mono'>python main.py --replay "
-        "&lt;trace&gt;</span> "
-        "with the trace shown in that invoice's details.</footer></main></body></html>"
+        "Each card's Technical details hold the codes, the audit trail and how to recheck the decision."
+        f"</footer></main>{f'<script>{FILTER_JS}</script>' if runs else ''}</body></html>"
     )
     return "".join(out)
+
+
+def _team(r, res: dict, answers: dict) -> str:
+    return "No one" if r["trace_id"] in answers else _who_next(res)
+
+
+def _tags(r, res: dict, answers: dict) -> str:
+    """What the filter reads off a row or a card: its group and the team that acts next."""
+    return f"data-view='{_view(r, answers)}' data-team='{e(_team(r, res, answers))}'"
+
+
+def _due_date(res: dict) -> date | None:
+    try:
+        return date.fromisoformat(str((res.get("invoice") or {}).get("due_date")))
+    except ValueError:
+        return None
+
+
+def _due_words(res: dict, today: date, waiting: bool) -> str:
+    """The due date, and for an invoice still waiting on someone how far off or late that is."""
+    due = _due_date(res)
+    if due is None:
+        return "No due date"
+    text = f"{due:%b} {due.day}, {due.year}"
+    days = (due - today).days
+    if not waiting:
+        return text
+    if days > 0:
+        return f"{text} (due in {days} day{'s' if days != 1 else ''})"
+    if days < 0:
+        return f"{text} ({-days} day{'s' if days != -1 else ''} overdue)"
+    return f"{text} (due today)"
 
 
 def _anchor(file: str) -> str:
@@ -398,7 +457,7 @@ def _pipeline(res: dict, p: Progress, answer=None) -> str:
     )
 
 
-def _queue(rows: list, later: dict, answers: dict) -> str:
+def _queue(rows: list, later: dict, answers: dict, today: date) -> str:
     """Every invoice in one table, in the same order as the cards.
 
     Each row shows its five steps, where it stopped and why, and who acts next."""
@@ -434,10 +493,12 @@ def _queue(rows: list, later: dict, answers: dict) -> str:
         )
         who = "No one" if r["trace_id"] in answers else _who_next(res)
         body.append(
-            f"<tr class='{r['outcome']}' data-file='{e(r['file'])}'><td><a "
+            f"<tr class='{r['outcome']}' data-file='{e(r['file'])}' {_tags(r, res, answers)} "
+            f"data-due='{_due_date(res) or ''}'><td><a "
             f"href='#{_anchor(r['file'])}'><b>{e(name)}</b><div class='f'>{e(r['file'])}</div></a></td>"
             f"<td><span class='badge {cls}'>{e(label)}</span></td><td "
-            f"class='num'>{money(r['total'], r['currency'])}</td>{icons}"
+            f"class='num'>{money(r['total'], r['currency'])}</td><td class='due' data-testid='due'>"
+            f"{e(_due_words(res, today, r['outcome'] == 'held' and r['trace_id'] not in answers))}</td>{icons}"
             f"<td "
             f"class='why'>{why}</td><td>{'No one' if who == 'No one' else f'<span class=who>{e(who)}</span>'}</td></tr>"
         )
@@ -450,10 +511,53 @@ def _queue(rows: list, later: dict, answers: dict) -> str:
         "stopped'>✕</span>stopped, held for a person</span>"
         "<span class='rejected'><span class='ic stopped'>✕</span>stopped, rejected</span><span><span "
         "class='ic'></span>not reached</span></div>"
-        f"<table class='queue' data-testid='queue'><tr><th>Invoice</th><th>Decision</th><th "
-        f"class='num'>Amount</th>{head}<th>Stopped at, because</th><th>Who acts next</th></tr>"
+        f"<table class='queue' data-testid='queue'><tr class='head'><th>Invoice</th><th>Decision</th><th "
+        f"class='num'>Amount</th><th>Due</th>{head}<th>Stopped at, because</th><th>Who acts next</th></tr>"
         + "".join(body)
         + "</table>"
+    )
+
+
+FILTER_JS = """
+(function(){
+var o=document.getElementById('f-outcome'),t=document.getElementById('f-team'),s=document.getElementById('f-sort'),
+n=document.getElementById('f-count'),body=document.querySelector('table.queue tbody');
+var rows=[].slice.call(body.querySelectorAll('tr[data-file]'));rows.forEach(function(r,i){r.dataset.pos=i});
+function show(el){return(!o.value||el.dataset.view===o.value)&&(!t.value||el.dataset.team===t.value)}
+function go(){
+rows.sort(function(a,b){
+if(s.value==='due'){var x=a.dataset.due||'9999',y=b.dataset.due||'9999';if(x!==y)return x<y?-1:1}
+return a.dataset.pos-b.dataset.pos}).forEach(function(r){body.appendChild(r)});
+var shown=0;
+document.querySelectorAll('[data-view]').forEach(function(el){var ok=show(el);el.hidden=!ok;
+if(ok&&el.tagName==='TR')shown++});
+document.querySelectorAll('[data-group]').forEach(function(h){
+var any=document.querySelector('.inv[data-view="'+h.dataset.group+'"]:not([hidden])');h.hidden=!any});
+n.textContent='Showing '+shown+' of '+rows.length+' invoices';
+}
+[o,t,s].forEach(function(c){c.addEventListener('change',go)});go();
+})();
+"""
+
+
+def _filters(runs: list, by_decision: dict, answers: dict) -> str:
+    """Show only one outcome or one team, and sort the table by due date. Plain script; the page works without it."""
+    teams = sorted({_team(r, res, answers) for r, res in runs} - {"No one"})
+    groups = "".join(
+        f"<option value='{k}'>{e(DECISIONS[k][0])} ({len(by_decision[k])})</option>"
+        for k in DECISIONS
+        if by_decision[k]
+    )
+    return (
+        "<form class='filters' data-testid='filters' onsubmit='return false'>"
+        f"<label>Outcome<select id='f-outcome' data-testid='f-outcome'><option value=''>All</option>{groups}"
+        "</select></label>"
+        "<label>Team that acts next<select id='f-team' data-testid='f-team'><option value=''>All</option>"
+        + "".join(f"<option>{e(t)}</option>" for t in teams)
+        + "<option value='No one'>No one (nothing to do)</option></select></label>"
+        "<label>Sort the table<select id='f-sort' data-testid='f-sort'><option value=''>Held first</option>"
+        "<option value='due'>Due date, soonest first</option></select></label>"
+        "<span id='f-count' class='count' data-testid='f-count' aria-live='polite'></span></form>"
     )
 
 
@@ -534,14 +638,24 @@ def _details(ledger: Ledger, r, res: dict) -> str:
     inv = res.get("invoice") or {}
     return (
         f"<details><summary>Show what was read and checked</summary><div "
-        f"class='detail'>{_read(inv, res)}{_checks(res)}{_approval(res)}"
-        f"{_audit(ledger, r['trace_id'])}</div></details>"
+        f"class='detail'>{_read(inv, res)}{_checks(res)}"
+        f"<details class='full tech' data-testid='technical'><summary>Technical details</summary><div "
+        f"class='detail'>{_codes(res)}{_approval(res)}{_audit(ledger, r['trace_id'])}</div></details></div></details>"
     )
 
 
 def _card(
-    ledger: Ledger, r, res: dict, p: Progress, later: Sequence = (), answer=None, live: Live | None = None
+    ledger: Ledger,
+    r,
+    res: dict,
+    p: Progress,
+    later: Sequence,
+    answers: dict,
+    live: Live | None,
+    today: date,
 ) -> str:
+    answer = answers.get(r["trace_id"])
+    waiting = r["outcome"] == "held" and not answer
     label, cls = ANSWERS[answer["decision"]] if answer else DECISIONS[r["outcome"]][:2]
     inv = res.get("invoice") or {}
     vendor = (
@@ -555,12 +669,14 @@ def _card(
     ]
     return (
         f"<article class='inv {cls} {r['outcome']}' id='{_anchor(r['file'])}' data-file='{e(r['file'])}' "
-        f"data-decision='{e(r['outcome'])}' data-answer='{e(answer['decision'] if answer else '')}'>"
+        f"data-decision='{e(r['outcome'])}' data-answer='{e(answer['decision'] if answer else '')}' "
+        f"{_tags(r, res, answers)}>"
         f"<div class='top'><span class='badge {cls}' data-testid='decision'>{e(label)}</span><h3>{vendor} · "
         f"{e(number)}</h3>"
         f"<span class='amt'>{money(r['total'], r['currency'])}</span></div>{_pipeline(res, p, answer)}"
         f"<dl class='facts'><dt>Money</dt><dd data-testid='money'>{_money_line(res, answer)}</dd>"
         f"<dt>Why</dt><dd><ul data-testid='reason'>{reasons}</ul></dd>"
+        f"<dt>Due</dt><dd data-testid='due'>{e(_due_words(res, today, waiting))}</dd>"
         + (f"<dt>Also found</dt><dd><ul>{''.join(f'<li>{e(x)}</li>' for x in also)}</ul></dd>" if also else "")
         + (_answer_rows(answer) if answer else f"<dt>Next step</dt><dd><ol data-testid='next'>{_steps(res)}</ol></dd>")
         + (f"<dt>Good to know</dt><dd>{e(' '.join(notes))}</dd>" if notes else "")
@@ -570,11 +686,11 @@ def _card(
     )
 
 
-def _copy_card(ledger: Ledger, r, res: dict, p: Progress) -> str:
+def _copy_card(ledger: Ledger, r, res: dict, p: Progress, answers: dict) -> str:
     label, cls, _ = DECISIONS[r["outcome"]]
     return (
         f"<section class='inv copy {cls} {r['outcome']}' id='{_anchor(r['file'])}' data-file='{e(r['file'])}' "
-        f"data-decision='{e(r['outcome'])}'>"
+        f"data-decision='{e(r['outcome'])}' {_tags(r, res, answers)}>"
         f"<div class='top'><span class='badge {cls}' data-testid='decision'>{e(label)}</span><h3>Duplicate copy of "
         f"{e(_copy_of(res))}</h3></div>{_pipeline(res, p)}"
         f"<dl class='facts'><dt>Money</dt><dd data-testid='money'>{_money_line(res)}</dd>"
@@ -632,6 +748,13 @@ def _checks(res: dict) -> str:
     )
 
 
+def _codes(res: dict) -> str:
+    rows = "".join(
+        f"<tr><td class='mono'>{e(f['code'])}</td><td>{e(f['message'])}</td></tr>" for f in res.get("flags", [])
+    )
+    return f"<div><h4>Check codes</h4><table>{rows or '<tr><td>None.</td></tr>'}</table></div>"
+
+
 def _approval(res: dict) -> str:
     rows = "".join(
         f"<tr><td class='mono'>{e(d['actor'])}</td><td>{e(d['verdict'])}</td><td>{e(d['rationale'])}</td></tr>"
@@ -655,7 +778,8 @@ def _audit(ledger: Ledger, trace_id: str) -> str:
     )
     return (
         f"<div class='full'><h4>Audit trail · trace <span class='mono'>{e(trace_id)}</span></h4>"
-        f"<p>Recheck this decision: <span class='mono'>python main.py --replay {e(trace_id)}</span></p>"
+        f"<p>To recheck this decision from its trail, run <span class='mono'>python main.py --replay "
+        f"{e(trace_id)}</span></p>"
         f"<table><tr><th>Time (UTC)</th><th>Step</th><th>By</th><th>Result</th></tr>{rows}</table></div>"
     )
 
