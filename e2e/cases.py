@@ -126,8 +126,7 @@ CASES = [
     Case("rule_future_dated", {"a.json": invoice(date="2099-03-02", due_date="2099-04-01")}, {"a.json": Expect("held", F.FUTURE_DATED)}),
     Case("rule_multiple_invoices", {"a.txt": "Vendor: Widgets Inc.\nInvoice Number: INV-9101\nInvoice Date: 2026-03-02\nDue Date: 2026-04-01\nTerms: Net 30\n"
                                              "WidgetA qty 2 @ $250.00\nTotal: $500.00\n\n"
-                                             "Vendor: Widgets Inc.\nInvoice Number: INV-9102\nInvoice Date: 2026-03-02\nDue Date: 2026-04-01\n"
-                                             "Terms: Net 30\nWidgetB qty 1 @ $500.00\n"},
+                                             "Vendor: Widgets Inc.\nInvoice Number: INV-9102\nInvoice Date: 2026-03-02\n"},
          {"a.txt": Expect("held", F.MULTIPLE_INVOICES)}),
 
     # edge cases
