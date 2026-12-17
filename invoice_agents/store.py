@@ -159,7 +159,7 @@ CREATE TABLE IF NOT EXISTS payments (
     file TEXT, sha256 TEXT);  -- status: pending | sent | cancelled; file and sha256 name the invoice that reserved it
 CREATE TABLE IF NOT EXISTS resolutions (
     trace_id TEXT PRIMARY KEY, decision TEXT NOT NULL, by_name TEXT NOT NULL, note TEXT NOT NULL, at TEXT NOT NULL,
-    amount TEXT, currency TEXT, payee TEXT, transfer_id TEXT, related_trace TEXT);
+    amount TEXT, currency TEXT, payee TEXT, transfer_id TEXT, related_trace TEXT, second_by TEXT);
   -- decision: paid | rejected | superseded. A person's answer to a held run; the run's own decision never changes.
 CREATE TABLE IF NOT EXISTS bank_transfers (
     idempotency_key TEXT PRIMARY KEY, payee TEXT NOT NULL, amount TEXT NOT NULL, currency TEXT NOT NULL,
@@ -206,6 +206,8 @@ class Ledger:
             self.conn.execute("ALTER TABLE runs ADD COLUMN lines_sig TEXT")
         if "retryable" not in columns:
             self.conn.execute("ALTER TABLE runs ADD COLUMN retryable INTEGER NOT NULL DEFAULT 0")
+        if "second_by" not in {r[1] for r in self.conn.execute("PRAGMA table_info(resolutions)")}:
+            self.conn.execute("ALTER TABLE resolutions ADD COLUMN second_by TEXT")
         if "file" not in {r[1] for r in self.conn.execute("PRAGMA table_info(payments)")}:
             self.conn.execute("ALTER TABLE payments ADD COLUMN file TEXT")
             self.conn.execute("ALTER TABLE payments ADD COLUMN sha256 TEXT")

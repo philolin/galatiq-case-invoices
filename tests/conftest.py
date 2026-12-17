@@ -28,3 +28,15 @@ def ledger(tmp_path) -> Ledger:
 @pytest.fixture
 def pipeline(inventory, ledger) -> Pipeline:
     return Pipeline(Reference(inventory), ledger, llm=None)
+
+
+@pytest.fixture
+def big_invoice(tmp_path) -> Path:
+    """A $30,000 invoice held for a price 12 times the catalog's: over the CFO tier, so paying it needs two people."""
+    path = tmp_path / "invoice_big.txt"
+    path.write_text(
+        "INVOICE #INV-9001\n\nBill To: Acme Corp Manufacturing Division\n\nVendor: Consolidated Materials Group\n"
+        "Date: January 27, 2026\nDue Date: February 26, 2026\n\nDescription   Qty   Rate   Amount\n"
+        "WidgetA   10   $3,000.00   $30,000.00\n\nSubtotal: $30,000.00\nTOTAL: $30,000.00\n\nPayment Terms: Net 30\n"
+    )
+    return path

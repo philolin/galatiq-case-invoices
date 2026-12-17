@@ -11,12 +11,48 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .domain import FlagCode, Outcome, money
+from .domain import OWNER, VP_MAX, FlagCode, Outcome, Team, money
 from .orchestrator import RunResult
 from .payment import PaymentNotConfirmed, PaymentRefused, pay, settle_pending
 from .store import Ledger
 
 MAX_TEXT = 500
+# The two-person rule, in one place: paying a held invoice needs a second, different person when its total is over
+# the brief's CFO tier, or when it was held for a reason Security owns (fraud signs, prompt injection, a look-alike
+# vendor, a payee that differs from the master record), whatever the amount. Rejecting always needs one person.
+TWO_PERSON_ABOVE = VP_MAX
+TWO_PERSON_CODES = frozenset(c for c, team in OWNER.items() if team is Team.SECURITY)
+
+
+def second_approver_reason(result: RunResult) -> str | None:
+    """Why paying this held invoice needs two people, or None when one is enough."""
+    total = result.invoice.total if result.invoice else None
+    if total is not None and total > TWO_PERSON_ABOVE:
+        return f"its total is over {money(TWO_PERSON_ABOVE, 'USD')}"
+    if any(f.code in TWO_PERSON_CODES for f in result.flags):
+        return "it was held for a security reason"
+    return None
+
+
+def same_person(a: str, b: str) -> bool:
+    return "".join(a.casefold().split()) == "".join(b.casefold().split())
+
+
+def approvers(result: RunResult, by: str, second: str | None) -> str | None:
+    """The cleaned second name for paying `result`, or None if nobody is needed and none was given."""
+    reason = second_approver_reason(result)
+    if not (second or "").strip():
+        if reason:
+            raise ResolveRefused(
+                f"Paying {result.file} needs a second person to approve it, because {reason}. Add their name."
+            )
+        return None
+    second = clean("the second approver's name", second)
+    if same_person(by, second):
+        raise ResolveRefused(
+            "The second approver must be a different person from the first. Ask someone else to approve it too."
+        )
+    return second
 
 
 class Action(StrEnum):
@@ -45,13 +81,15 @@ class Resolved:
     currency: str | None = None
     payee: str | None = None
     transfer_id: str | None = None
+    second: str | None = None
     superseded: tuple[str, ...] = ()  # files closed beside it, unpaid
 
     def summary(self) -> str:
         if self.decision == "paid":
             text = (
                 f"Paid {money(self.amount, self.currency)} to {self.payee} for {self.file} "
-                f"(transfer {self.transfer_id}), approved by {self.by}."
+                f"(transfer {self.transfer_id}), approved by {self.by}"
+                + (f" and {self.second}." if self.second else ".")
             )
         else:
             text = f"Rejected {self.file}, decided by {self.by}. Nothing was paid."
@@ -69,7 +107,9 @@ def clean(label: str, value: str | None) -> str:
     return text
 
 
-def resolve(ledger: Ledger, ref: str, action: Action, by: str | None, note: str | None) -> Resolved:
+def resolve(
+    ledger: Ledger, ref: str, action: Action, by: str | None, note: str | None, second: str | None = None
+) -> Resolved:
     """Pay or reject the held invoice `ref` (a file name or a trace id). Raises ResolveRefused, and changes nothing,
     unless it is held, still waiting, and (to pay) not already paid under its vendor and invoice number."""
     by = clean("who you are", by)
@@ -81,7 +121,7 @@ def resolve(ledger: Ledger, ref: str, action: Action, by: str | None, note: str 
             with ledger.transaction():
                 ledger.record_resolution(run["trace_id"], "rejected", by, note)
             return Resolved(run["file"], run["trace_id"], "rejected", by, note)
-        return _pay(ledger, run, by, note)
+        return _pay(ledger, run, by, note, second)
 
 
 def held_run(ledger: Ledger, ref: str):
@@ -102,13 +142,29 @@ def held_run(ledger: Ledger, ref: str):
     return run
 
 
-def payment_preview(ledger: Ledger, ref: str) -> tuple[str, str, str]:
-    """What paying would send, for the confirmation: (file, amount text, payee). Refuses like resolve does."""
+@dataclass(frozen=True)
+class Preview:
+    file: str
+    amount: str
+    payee: str
+    reasons: tuple[str, ...]  # the problems that held it: what the person is overriding
+    second_needed: bool
+
+
+def payment_preview(ledger: Ledger, ref: str, by: str | None = None, second: str | None = None) -> Preview:
+    """What paying would send, for the confirmation. Refuses like resolve does, names included."""
     result = RunResult.model_validate_json(held_run(ledger, ref)["result_json"])
     inv = result.invoice
     _payable(result)
     assert inv is not None
-    return result.file, money(inv.total, inv.currency), result.vendor_master_name or inv.vendor_name or ""
+    approvers(result, clean("who you are", by), second)
+    return Preview(
+        result.file,
+        money(inv.total, inv.currency),
+        result.vendor_master_name or inv.vendor_name or "",
+        tuple(result.reasons),
+        second_approver_reason(result) is not None,
+    )
 
 
 def _payable(result: RunResult) -> None:
@@ -120,10 +176,11 @@ def _payable(result: RunResult) -> None:
         )
 
 
-def _pay(ledger: Ledger, run, by: str, note: str) -> Resolved:
+def _pay(ledger: Ledger, run, by: str, note: str, second: str | None) -> Resolved:
     result = RunResult.model_validate_json(run["result_json"])
     sha256, file, trace, inv = run["sha256"], result.file, result.trace_id, result.invoice
     _payable(result)
+    second = approvers(result, by, second)
     assert inv is not None and inv.total is not None and inv.currency
     payee = result.vendor_master_name or inv.vendor_name or ""
     try:
@@ -150,6 +207,7 @@ def _pay(ledger: Ledger, run, by: str, note: str) -> Resolved:
             currency=paid.currency,
             payee=payee,
             transfer_id=paid.transfer_id,
+            **({"second_by": second} if second else {}),
         )
         for partner in partners:
             ledger.record_resolution(
@@ -169,6 +227,7 @@ def _pay(ledger: Ledger, run, by: str, note: str) -> Resolved:
         paid.currency,
         payee,
         paid.transfer_id,
+        second,
         tuple(p["file"] for p in partners),
     )
 

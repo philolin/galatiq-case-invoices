@@ -4,7 +4,8 @@
   python main.py --invoice_path=data/invoices                     a whole folder, in filename order
   python main.py --replay <trace_id>                              audit trail and decision re-derivation
   python main.py --queue                                          open human-review items, and who resolved the rest
-  python main.py --resolve <file or trace> --pay|--reject --by "Name" --note "why"   a person answers a held invoice
+  python main.py --resolve <file or trace> --pay|--reject --by "Name" --note "why" [--second "Name"]
+                                                                  a person answers a held invoice (--second: see README)
 State (ledger, audit trail, payments) persists in var/ap_state.db, so re-running an invoice is detected
 as a duplicate. Use --reset to start from an empty ledger.
 """
@@ -48,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     answer.add_argument("--pay", action="store_true", help="with --resolve: pay it, once, through the bank")
     answer.add_argument("--reject", action="store_true", help="with --resolve: do not pay it")
     ap.add_argument("--by", help="with --resolve: your name, written in the audit trail")
+    ap.add_argument("--second", help="with --resolve --pay: a second person; needed over $25,000 or for security holds")
     ap.add_argument("--note", help="with --resolve: why, written in the audit trail")
     ap.add_argument("--json", action="store_true", help="print results as JSON instead of cards")
     ap.add_argument("--summary-only", action="store_true", help="skip per-invoice cards")
@@ -69,7 +71,8 @@ def main(argv: list[str] | None = None) -> int:
         if not (args.pay or args.reject):
             ap.error("--resolve needs --pay or --reject")
         try:
-            done = resolve(ledger, args.resolve, Action.PAY if args.pay else Action.REJECT, args.by, args.note)
+            action = Action.PAY if args.pay else Action.REJECT
+            done = resolve(ledger, args.resolve, action, args.by, args.note, args.second)
         except AlreadyResolved as e:
             console.print(f"[yellow]{e}[/yellow]")
             return 0 if e.decision == ("paid" if args.pay else "rejected") else 1
@@ -101,7 +104,8 @@ def main(argv: list[str] | None = None) -> int:
             what = {"paid": "paid", "rejected": "rejected", "superseded": "closed, replaced by its other version"}
             console.print(
                 f"[green]✓[/green] {r['file']} · {r['invoice_number'] or 'no number'} · {what[r['decision']]} by "
-                f"{r['by_name']} · {r['at'][:16].replace('T', ' ')} UTC · {r['note']}"
+                f"{r['by_name']}{' and ' + r['second_by'] if r['second_by'] else ''} · "
+                f"{r['at'][:16].replace('T', ' ')} UTC · {r['note']}"
             )
         return 0
     if not args.invoice_path:

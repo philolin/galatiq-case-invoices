@@ -29,7 +29,16 @@ from invoice_agents.domain import money as _money
 from invoice_agents.orchestrator import RunResult
 from invoice_agents.progress import STEPS, Progress, Step, StepState, progress
 from invoice_agents.render import SHORT
-from invoice_agents.resolve import Action, AlreadyResolved, ResolveRefused, clean, payment_preview, resolve
+from invoice_agents.resolve import (
+    Action,
+    AlreadyResolved,
+    Preview,
+    ResolveRefused,
+    clean,
+    payment_preview,
+    resolve,
+    second_approver_reason,
+)
 from invoice_agents.store import Ledger, LedgerBusy
 
 ROOT = Path(__file__).resolve().parent
@@ -162,6 +171,7 @@ border:1px solid var(--ok);background:var(--ok);color:#fff;cursor:pointer}
 .howto{margin-top:12px;padding:10px 14px;border-radius:8px;background:var(--whobg);color:var(--who);font-size:13px}
 .confirm{max-width:560px;margin:40px auto;background:var(--card);border:1px solid var(--line);border-radius:10px;\
 padding:20px 24px}.confirm h1{font-size:19px}.confirm .big{font-size:22px;font-weight:700}
+.confirm h2{font-size:14px;margin:14px 0 4px}.confirm ul{margin:0 0 12px;padding-left:20px}.confirm .act{margin-top:8px}
 [hidden]{display:none!important}
 .filters{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin:22px 0 0;padding:12px 14px;background:var(--card);\
 border:1px solid var(--line);border-radius:10px}.filters label{display:flex;flex-direction:column;font-weight:600;\
@@ -588,7 +598,7 @@ def _money_line(res: dict, answer=None) -> str:
     p = res.get("payment")
     if answer is not None and answer["decision"] == "paid":
         return (
-            f"Paid {money(answer['amount'], answer['currency'])} to {e(answer['payee'])} by {e(answer['by_name'])} "
+            f"Paid {money(answer['amount'], answer['currency'])} to {e(answer['payee'])} by {_names(answer)} "
             f"after review (transfer {e(answer['transfer_id'])})"
         )
     return (
@@ -598,6 +608,10 @@ def _money_line(res: dict, answer=None) -> str:
     )
 
 
+def _names(answer) -> str:
+    return e(answer["by_name"]) + (f" and {e(answer['second_by'])}" if answer["second_by"] else "")
+
+
 def _flash(answer) -> str:
     if answer is None:
         return ""
@@ -605,7 +619,7 @@ def _flash(answer) -> str:
     detail = f" {money(answer['amount'], answer['currency'])} to {e(answer['payee'])}" if answer["amount"] else ""
     return (
         f"<div class='flash' role='status' data-testid='flash'><b>{what}:</b> {e(answer['file'])}{detail}. "
-        f"Recorded under {e(answer['by_name'])}'s name.</div>"
+        f"Recorded under {_names(answer)}.</div>"
     )
 
 
@@ -613,7 +627,7 @@ def _answer_rows(answer) -> str:
     when = answer["at"][:16].replace("T", " ")
     who = {"paid": "Paid by", "rejected": "Rejected by", "superseded": "Closed by"}[answer["decision"]]
     return (
-        f"<dt>{who}</dt><dd data-testid='answer'>{e(answer['by_name'])}, {e(when)} UTC. {e(answer['note'])}</dd>"
+        f"<dt>{who}</dt><dd data-testid='answer'>{_names(answer)}, {e(when)} UTC. {e(answer['note'])}</dd>"
         "<dt>Next step</dt><dd><ol data-testid='next'><li><span class='who'>No one</span>Nothing more to do: a person "
         "has answered this invoice.</li></ol></dd>"
     )
@@ -628,21 +642,31 @@ def _actions(r, res: dict, live: Live | None) -> str:
         )
     inv = res.get("invoice") or {}
     pay_ok = bool(res.get("vendor_id")) and inv.get("total") not in (None, "")
+    two = second_approver_reason(RunResult.model_validate(res)) if pay_ok else None
     return (
         f"<form class='act' method='post' action='/resolve' data-testid='resolve-form' data-trace='{e(r['trace_id'])}'>"
         "<h4>Answer this invoice</h4>"
         f"<input type='hidden' name='token' value='{e(live.token)}'>"
         f"<input type='hidden' name='trace' value='{e(r['trace_id'])}'>"
         "<label>Your name<input name='by' required maxlength='80' autocomplete='name' data-testid='by'></label>"
-        "<label>Why (kept in the audit trail)<textarea name='note' required maxlength='500' "
+        + (
+            f"<label>Second approver's name (needed to pay: {e(two)})<input name='second' required maxlength='80' "
+            "data-testid='second'></label>"
+            if two
+            else ""
+        )
+        + "<label>Why (kept in the audit trail)<textarea name='note' required maxlength='500' "
         "data-testid='note'></textarea></label><div class='btns'>"
         + (
-            "<button class='btn go' type='submit' name='action' value='pay' data-testid='approve'>Approve and pay"
-            "</button>"
+            "<button class='btn go' type='submit' name='action' value='pay' data-testid='approve'"
+            + (' onclick="this.form.second.required=true"' if two else "")
+            + ">Approve and pay</button>"
             if pay_ok
             else ""
         )
-        + "<button class='btn no' type='submit' name='action' value='reject' data-testid='reject'>Reject</button></div>"
+        + "<button class='btn no' type='submit' name='action' value='reject' data-testid='reject'"
+        + (' onclick="this.form.second.required=false"' if two else "")
+        + ">Reject</button></div>"
         + (
             ""
             if pay_ok
@@ -811,19 +835,28 @@ def _page(title: str, body: str, token: str | None = None) -> bytes:
     ).encode()
 
 
-def _confirm_body(token: str, trace: str, by: str, note: str, file: str, amount: str, payee: str) -> str:
+def _confirm_body(token: str, trace: str, by: str, second: str | None, note: str, pre: Preview) -> str:
     hidden = "".join(
         f"<input type='hidden' name='{k}' value='{e(v)}'>"
-        for k, v in (("token", token), ("trace", trace), ("by", by), ("note", note), ("action", "pay"))
+        for k, v in (("token", token), ("trace", trace), ("note", note), ("action", "pay"))
+    )
+    second_field = (
+        "<label>Second approver<input name='second' required maxlength='80' data-testid='confirm-second' "
+        f"value='{e(second or '')}'></label>"
+        if pre.second_needed or second
+        else ""
     )
     return (
-        f"<h1>Pay this invoice?</h1><p class='big' data-testid='confirm-amount'>{e(amount)}</p>"
-        f"<p>to <b data-testid='confirm-payee'>{e(payee)}</b>, for {e(file)}.</p>"
-        f"<p>Recorded under {e(by)}'s name: {e(note)}</p><p>The money is sent once. A second click cannot send it "
-        "again.</p><form method='post' action='/resolve' class='btns'>"
+        "<h1>Pay this invoice?</h1>"
+        f"<p class='big' data-testid='confirm-amount'>{e(pre.amount)}</p>"
+        f"<p>to <b data-testid='confirm-payee'>{e(pre.payee)}</b>, for {e(pre.file)}.</p>"
+        f"<p>Why you are paying it: {e(note)}</p><p>The money is sent once. A second click cannot send it "
+        "again.</p><form class='act' method='post' action='/resolve'>"
         f"{hidden}<input type='hidden' name='confirmed' value='1'>"
+        f"<label>Your name<input name='by' required maxlength='80' data-testid='confirm-by' value='{e(by)}'></label>"
+        f"{second_field}<div class='btns'>"
         "<button class='btn go' type='submit' data-testid='confirm-pay'>Yes, pay it</button>"
-        "<a class='btn plain' href='/' data-testid='cancel' style='text-decoration:none'>No, go back</a></form>"
+        "<a class='btn plain' href='/' data-testid='cancel' style='text-decoration:none'>No, go back</a></div></form>"
     )
 
 
@@ -888,14 +921,11 @@ def make_handler(state: Path, token: str, port: int) -> type[BaseHTTPRequestHand
             try:
                 action = Action(form.get("action", ""))
                 if action is Action.PAY and form.get("confirmed") != "1":
-                    clean_by, clean_note = clean("who you are", by), clean("why", note)
-                    file, amount, payee = payment_preview(ledger, trace)
-                    return (
-                        200,
-                        _page("Confirm", _confirm_body(token, trace, clean_by, clean_note, file, amount, payee)),
-                        {},
-                    )
-                done = resolve(ledger, trace, action, by, note)
+                    second = form.get("second", "")
+                    pre = payment_preview(ledger, trace, by, second)
+                    body = _confirm_body(token, trace, clean("who you are", by), second, clean("why", note), pre)
+                    return 200, _page("Confirm", body), {}
+                done = resolve(ledger, trace, action, by, note, form.get("second"))
             except AlreadyResolved as err:
                 return 200, _page("Already answered", f"<h1>Already answered</h1><p>{e(str(err))}</p>{back}"), {}
             except ValueError:
