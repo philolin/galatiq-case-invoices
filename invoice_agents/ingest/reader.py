@@ -18,7 +18,10 @@ class _Reader:
     header_spans: list[tuple[int, int]] | None = None  # where each heading sits on a fixed-width header line
     pending_fields: list[str | None] | None = None
     pending_item: dict[str, str] | None = None  # a table row with a description and no numbers yet
-    pending_block: str | None = None  # 'Remit To:' alone on its line: the name is on the next line
+    pending_block: str | None = None
+    table_charges: list[tuple[str, str]] = field(
+        default_factory=list
+    )  # (label word, amount) read inside the table  # 'Remit To:' alone on its line: the name is on the next line
     candidates: dict[str, str] = field(
         default_factory=dict
     )  # vendor and invoice-number fallbacks from email headers and sign-offs
@@ -134,6 +137,12 @@ class _Reader:
             if m and b.inv.currency is None:
                 b.inv.currency = norm.currency(m.group(0))
         elif name == "shipping":
+            charge = ((re.findall(r"[a-z]+", label.lower()) or [""])[0], re.sub(r"[^\d.,]", "", value))
+            if self.table is not None:
+                self.table_charges.append(charge)
+            elif charge in self.table_charges:  # 'freight 120.00' in the table and again under the subtotal
+                self.table_charges.remove(charge)
+                return
             b.add_charge(value)
         elif name == "line_tax":
             if b.inv.line_items:

@@ -134,3 +134,16 @@ def test_header_labels_printed_without_colons_between_pipes():
         date(2026, 9, 3),
         date(2026, 10, 3),
     )
+
+
+def test_a_charge_in_the_item_table_repeated_under_the_subtotal_is_counted_once():
+    inv = parse_text(
+        "Invoice No: CH-3\n"
+        "item              qty    price\n"
+        "Pallet Jack        1     900.00\n"
+        "delivery zone 2           45.00\n"
+        "items total               900.00\n"
+        "delivery                   45.00\n"
+        "Total: 945.00\n"
+    )
+    assert inv.shipping == Decimal("45.00")
