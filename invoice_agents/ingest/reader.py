@@ -382,17 +382,18 @@ _ITEM_PATTERNS = [
         rf"(?:\s*(?:ea|each))?(?:\s*=\s*(?P<amount>{_NUM}))?\s*$",
         re.I,
     ),
-    re.compile(  # 'WidgetB ..... 9 pcs x $500.00 ..... $4,500.00' (dot leaders read as '=')
-        rf"^\s*(?:[-•*]\s+)?(?P<desc>{_DESC})(?:\s*=\s*|\s+)(?P<qty>\d+)\s*(?:pcs?|pieces|units?|ea)\.?\s*"
+    re.compile(  # 'WidgetB ..... 9 pcs x $500.00 ..... $4,500.00' (dot leaders read as '='), 'WidgetA - 5 @ $250.00'
+        rf"^\s*(?:[-•*]\s+)?(?P<desc>{_DESC})(?:\s*[=–-]\s*|\s+)(?P<qty>\d+)\s*(?:(?:pcs?|pieces|units?|ea)\.?)?\s*"
         rf"[x×@]\s*(?P<price>{_NUM})(?:\s*(?:ea|each))?(?:\s*=\s*(?P<amount>{_NUM}))?\s*$",
         re.I,
     ),
-    re.compile(  # '3 x WidgetA @ 250.00', '- 3 GadgetX units at $750.00 each ..... $2,250.00'
-        rf"^\s*(?:[-•*]\s+)?(?P<qty>-?\d+)\s*(?:[x×]\s*)?(?P<desc>{_DESC})\s*(?:@|\bat\b)\s*(?P<price>{_NUM})"
+    re.compile(  # '3 x WidgetA @ 250.00', '- 3 GadgetX units at $750.00 each ..... $2,250.00', '5 units of X at $2'
+        rf"^\s*(?:[-•*]\s+)?(?P<qty>-?\d+)\s*(?:[x×]\s*|(?:units?|pcs?|pieces)\s+of\s+)?(?P<desc>{_DESC})"
+        rf"\s*(?:@|\bat\b)\s*(?P<price>{_NUM})"
         rf"(?:\s*(?:ea|each|/ea|per unit))?"
         rf"(?:\s*,?\s*(?:less|minus|disc(?:ount)?\.?:?)\s+(?P<discount>\d+(?:\.\d+)?\s*%|{_NUM})"
         r"(?:\s+(?:off|discount))?)?"
-        rf"(?:\s*=\s*(?P<amount>{_NUM}))?(?:\s*\((?P<note>[^)]*)\))?\s*$",
+        rf"(?:\s*(?:=|,?\s*total)\s*(?P<amount>{_NUM}))?(?:\s*\((?P<note>[^)]*)\))?\s*$",
         re.I,
     ),
     re.compile(

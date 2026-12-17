@@ -228,3 +228,12 @@ def test_terms_written_with_the_days_first(printed, terms):
 def test_a_signature_company_without_a_legal_suffix_is_still_the_vendor(company):
     inv = parse_text(f"Invoice No: SG-2\nTotal: $9.00\n\nCheers,\nOla\n{company}\n")
     assert inv.vendor_name == company
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["Gasket Kit - 4 @ $12.50 = $50.00", "4 units of Gasket Kit at $12.50 each, total $50.00", "Gasket Kit 4 @ 12.50"],
+)
+def test_more_line_items_written_as_prose(line):
+    inv = parse_text(f"Invoice No: PR-10\n\n{line}\n\nTotal: $50.00\n")
+    assert items(inv) == [("GasketKit", 4, Decimal("12.50"))]
