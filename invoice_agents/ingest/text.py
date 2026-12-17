@@ -1,0 +1,116 @@
+"""Text and PDF invoices: split a document into invoices and read each one from its rows of cells."""
+
+from __future__ import annotations
+
+import re
+
+from .. import normalize as norm
+from ..domain import Invoice
+from .builder import _Builder
+from .document import _html_to_text
+from .labels import _EMAIL_HEADER, _LETTERHEAD, _ROLE_WORDS, _SIGN_OFF, _label_name, _split_line
+from .reader import _Reader
+
+
+def _split_invoices(text: str) -> list[str]:
+    """Several invoices in one text: a new one starts where a second invoice number appears after a total.
+    Each part must carry its own number and total, or the text is kept whole."""
+    lines = text.split("\n")
+    parts, start, has_total, has_number = [], 0, False, False
+    for i, line in enumerate(lines):
+        if "\f" in line and has_total:
+            parts.append("\n".join(lines[start:i] + [line.split("\f")[0]]))
+            lines[i] = line.split("\f")[-1]
+            start, has_total, has_number = i, False, False
+        names = {_label_name(c.rstrip(":")) for c in _split_line(line.replace("\f", "")) if c}
+        if "invoice_number" in names or re.match(r"^\s*invoice\s*#\s*\S+\s*$", line, re.I):
+            if has_total and has_number:
+                cut = max((j for j in range(start, i) if not lines[j].strip()), default=i)
+                cut = cut if cut > start else i
+                parts.append("\n".join(lines[start:cut]))
+                start, has_total = cut, False
+            has_number = True
+        if "total" in names:
+            has_total = True
+    parts.append("\n".join(lines[start:]))
+    return parts if len(parts) > 1 else [text]
+
+
+def _read_rows(rows: list[list[str]], text: str, confidence: float) -> Invoice:
+    reader = _Reader(_Builder(confidence, norm.uses_decimal_comma(text)))
+    for cells in rows:
+        reader.row(cells, " ".join(c for c in cells if c))
+    return _finish_text(reader, text)
+
+
+def parse_text(text: str) -> Invoice:
+    text = text.replace("\f", "\n")
+    if re.search(r"<t[dh]\b|<tr\b", text, re.I):
+        text = _html_to_text(text)
+    reader = _Reader(_Builder(0.9, norm.uses_decimal_comma(text)))
+    lines = text.split("\n")
+    i, signing_off, previous = 0, False, ""
+    for raw_line in lines:
+        line = raw_line.rstrip()
+        if not line.strip():
+            continue
+        if re.match(r"^\s*\d+\s+[A-Za-z]", line) and _LETTERHEAD.fullmatch(previous):
+            reader.candidates.setdefault("vendor_letterhead", previous)
+        previous = line.strip()
+        if (m := _EMAIL_HEADER.match(line)) and i < 8:
+            header, value = m.group(1).lower(), m.group(2).strip()
+            if header == "from" and value:
+                reader.candidates.setdefault(
+                    "vendor_name", _ROLE_WORDS.sub("", re.sub(r"<[^>]*>|\S+@\S+", "", value)).strip(" ,\"'-")
+                )
+            elif header == "subject":
+                reader._prose_fields(value)
+            elif header in ("date", "sent"):
+                reader.candidates.setdefault("invoice_date", value)
+            i += 1
+            continue
+        i += 1
+        if _SIGN_OFF.match(line.strip()):
+            signing_off = True
+            continue
+        if signing_off:
+            if (
+                not _ROLE_WORDS.fullmatch(line.strip())
+                and re.search(r"[^\W\d_]{2}", line)
+                and not re.match(r"^\s*\d", line)
+            ):
+                reader.candidates.setdefault("vendor_signature", line.strip())
+            continue
+        m = re.match(r"^\s*invoice\s*#\s*(\S+)\s*$", line, re.I)
+        if m and "invoice_number" not in reader.seen:
+            reader.assign("invoice_number", m.group(1), "")
+            continue
+        if re.match(r"^\s*(?:credit\s+(?:memo|note)|gutschrift)\b", line, re.I):
+            reader.b.inv.document_type = "credit_memo"
+        reader.row(_split_line(line), line)
+    return _finish_text(reader, text)
+
+
+def _finish_text(reader: _Reader, text: str) -> Invoice:
+    b, c = reader.b, reader.candidates
+    if b.inv.vendor_name is None:
+        vendor = c.get("vendor_signature") or c.get("vendor_name") or c.get("vendor_letterhead")
+        if vendor:
+            b.text("vendor_name", vendor)
+            b.inv.confidence["vendor_name"] = 0.8
+    if b.inv.invoice_number is None and c.get("invoice_number"):
+        b.text("invoice_number", c["invoice_number"], norm.invoice_number)
+    if "invoice_date" not in b.raw_dates and c.get("invoice_date"):
+        b.date("invoice_date", re.sub(r"^\w{3},\s*|\s+\d{1,2}:\d{2}.*$", "", c["invoice_date"]))
+    if b.inv.payment_terms is None and (
+        m := re.search(r"\bnet\s?(\d{1,3})(\s+(?:eom|end of (?:the )?month))?\b", text, re.I)
+    ):
+        b.text("payment_terms", m.group(0), norm.payment_terms)
+    if re.search(
+        r"^\s*(?:\W*\s*)?(?:subject:.*)?credit\s+(?:memo|note)\b|\b(?:our|this|the following|attached) credit "
+        r"(?:memo|note)\b",
+        text[:600],
+        re.I | re.M,
+    ):
+        b.inv.document_type = "credit_memo"
+    return b.finish(text)

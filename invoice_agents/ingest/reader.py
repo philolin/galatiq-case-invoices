@@ -1,0 +1,329 @@
+"""The text reader: turns rows of cells into header fields, line items and summary amounts."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from .. import normalize as norm
+from .builder import _Builder
+from .labels import _DATE_TEXT, _LABELS, _ROLE_WORDS, _SUMMARY, _TITLE_NUMBER, _column_role, _label_name
+
+
+@dataclass
+class _Reader:
+    b: _Builder
+    seen: set[str] = field(default_factory=set)
+    table: list[str | None] | None = None
+    header_spans: list[tuple[int, int]] | None = None  # where each heading sits on a fixed-width header line
+    pending_fields: list[str | None] | None = None
+    candidates: dict[str, str] = field(
+        default_factory=dict
+    )  # vendor and invoice-number fallbacks from email headers and sign-offs
+
+    def row(self, cells: list[str], line: str) -> None:
+        for k, cell in enumerate(
+            cells
+        ):  # a document title that carries the number is a fallback, not a field of its own
+            if m := _TITLE_NUMBER.match(cell):
+                self.candidates.setdefault("invoice_number", m.group(1))
+                cells[k] = ""
+        nonempty = [c for c in cells if c]
+        if not nonempty:
+            return
+        roles = [_column_role(c) for c in cells]
+        known = [r for r in roles if r]
+        if (
+            "description" in known
+            and ({"quantity", "amount", "unit_price"} & set(known))
+            and len(known) >= len(nonempty) - 1
+        ):
+            self.table, self.pending_fields = roles, None
+            self.header_spans = _spans(line, cells)
+            return
+        if (
+            len(nonempty) >= 2
+            and all(_label_name(c) in _LABELS and not c.endswith(":") for c in nonempty)
+            and not any(re.search(r"\d", c) for c in nonempty)
+            and any(_label_name(c) not in ("ignore", None) for c in nonempty)
+        ):
+            self.pending_fields = [_label_name(c) for c in cells]
+            return
+        if self.pending_fields and len(cells) == len(self.pending_fields):
+            for name, value in zip(self.pending_fields, cells, strict=False):
+                if name and name != "ignore" and value:
+                    self.assign(name, value, "")
+            self.pending_fields = None
+            return
+        self.pending_fields = None
+        if self._inline_item(cells):
+            return
+        if (self.table is None or len(nonempty) <= 2) and self._label_value(cells, boxed="|" in line):
+            return
+        if self.table is not None and self._table_item(cells, line):
+            return
+        if self._prose_item(line):
+            return
+        self._prose_fields(line)
+
+    def _label_value(self, cells: list[str], boxed: bool = False) -> bool:
+        """'Label: value' pairs, several to a row when the layout puts them side by side. In a boxed layout a column
+        may hold an address beside another column's label, so unlabelled cells are passed over there."""
+        handled, i = False, 0
+        while i < len(cells):
+            if not cells[i] or (boxed and not cells[i].endswith(":") and _label_name(cells[i]) is None):
+                i += 1
+                continue
+            label = cells[i]
+            name = _label_name(label.rstrip(":"))
+            j, values = i + 1, []
+            while j < len(cells) and not (cells[j].endswith(":") and _label_name(cells[j].rstrip(":"))):
+                if cells[j]:
+                    values.append(cells[j])
+                j += 1
+            if name is None or not values or (self.table is not None and name not in _SUMMARY | {"ignore"}):
+                return handled
+            if name in ("total", "subtotal", "tax"):
+                self.table = None
+            if name != "ignore":
+                self.assign(
+                    name,
+                    values[-1]
+                    if name in ("total", "subtotal", "tax", "shipping", "discount", "line_tax")
+                    else " ".join(values),
+                    label,
+                )
+            handled, i = True, j
+        return handled
+
+    def assign(self, name: str, value: str, label: str) -> None:
+        b, value = self.b, value.strip()
+        if name == "vendor_name" and ("@" in value or not re.search(r"[^\W\d_]", value)):
+            return  # an email header "From:" is not the vendor
+        if name == "invoice_number" and not re.search(r"\d", value):
+            return
+        if name == "tax":
+            pct = re.search(r"([\d.,]+)\s*%", label)
+            if pct and b.inv.tax_rate is None:
+                b.inv.tax_rate = norm.rate(pct.group(1).replace(",", ".") + "%")
+        if name == "total":  # the last total wins: summaries come after line amounts
+            b.money(name, value)
+            m = re.search(r"\b(USD|EUR|GBP|CAD|AUD|CHF|JPY|MXN)\b|(US\$|C\$|CA\$)", label + " " + value)
+            if m and b.inv.currency is None:
+                b.inv.currency = norm.currency(m.group(0))
+        elif name == "shipping":
+            b.add_charge(value)
+        elif name == "line_tax":
+            if b.inv.line_items:
+                b.inv.line_items[-1].tax = b.amount(value)
+        elif name == "discount":
+            b.add_discount(value)
+        elif name in self.seen:
+            return
+        elif name in ("invoice_date", "due_date"):
+            b.date(name, value)
+        elif name in ("subtotal", "tax"):
+            b.money(name, value)
+        elif name == "invoice_number":
+            whole = re.fullmatch(r"[A-Za-z]{1,5}[\s#-]*\d[\w-]*", value)
+            b.text(
+                name,
+                value if whole else next((t for t in value.split() if re.search(r"\d", t)), value),
+                norm.invoice_number,
+            )
+        elif name == "payment_terms":
+            b.text(name, value, norm.payment_terms)
+        elif name == "currency":
+            b.text(name, value, lambda s: norm.currency(s))
+        elif name == "document_type":
+            if re.search(r"credit", value, re.I):
+                b.inv.document_type = "credit_memo"
+        elif name == "payee":
+            if re.match(r"^\d", value):
+                return  # a street address, not a name
+            b.text(name, re.split(r",\s*\d|\s{2,}", value)[0])
+        elif name == "vendor_name":
+            b.text(name, _ROLE_WORDS.sub("", re.sub(r"<[^>]*>", "", value)).strip(" ,-"))
+        else:
+            b.text(name, value)
+        self.seen.add(name)
+
+    def _inline_item(self, cells: list[str]) -> bool:
+        """A line item whose cells carry their own labels.
+
+        For example 'WB-200    qty: 3    unit price: $500.00    amount: $1,500.00'."""
+        labelled: dict[str, str] = {}
+        bare: list[str] = []
+        i = 0
+        while i < len(cells):
+            role = _column_role(cells[i].rstrip(":")) if cells[i].endswith(":") else None
+            if role and i + 1 < len(cells):
+                labelled[role] = cells[i + 1]
+                i += 2
+                continue
+            bare.append(cells[i])
+            i += 1
+        if "quantity" not in labelled or not ({"unit_price", "amount"} & labelled.keys()) or len(bare) != 1:
+            return False
+        self.b.line(
+            bare[0],
+            labelled["quantity"],
+            labelled.get("unit_price"),
+            labelled.get("amount"),
+            None,
+            labelled.get("discount"),
+            labelled.get("tax"),
+        )
+        return True
+
+    def _table_item(self, cells: list[str], line: str) -> bool:
+        roles = self.table
+        assert roles is not None, "table rows are read only after a header sets the roles"
+        header_spans = self.header_spans
+        values: dict[str, str]
+        if len(cells) == len(roles):
+            values = {r: c for r, c in zip(roles, cells, strict=False) if r and c}
+        elif header_spans and (
+            spans := _spans(line, cells)
+        ):  # fixed width: each cell goes under the heading it overlaps
+            values = {}
+            for cell, span in zip(cells, spans, strict=False):
+                col = max(
+                    range(len(roles)),
+                    key=lambda k: (_overlap(span, header_spans[k]), -abs(sum(span) - sum(header_spans[k]))),
+                )
+                role = roles[col]
+                if role and cell:
+                    values.setdefault(role, cell)
+        else:  # fixed-width columns with an empty cell: description first, then the numbers in column order
+            words = [c for c in cells if c and not re.fullmatch(r"[-$€£(]?[\d.,%)]+\s*[A-Z]{0,3}", c)]
+            numbers = [c for c in cells if c and c not in words]
+            if not words:
+                return False
+            values = {
+                "description": words[0],
+                **dict(
+                    zip(
+                        [r for r in roles if r not in ("description", None) and not r.startswith("field:")],
+                        numbers,
+                        strict=False,
+                    )
+                ),
+            }
+        desc = values.get("description")
+        if (
+            not desc
+            or not re.search(r"[^\W\d_]", desc)
+            or _label_name(desc.rstrip(":")) in ("total", "subtotal", "tax")
+        ):
+            return False
+        for role, value in values.items():
+            if role.startswith("field:") and role[6:] not in self.seen:
+                self.assign(role[6:], value, "")
+        before = len(self.b.inv.line_items) + len(self.b.inv.unparsed)
+        self.b.line(
+            desc,
+            values.get("quantity"),
+            values.get("unit_price"),
+            values.get("amount"),
+            None,
+            values.get("discount"),
+            values.get("tax"),
+        )
+        return len(self.b.inv.line_items) + len(self.b.inv.unparsed) > before
+
+    def _prose_item(self, line: str) -> bool:
+        text = re.sub(r"\s*\.{3,}\s*", " = ", line)
+        if ":" in text and not re.search(r"qty:|unit\s*price:", text, re.I):
+            return False
+        for pattern in _ITEM_PATTERNS:
+            m = pattern.match(text)
+            if m:
+                g = {k: v for k, v in m.groupdict().items() if v is not None}
+                self.b.line(g["desc"], g["qty"], g.get("price"), g.get("amount"), g.get("note"), g.get("discount"))
+                return True
+        return False
+
+    def _prose_fields(self, line: str) -> None:
+        if "invoice_number" not in self.seen and (
+            m := re.search(
+                r"\b(?:invoice|inv)\.?\s+(?:number\s+|no\.?\s*|#\s*)?(?=[A-Z0-9/-]*\d)([A-Z0-9][A-Z0-9/\-]{2,})\b",
+                line,
+                re.I,
+            )
+        ):
+            self.candidates.setdefault("invoice_number", m.group(1))
+        if "invoice_date" not in self.seen and (m := re.search(rf"\bdated\s+(?:on\s+)?({_DATE_TEXT})", line)):
+            self.assign("invoice_date", m.group(1), "")
+        if "due_date" not in self.seen and (
+            m := re.search(rf"\bdue\s+(?:by|on|date is|no later than)?\s*({_DATE_TEXT})", line, re.I)
+        ):
+            self.assign("due_date", m.group(1), "")
+        if (
+            "payee" not in self.seen
+            and (
+                m := re.search(
+                    r"\b(?:payable to|remit (?:payment )?to|pay to the order of)\s+([A-Z][\w&.,' "
+                    r"-]{2,60}?)(?:[.;]|\s+at\b|\s+using\b|$)",
+                    line,
+                    re.I,
+                )
+            )
+            and not re.match(r"\d", m.group(1))
+        ):
+            self.assign("payee", m.group(1), "")
+        if "amount_in_words" not in self.seen and (
+            m := re.search(
+                r"\b(?:the sum of|amount in words)\s*:?\s*([a-z][a-z -]+(?:dollars?)?(?: and [\w/ -]+)?)", line, re.I
+            )
+        ):
+            self.assign("amount_in_words", m.group(1), "")
+
+
+_NUM = r"-?(?:[A-Z]{3}\s?|US\$\s?|C\$\s?)?[$€£]?\s?\(?-?[\d,.]*[\dOolI][\d,.OolI]*\)?"
+
+
+_DESC = r"[A-Za-z][\w ()\-–./&#]*?"
+
+
+_ITEM_PATTERNS = [
+    re.compile(
+        rf"^\s*(?:[-•*]\s+)?(?P<desc>{_DESC})\s+qty:?\s*(?P<qty>-?[\d,]+)\s+(?:unit\s*price:?\s*|@\s*)(?P<price>{_NUM})"
+        rf"(?:\s*(?:ea|each))?(?:\s*=\s*(?P<amount>{_NUM}))?\s*$",
+        re.I,
+    ),
+    re.compile(
+        rf"^\s*(?:[-•*]\s+)?(?P<desc>{_DESC})\s+[x×](?P<qty>\d+)\s+(?P<price>{_NUM})"
+        rf"(?:\s*(?:ea|each))?(?:\s*=\s*(?P<amount>{_NUM}))?\s*$",
+        re.I,
+    ),
+    re.compile(
+        rf"^\s*(?:[-•*]\s+)?(?P<qty>-?\d+)\s*[x×]\s*(?P<desc>{_DESC})\s*(?:@|at)\s*(?P<price>{_NUM})"
+        rf"(?:\s*(?:ea|each|/ea|per unit))?"
+        rf"(?:\s*,?\s*(?:less|minus|disc(?:ount)?\.?:?)\s+(?P<discount>\d+(?:\.\d+)?\s*%|{_NUM})"
+        r"(?:\s+(?:off|discount))?)?"
+        rf"(?:\s*=\s*(?P<amount>{_NUM}))?(?:\s*\((?P<note>[^)]*)\))?\s*$",
+        re.I,
+    ),
+    re.compile(
+        rf"^\s*(?:[-•*]\s+)?(?P<desc>{_DESC})\s+(?P<qty>-?\d+)\s+(?P<price>{_NUM})(?:\s+(?P<amount>{_NUM}))?"
+        r"(?:\s+(?P<note>[A-Za-z][\w .\-]*))?\s*$"
+    ),
+    re.compile(rf"^\s*(?:[-•*]\s+)?(?P<qty>-?\d+)\s+(?P<desc>{_DESC})\s+(?P<price>{_NUM})\s+(?P<amount>{_NUM})\s*$"),
+]
+
+
+def _spans(line: str, cells: list[str]) -> list[tuple[int, int]] | None:
+    """Start and end column of each cell on the printed line, or None when the cells cannot be found in order."""
+    out, pos = [], 0
+    for cell in cells:
+        at = line.find(cell, pos) if cell else pos
+        if at < 0:
+            return None
+        out.append((at, at + len(cell)))
+        pos = at + len(cell)
+    return out
+
+
+def _overlap(a: tuple[int, int], b: tuple[int, int]) -> int:
+    return max(0, min(a[1], b[1]) - max(a[0], b[0]))
