@@ -29,7 +29,7 @@ if [ "$(cat "$stamp" 2>/dev/null)" != "$want" ]; then
 fi
 
 .venv/bin/python seed_inventory.py > /dev/null
-.venv/bin/python main.py --reset --invoice_path="$INVOICES" --summary-only
+.venv/bin/python main.py --invoice_path="$INVOICES" --summary-only
 .venv/bin/python dashboard.py --export var/dashboard.html > /dev/null
 page="$(pwd)/var/dashboard.html"
 echo

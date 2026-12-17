@@ -10,12 +10,21 @@ def bank_transfers(ledger) -> int:
     return ledger.conn.execute("SELECT COUNT(*) FROM bank_transfers").fetchone()[0]
 
 
-def test_same_invoice_twice_pays_once(pipeline, ledger):
+def test_same_file_twice_returns_the_first_decision_and_pays_once(pipeline, ledger):
     first = pipeline.run(INVOICES / "invoice_1004.json")
     second = pipeline.run(INVOICES / "invoice_1004.json")
-    assert first.outcome is Outcome.PAID
-    assert second.outcome is Outcome.REJECTED
-    assert FlagCode.DUPLICATE_INVOICE in {f.code for f in second.flags}
+    assert first.outcome is Outcome.PAID and not first.decided_earlier
+    assert second.decided_earlier and second.trace_id == first.trace_id and second.payment == first.payment
+    assert bank_transfers(ledger) == 1
+    assert len(ledger.runs()) == 1
+
+
+def test_a_copy_under_another_name_is_rejected_as_a_duplicate(pipeline, ledger, tmp_path):
+    copy = tmp_path / "copy_of_1004.json"
+    copy.write_bytes((INVOICES / "invoice_1004.json").read_bytes())
+    pipeline.run(INVOICES / "invoice_1004.json")
+    second = pipeline.run(copy)
+    assert second.outcome is Outcome.REJECTED and FlagCode.DUPLICATE_INVOICE in {f.code for f in second.flags}
     assert bank_transfers(ledger) == 1
 
 

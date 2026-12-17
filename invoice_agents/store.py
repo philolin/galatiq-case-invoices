@@ -141,6 +141,10 @@ class Ledger:
             (trace_id, sha256, vkey, vkey, invoice_number, vkey, vkey, invoice_date, total, currency, vkey, vkey, lines_sig, total,
              currency, invoice_date, RESUBMISSION_WINDOW_DAYS, lines_sig, total, currency)).fetchall()
 
+    def decided(self, file: str, sha256: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM runs WHERE file = ? AND sha256 = ? AND result_json IS NOT NULL ORDER BY started_at LIMIT 1",
+                                 (file, sha256)).fetchone()
+
     def runs(self) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM runs ORDER BY started_at").fetchall()
 

@@ -2,6 +2,7 @@
 writing an audit event at every stage. Any failure ends in the human review queue, never a crash."""
 from __future__ import annotations
 
+import hashlib
 import traceback
 import uuid
 from dataclasses import dataclass, field
@@ -40,6 +41,7 @@ class RunResult(BaseModel):
     llm: str = "off"
     notes: list[str] = []
     error: str | None = None
+    decided_earlier: bool = Field(False, description="These exact bytes under this file name were decided by an earlier run; nothing was redone")
 
 
 @dataclass
@@ -53,10 +55,17 @@ class Pipeline:
         return [self.run(p) for p in paths]
 
     def run(self, path: Path) -> RunResult:
+        """Decide one file. Running the same file again (same name, same bytes) returns the earlier decision
+        and redoes nothing, so a second batch run converges on the first one's ledger and pays nothing new."""
+        sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+        earlier = self.ledger.decided(path.name, sha256)
+        if earlier is not None:
+            self.ledger.audit(earlier["trace_id"], "rerun", "orchestrator", "already decided", {"file": path.name, "sha256": sha256})
+            return RunResult.model_validate_json(earlier["result_json"]).model_copy(update={"decided_earlier": True})
         trace_id = uuid.uuid4().hex[:12]
         self.notes = []
         audit = lambda stage, actor, verdict, evidence: self.ledger.audit(trace_id, stage, actor, verdict, evidence)
-        self.ledger.start_run(trace_id, path.name, None)
+        self.ledger.start_run(trace_id, path.name, sha256)
         try:
             result = self._run(trace_id, path, audit)
         except Exception as e:  # last line of defense: one bad invoice never stops a batch
@@ -89,7 +98,6 @@ class Pipeline:
             r = RunResult(trace_id=trace_id, file=path.name, flags=[flag], outcome=Outcome.HELD, llm=llm_label, confidence=0.0)
             r.reason, r.next_steps = explain(r)
             return r
-        self.ledger.conn.execute("UPDATE runs SET sha256 = ? WHERE trace_id = ?", (doc.sha256, trace_id))
         audit("ingest", "reader", "read", {"kind": doc.kind, "sha256": doc.sha256, "chars": len(doc.text)})
 
         inv = parse(doc)

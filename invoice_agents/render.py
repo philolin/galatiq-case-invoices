@@ -120,14 +120,18 @@ def summary(results: list[RunResult]) -> Table:
 
 
 def totals_line(results: list[RunResult]) -> str:
+    """Counts for this run. Files decided by an earlier run are counted apart, so their payments are never reported as new."""
+    earlier = [r for r in results if r.decided_earlier]
+    results = [r for r in results if not r.decided_earlier]
     paid = [r for r in results if r.outcome is Outcome.PAID]
     by_currency: dict[str, Decimal] = {}
     for r in paid:
         by_currency[r.payment["currency"]] = by_currency.get(r.payment["currency"], Decimal(0)) + Decimal(r.payment["amount"])
     paid_text = ", ".join(money(v, k) for k, v in by_currency.items()) or "$0.00"
     n = lambda o: sum(r.outcome is o for r in results)
-    return (f"[green]{n(Outcome.PAID)} paid ({paid_text})[/green] · [red]{n(Outcome.REJECTED)} rejected[/red] · "
+    line = (f"[green]{n(Outcome.PAID)} paid ({paid_text})[/green] · [red]{n(Outcome.REJECTED)} rejected[/red] · "
             f"[yellow]{n(Outcome.HELD)} held for review[/yellow]")
+    return line + (f" · [dim]{len(earlier)} already decided by an earlier run, nothing redone or paid again[/dim]" if earlier else "")
 
 
 def replay(console: Console, run_row, events) -> bool:
