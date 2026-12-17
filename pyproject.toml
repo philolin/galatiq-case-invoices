@@ -1,0 +1,14 @@
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["experiments", "docs", "fixtures"]
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I", "UP", "SIM"]
+# No rule is ignored up front; any ignore added later must be named here with the reason.
+
+[tool.mypy]
+python_version = "3.11"
+check_untyped_defs = true
+warn_unused_ignores = true
+ignore_missing_imports = true
