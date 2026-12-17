@@ -1,0 +1,14 @@
+Subject: Invoice for your records
+
+Hello Acme AP team,
+
+Please find invoice INV-7117 from Precision Prts Ltd., dated March 18, 2026. Payment is due April 18, 2026 (Net 30).
+
+  * 3 x WidgetA @ $250.00 = $750.00
+  * 2 x WidgetB @ $500.00 = $1,000.00
+
+Subtotal $1,750.00, tax $140.00 (8%).
+Total due: $1,890.00
+
+Kind regards,
+Precision Prts Ltd.

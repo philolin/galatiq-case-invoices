@@ -1,0 +1,16 @@
+VENDOR INVOICE
+
+Supplier ............ Acme Industrial Supplies
+Invoice No .......... INV-7109
+Issued .............. March 10, 2026
+Payment due ......... 26 Mar 2026
+Terms ............... Net 15
+
+QTY   DESCRIPTION            UNIT (USD)   EXTENDED
+5     WidgetA                    250.00    1,250.00
+3     WidgetB                    500.00    1,500.00
+12    WidgetA - backorder        250.00    3,000.00
+
+                           Net     5,750.00
+                        Tax 0%         0.00
+              Amount Due (USD)     5,750.00

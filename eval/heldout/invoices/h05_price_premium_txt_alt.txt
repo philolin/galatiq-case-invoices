@@ -1,0 +1,15 @@
+VENDOR INVOICE
+
+Supplier ............ Widgets Inc.
+Invoice No .......... INV-7105
+Issued .............. March 6, 2026
+Payment due ......... 23 Mar 2026
+Terms ............... Net 15
+
+QTY   DESCRIPTION            UNIT (USD)   EXTENDED
+10    WidgetA - expedite fee included     312.50    3,125.00
+5     WidgetB                    500.00    2,500.00
+
+                           Net     5,625.00
+                        Tax 0%         0.00
+              Amount Due (USD)     5,625.00

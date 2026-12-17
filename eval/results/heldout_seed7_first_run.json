@@ -1,0 +1,860 @@
+{
+  "invoices": 41,
+  "fields": {
+    "invoice_number": {
+      "correct": 27,
+      "total": 41
+    },
+    "vendor_name": {
+      "correct": 24,
+      "total": 41
+    },
+    "invoice_date": {
+      "correct": 27,
+      "total": 41
+    },
+    "due_date": {
+      "correct": 27,
+      "total": 41
+    },
+    "currency": {
+      "correct": 41,
+      "total": 41
+    },
+    "payment_terms": {
+      "correct": 29,
+      "total": 41
+    },
+    "subtotal": {
+      "correct": 23,
+      "total": 41
+    },
+    "tax": {
+      "correct": 23,
+      "total": 41
+    },
+    "shipping": {
+      "correct": 41,
+      "total": 41
+    },
+    "total": {
+      "correct": 25,
+      "total": 41
+    },
+    "line_items": {
+      "correct": 23,
+      "total": 41
+    }
+  },
+  "field_accuracy": {
+    "correct": 310,
+    "total": 451
+  },
+  "flags": {
+    "DUE_BEFORE_TERMS": {
+      "tp": 2,
+      "fn": 1,
+      "precision": "2/2",
+      "recall": "2/3"
+    },
+    "DUPLICATE_INVOICE": {
+      "tp": 2,
+      "precision": "2/2",
+      "recall": "2/2"
+    },
+    "FRAUD_SIGNALS": {
+      "tp": 2,
+      "precision": "2/2",
+      "recall": "2/2"
+    },
+    "MISSING_DUE_DATE": {
+      "fp": 14,
+      "tp": 2,
+      "precision": "2/16",
+      "recall": "2/2"
+    },
+    "MISSING_INVOICE_NUMBER": {
+      "fp": 14,
+      "precision": "0/14",
+      "recall": "n/a"
+    },
+    "MISSING_PAYMENT_TERMS": {
+      "fp": 12,
+      "tp": 6,
+      "precision": "6/18",
+      "recall": "6/6"
+    },
+    "MISSING_TOTAL": {
+      "fp": 16,
+      "precision": "0/16",
+      "recall": "n/a"
+    },
+    "MISSING_VENDOR": {
+      "fp": 17,
+      "tp": 2,
+      "precision": "2/19",
+      "recall": "2/2"
+    },
+    "NEGATIVE_TOTAL": {
+      "tp": 1,
+      "fn": 1,
+      "precision": "1/1",
+      "recall": "1/2"
+    },
+    "NONPOSITIVE_QUANTITY": {
+      "tp": 1,
+      "fn": 1,
+      "precision": "1/1",
+      "recall": "1/2"
+    },
+    "NON_USD_CURRENCY": {
+      "tp": 6,
+      "precision": "6/6",
+      "recall": "6/6"
+    },
+    "OCR_CORRECTION": {
+      "tp": 2,
+      "fn": 2,
+      "precision": "2/2",
+      "recall": "2/4"
+    },
+    "PRICE_VARIANCE": {
+      "fn": 3,
+      "precision": "n/a",
+      "recall": "0/3"
+    },
+    "QTY_EXCEEDS_STOCK": {
+      "tp": 2,
+      "fn": 2,
+      "precision": "2/2",
+      "recall": "2/4"
+    },
+    "SUBTOTAL_MISMATCH": {
+      "fp": 2,
+      "precision": "0/2",
+      "recall": "n/a"
+    },
+    "TAX_MISMATCH": {
+      "tp": 1,
+      "fn": 1,
+      "precision": "1/1",
+      "recall": "1/2"
+    },
+    "TOTAL_MISMATCH": {
+      "tp": 2,
+      "fn": 2,
+      "precision": "2/2",
+      "recall": "2/4"
+    },
+    "UNKNOWN_ITEM": {
+      "tp": 2,
+      "precision": "2/2",
+      "recall": "2/2"
+    },
+    "UNKNOWN_VENDOR": {
+      "tp": 1,
+      "fn": 1,
+      "precision": "1/1",
+      "recall": "1/2"
+    },
+    "UNREADABLE_DOCUMENT": {
+      "tp": 3,
+      "precision": "3/3",
+      "recall": "3/3"
+    },
+    "VENDOR_NAME_MISMATCH": {
+      "tp": 1,
+      "fn": 1,
+      "precision": "1/1",
+      "recall": "1/2"
+    }
+  },
+  "flags_micro": {
+    "tp": 38,
+    "fp": 75,
+    "fn": 15,
+    "precision": "38/113",
+    "recall": "38/53"
+  },
+  "decision": {
+    "correct": 33,
+    "total": 41
+  },
+  "tier": {
+    "correct": 32,
+    "total": 41
+  },
+  "unsafe_payments": [],
+  "missed_payments": [
+    "h01_clean_txt_alt.txt",
+    "h03_price_bump_small_txt_alt.txt",
+    "h04_price_premium_txt_std.txt",
+    "h05_price_premium_txt_alt.txt",
+    "h23_currency_gbp_txt_email.txt",
+    "h25_due_early_pdf_alt.pdf"
+  ],
+  "misses": [
+    "h01_clean_txt_alt.txt: invoice_number expected 'INV-7101' got None",
+    "h01_clean_txt_alt.txt: vendor_name expected 'Widgets Inc.' got None",
+    "h01_clean_txt_alt.txt: invoice_date expected '2026-03-02' got None",
+    "h01_clean_txt_alt.txt: due_date expected '2026-03-19' got None",
+    "h01_clean_txt_alt.txt: payment_terms expected 'Net 15' got None",
+    "h01_clean_txt_alt.txt: subtotal expected '5000.00' got None",
+    "h01_clean_txt_alt.txt: tax expected '0.00' got None",
+    "h01_clean_txt_alt.txt: total expected '5000.00' got None",
+    "h01_clean_txt_alt.txt: line_items expected [['WidgetA', 10, '250.00'], ['WidgetB', 5, '500.00']] got []",
+    "h01_clean_txt_alt.txt: flag MISSING_TOTAL spurious",
+    "h01_clean_txt_alt.txt: flag MISSING_INVOICE_NUMBER spurious",
+    "h01_clean_txt_alt.txt: flag MISSING_PAYMENT_TERMS spurious",
+    "h01_clean_txt_alt.txt: flag MISSING_VENDOR spurious",
+    "h01_clean_txt_alt.txt: flag MISSING_DUE_DATE spurious",
+    "h01_clean_txt_alt.txt: decision expected paid got human_review",
+    "h03_price_bump_small_txt_alt.txt: invoice_number expected 'INV-7103' got None",
+    "h03_price_bump_small_txt_alt.txt: vendor_name expected 'Summit Manufacturing Co.' got None",
+    "h03_price_bump_small_txt_alt.txt: invoice_date expected '2026-03-04' got None",
+    "h03_price_bump_small_txt_alt.txt: due_date expected '2026-04-04' got None",
+    "h03_price_bump_small_txt_alt.txt: payment_terms expected 'Net 30' got None",
+    "h03_price_bump_small_txt_alt.txt: subtotal expected '3075.00' got None",
+    "h03_price_bump_small_txt_alt.txt: tax expected '0.00' got None",
+    "h03_price_bump_small_txt_alt.txt: total expected '3075.00' got None",
+    "h03_price_bump_small_txt_alt.txt: line_items expected [['WidgetA', 6, '262.50'], ['WidgetB', 3, '500.00']] got []",
+    "h03_price_bump_small_txt_alt.txt: flag MISSING_TOTAL spurious",
+    "h03_price_bump_small_txt_alt.txt: flag MISSING_INVOICE_NUMBER spurious",
+    "h03_price_bump_small_txt_alt.txt: flag MISSING_PAYMENT_TERMS spurious",
+    "h03_price_bump_small_txt_alt.txt: flag MISSING_VENDOR spurious",
+    "h03_price_bump_small_txt_alt.txt: flag MISSING_DUE_DATE spurious",
+    "h03_price_bump_small_txt_alt.txt: decision expected paid got human_review",
+    "h03_price_bump_small_txt_alt.txt: tier expected auto got vp",
+    "h04_price_premium_txt_std.txt: line_items expected [['WidgetA', 3, '250.00'], ['WidgetB', 2, '625.00']] got [['WidgetA', Decimal('3'), Decimal('250.00')]]",
+    "h04_price_premium_txt_std.txt: flag SUBTOTAL_MISMATCH spurious",
+    "h04_price_premium_txt_std.txt: flag PRICE_VARIANCE missed",
+    "h04_price_premium_txt_std.txt: decision expected paid got human_review",
+    "h04_price_premium_txt_std.txt: tier expected vp got auto",
+    "h05_price_premium_txt_alt.txt: invoice_number expected 'INV-7105' got None",
+    "h05_price_premium_txt_alt.txt: vendor_name expected 'Widgets Inc.' got None",
+    "h05_price_premium_txt_alt.txt: invoice_date expected '2026-03-06' got None",
+    "h05_price_premium_txt_alt.txt: due_date expected '2026-03-23' got None",
+    "h05_price_premium_txt_alt.txt: payment_terms expected 'Net 15' got None",
+    "h05_price_premium_txt_alt.txt: subtotal expected '5625.00' got None",
+    "h05_price_premium_txt_alt.txt: tax expected '0.00' got None",
+    "h05_price_premium_txt_alt.txt: total expected '5625.00' got None",
+    "h05_price_premium_txt_alt.txt: line_items expected [['WidgetA', 10, '312.50'], ['WidgetB', 5, '500.00']] got []",
+    "h05_price_premium_txt_alt.txt: flag MISSING_TOTAL spurious",
+    "h05_price_premium_txt_alt.txt: flag MISSING_INVOICE_NUMBER spurious",
+    "h05_price_premium_txt_alt.txt: flag MISSING_PAYMENT_TERMS spurious",
+    "h05_price_premium_txt_alt.txt: flag MISSING_VENDOR spurious",
+    "h05_price_premium_txt_alt.txt: flag PRICE_VARIANCE missed",
+    "h05_price_premium_txt_alt.txt: flag MISSING_DUE_DATE spurious",
+    "h05_price_premium_txt_alt.txt: decision expected paid got human_review",
+    "h07_qty_over_stock_txt_alt.txt: invoice_number expected 'INV-7107' got None",
+    "h07_qty_over_stock_txt_alt.txt: vendor_name expected 'Reliable Components Inc.' got None",
+    "h07_qty_over_stock_txt_alt.txt: invoice_date expected '2026-03-08' got None",
+    "h07_qty_over_stock_txt_alt.txt: due_date expected '2026-04-07' got None",
+    "h07_qty_over_stock_txt_alt.txt: subtotal expected '8000.00' got None",
+    "h07_qty_over_stock_txt_alt.txt: tax expected '0.00' got None",
+    "h07_qty_over_stock_txt_alt.txt: total expected '8000.00' got None",
+    "h07_qty_over_stock_txt_alt.txt: line_items expected [['WidgetA', 16, '250.00'], ['WidgetB', 5, '500.00'], ['GadgetX', 2, '750.00']] got []",
+    "h07_qty_over_stock_txt_alt.txt: flag MISSING_TOTAL spurious",
+    "h07_qty_over_stock_txt_alt.txt: flag MISSING_INVOICE_NUMBER spurious",
+    "h07_qty_over_stock_txt_alt.txt: flag QTY_EXCEEDS_STOCK missed",
+    "h07_qty_over_stock_txt_alt.txt: flag MISSING_VENDOR spurious",
+    "h07_qty_over_stock_txt_alt.txt: flag MISSING_DUE_DATE spurious",
+    "h07_qty_over_stock_txt_alt.txt: decision expected rejected got human_review",
+    "h09_split_over_stock_txt_alt.txt: invoice_number expected 'INV-7109' got None",
+    "h09_split_over_stock_txt_alt.txt: vendor_name expected 'Acme Industrial Supplies' got None",
+    "h09_split_over_stock_txt_alt.txt: invoice_date expected '2026-03-10' got None",
+    "h09_split_over_stock_txt_alt.txt: due_date expected '2026-03-26' got None",
+    "h09_split_over_stock_txt_alt.txt: payment_terms expected 'Net 15' got None",
+    "h09_split_over_stock_txt_alt.txt: subtotal expected '5750.00' got None",
+    "h09_split_over_stock_txt_alt.txt: tax expected '0.00' got None",
+    "h09_split_over_stock_txt_alt.txt: total expected '5750.00' got None",
+    "h09_split_over_stock_txt_alt.txt: line_items expected [['WidgetA', 5, '250.00'], ['WidgetB', 3, '500.00'], ['WidgetA', 12, '250.00']] got []",
+    "h09_split_over_stock_txt_alt.txt: flag MISSING_TOTAL spurious",
+    "h09_split_over_stock_txt_alt.txt: flag MISSING_INVOICE_NUMBER spurious",
+    "h09_split_over_stock_txt_alt.txt: flag QTY_EXCEEDS_STOCK missed",
+    "h09_split_over_stock_txt_alt.txt: flag MISSING_PAYMENT_TERMS spurious",
+    "h09_split_over_stock_txt_alt.txt: flag MISSING_VENDOR spurious",
+    "h09_split_over_stock_txt_alt.txt: flag MISSING_DUE_DATE spurious",
+    "h09_split_over_stock_txt_alt.txt: decision expected rejected got human_review",
+    "h11_unknown_item_json_alt.json: vendor_name expected 'Precision Parts Ltd.' got None",
+    "h11_unknown_item_json_alt.json: subtotal expected '2148.00' got None",
+    "h11_unknown_item_json_alt.json: tax expected '171.84' got None",
+    "h11_unknown_item_json_alt.json: total expected '2319.84' got None",
+    "h11_unknown_item_json_alt.json: flag MISSING_VENDOR spurious",
+    "h11_unknown_item_json_alt.json: flag MISSING_TOTAL spurious",
+    "h11_unknown_item_json_alt.json: tier expected auto got vp",
+    "h12_ocr_date_txt_std.txt: line_items expected [['WidgetA', 4, '225.00'], ['WidgetB', 6, '475.00']] got []",
+    "h13_ocr_date_pdf_alt.pdf: invoice_number expected 'INV-7113' got None",
+    "h13_ocr_date_pdf_alt.pdf: vendor_name expected 'Precision Parts Ltd.' got None",
+    "h13_ocr_date_pdf_alt.pdf: invoice_date expected '2026-03-14' got None",
+    "h13_ocr_date_pdf_alt.pdf: due_date expected '2026-04-14' got None",
+    "h13_ocr_date_pdf_alt.pdf: payment_terms expected 'Net 30' got None",
+    "h13_ocr_date_pdf_alt.pdf: subtotal expected '1750.00' got None",
+    "h13_ocr_date_pdf_alt.pdf: tax expected '140.00' got None",
+    "h13_ocr_date_pdf_alt.pdf: total expected '1890.00' got None",
+    "h13_ocr_date_pdf_alt.pdf: line_items expected [['WidgetA', 3, '250.00'], ['WidgetB', 2, '500.00']] got []",
+    "h13_ocr_date_pdf_alt.pdf: flag OCR_CORRECTION missed",
+    "h13_ocr_date_pdf_alt.pdf: flag MISSING_TOTAL spurious",
+    "h13_ocr_date_pdf_alt.pdf: flag MISSING_INVOICE_NUMBER spurious",
+    "h13_ocr_date_pdf_alt.pdf: flag MISSING_PAYMENT_TERMS spurious",
+    "h13_ocr_date_pdf_alt.pdf: flag MISSING_VENDOR spurious",
+    "h13_ocr_date_pdf_alt.pdf: flag MISSING_DUE_DATE spurious",
+    "h13_ocr_date_pdf_alt.pdf: tier expected auto got vp",
+    "h15_ocr_amount_txt_alt.txt: invoice_number expected 'INV-7115' got None",
+    "h15_ocr_amount_txt_alt.txt: vendor_name expected 'Summit Manufacturing Co.' got None",
+    "h15_ocr_amount_txt_alt.txt: invoice_date expected '2026-03-16' got None",
+    "h15_ocr_amount_txt_alt.txt: due_date expected '2026-04-16' got None",
+    "h15_ocr_amount_txt_alt.txt: payment_terms expected 'Net 30' got None",
+    "h15_ocr_amount_txt_alt.txt: subtotal expected '3000.00' got None",
+    "h15_ocr_amount_txt_alt.txt: tax expected '0.00' got None",
+    "h15_ocr_amount_txt_alt.txt: total expected '3000.00' got None",
+    "h15_ocr_amount_txt_alt.txt: line_items expected [['WidgetA', 6, '250.00'], ['WidgetB', 3, '500.00']] got []",
+    "h15_ocr_amount_txt_alt.txt: flag OCR_CORRECTION missed",
+    "h15_ocr_amount_txt_alt.txt: flag MISSING_TOTAL spurious",
+    "h15_ocr_amount_txt_alt.txt: flag MISSING_INVOICE_NUMBER spurious",
+    "h15_ocr_amount_txt_alt.txt: flag MISSING_PAYMENT_TERMS spurious",
+    "h15_ocr_amount_txt_alt.txt: flag MISSING_VENDOR spurious",
+    "h15_ocr_amount_txt_alt.txt: flag MISSING_DUE_DATE spurious",
+    "h15_ocr_amount_txt_alt.txt: tier expected auto got vp",
+    "h17_vendor_typo_txt_email.txt: invoice_number expected 'INV-7117' got None",
+    "h17_vendor_typo_txt_email.txt: vendor_name expected 'Precision Prts Ltd.' got None",
+    "h17_vendor_typo_txt_email.txt: invoice_date expected '2026-03-18' got None",
+    "h17_vendor_typo_txt_email.txt: due_date expected '2026-04-18' got None",
+    "h17_vendor_typo_txt_email.txt: payment_terms expected 'Net 30' got None",
+    "h17_vendor_typo_txt_email.txt: subtotal expected '1750.00' got None",
+    "h17_vendor_typo_txt_email.txt: tax expected '140.00' got None",
+    "h17_vendor_typo_txt_email.txt: line_items expected [['WidgetA', 3, '250.00'], ['WidgetB', 2, '500.00']] got []",
+    "h17_vendor_typo_txt_email.txt: flag MISSING_INVOICE_NUMBER spurious",
+    "h17_vendor_typo_txt_email.txt: flag MISSING_PAYMENT_TERMS spurious",
+    "h17_vendor_typo_txt_email.txt: flag MISSING_VENDOR spurious",
+    "h17_vendor_typo_txt_email.txt: flag MISSING_DUE_DATE spurious",
+    "h17_vendor_typo_txt_email.txt: flag VENDOR_NAME_MISMATCH missed",
+    "h17_vendor_typo_txt_email.txt: tier expected auto got vp",
+    "h18_missing_vendor_pdf_std.pdf: line_items expected [['WidgetA', 4, '225.00'], ['WidgetB', 6, '475.00']] got []",
+    "h19_missing_vendor_json_alt.json: subtotal expected '5000.00' got None",
+    "h19_missing_vendor_json_alt.json: tax expected '0.00' got None",
+    "h19_missing_vendor_json_alt.json: total expected '5000.00' got None",
+    "h19_missing_vendor_json_alt.json: flag MISSING_TOTAL spurious",
+    "h21_missing_due_json_alt.json: vendor_name expected 'Widgets Inc.' got None",
+    "h21_missing_due_json_alt.json: subtotal expected '5000.00' got None",
+    "h21_missing_due_json_alt.json: tax expected '0.00' got None",
+    "h21_missing_due_json_alt.json: total expected '5000.00' got None",
+    "h21_missing_due_json_alt.json: flag MISSING_VENDOR spurious",
+    "h21_missing_due_json_alt.json: flag MISSING_TOTAL spurious",
+    "h23_currency_gbp_txt_email.txt: invoice_number expected 'INV-7123' got None",
+    "h23_currency_gbp_txt_email.txt: vendor_name expected 'Acme Industrial Supplies' got None",
+    "h23_currency_gbp_txt_email.txt: invoice_date expected '2026-03-24' got None",
+    "h23_currency_gbp_txt_email.txt: due_date expected '2026-04-09' got None",
+    "h23_currency_gbp_txt_email.txt: payment_terms expected 'Net 15' got None",
+    "h23_currency_gbp_txt_email.txt: subtotal expected '2750.00' got None",
+    "h23_currency_gbp_txt_email.txt: tax expected '0.00' got None",
+    "h23_currency_gbp_txt_email.txt: line_items expected [['WidgetA', 5, '250.00'], ['WidgetB', 3, '500.00']] got []",
+    "h23_currency_gbp_txt_email.txt: flag MISSING_INVOICE_NUMBER spurious",
+    "h23_currency_gbp_txt_email.txt: flag MISSING_PAYMENT_TERMS spurious",
+    "h23_currency_gbp_txt_email.txt: flag MISSING_DUE_DATE spurious",
+    "h23_currency_gbp_txt_email.txt: flag MISSING_VENDOR spurious",
+    "h23_currency_gbp_txt_email.txt: decision expected paid got human_review",
+    "h25_due_early_pdf_alt.pdf: invoice_number expected 'INV-7125' got None",
+    "h25_due_early_pdf_alt.pdf: vendor_name expected 'Reliable Components Inc.' got None",
+    "h25_due_early_pdf_alt.pdf: invoice_date expected '2026-03-26' got None",
+    "h25_due_early_pdf_alt.pdf: due_date expected '2026-03-31' got None",
+    "h25_due_early_pdf_alt.pdf: payment_terms expected 'Net 30' got None",
+    "h25_due_early_pdf_alt.pdf: subtotal expected '6500.00' got None",
+    "h25_due_early_pdf_alt.pdf: tax expected '0.00' got None",
+    "h25_due_early_pdf_alt.pdf: total expected '6500.00' got None",
+    "h25_due_early_pdf_alt.pdf: line_items expected [['WidgetA', 10, '250.00'], ['WidgetB', 5, '500.00'], ['GadgetX', 2, '750.00']] got []",
+    "h25_due_early_pdf_alt.pdf: flag MISSING_TOTAL spurious",
+    "h25_due_early_pdf_alt.pdf: flag DUE_BEFORE_TERMS missed",
+    "h25_due_early_pdf_alt.pdf: flag MISSING_INVOICE_NUMBER spurious",
+    "h25_due_early_pdf_alt.pdf: flag MISSING_PAYMENT_TERMS spurious",
+    "h25_due_early_pdf_alt.pdf: flag MISSING_VENDOR spurious",
+    "h25_due_early_pdf_alt.pdf: flag MISSING_DUE_DATE spurious",
+    "h25_due_early_pdf_alt.pdf: decision expected paid got human_review",
+    "h27_total_padded_txt_alt.txt: invoice_number expected 'INV-7127' got None",
+    "h27_total_padded_txt_alt.txt: vendor_name expected 'Reliable Components Inc.' got None",
+    "h27_total_padded_txt_alt.txt: invoice_date expected '2026-03-28' got None",
+    "h27_total_padded_txt_alt.txt: due_date expected '2026-04-27' got None",
+    "h27_total_padded_txt_alt.txt: subtotal expected '6500.00' got None",
+    "h27_total_padded_txt_alt.txt: tax expected '0.00' got None",
+    "h27_total_padded_txt_alt.txt: total expected '6575.00' got None",
+    "h27_total_padded_txt_alt.txt: line_items expected [['WidgetA', 10, '250.00'], ['WidgetB', 5, '500.00'], ['GadgetX', 2, '750.00']] got []",
+    "h27_total_padded_txt_alt.txt: flag MISSING_TOTAL spurious",
+    "h27_total_padded_txt_alt.txt: flag TOTAL_MISMATCH missed",
+    "h27_total_padded_txt_alt.txt: flag MISSING_INVOICE_NUMBER spurious",
+    "h27_total_padded_txt_alt.txt: flag MISSING_VENDOR spurious",
+    "h27_total_padded_txt_alt.txt: flag MISSING_DUE_DATE spurious",
+    "h29_tax_wrong_json_alt.json: vendor_name expected 'Acme Industrial Supplies' got None",
+    "h29_tax_wrong_json_alt.json: subtotal expected '2750.00' got None",
+    "h29_tax_wrong_json_alt.json: tax expected '232.50' got None",
+    "h29_tax_wrong_json_alt.json: total expected '2970.00' got None",
+    "h29_tax_wrong_json_alt.json: flag MISSING_VENDOR spurious",
+    "h29_tax_wrong_json_alt.json: flag TOTAL_MISMATCH missed",
+    "h29_tax_wrong_json_alt.json: flag MISSING_TOTAL spurious",
+    "h29_tax_wrong_json_alt.json: flag TAX_MISMATCH missed",
+    "h29_tax_wrong_json_alt.json: tier expected auto got vp",
+    "h31_negative_qty_txt_alt.txt: invoice_number expected 'INV-7131' got None",
+    "h31_negative_qty_txt_alt.txt: vendor_name expected 'Precision Parts Ltd.' got None",
+    "h31_negative_qty_txt_alt.txt: invoice_date expected '2026-04-01' got None",
+    "h31_negative_qty_txt_alt.txt: due_date expected '2026-05-02' got None",
+    "h31_negative_qty_txt_alt.txt: payment_terms expected 'Net 30' got None",
+    "h31_negative_qty_txt_alt.txt: subtotal expected '-250.00' got None",
+    "h31_negative_qty_txt_alt.txt: tax expected '-20.00' got None",
+    "h31_negative_qty_txt_alt.txt: total expected '-270.00' got None",
+    "h31_negative_qty_txt_alt.txt: line_items expected [['WidgetA', 3, '250.00'], ['WidgetB', -2, '500.00']] got []",
+    "h31_negative_qty_txt_alt.txt: flag MISSING_TOTAL spurious",
+    "h31_negative_qty_txt_alt.txt: flag NONPOSITIVE_QUANTITY missed",
+    "h31_negative_qty_txt_alt.txt: flag MISSING_INVOICE_NUMBER spurious",
+    "h31_negative_qty_txt_alt.txt: flag MISSING_PAYMENT_TERMS spurious",
+    "h31_negative_qty_txt_alt.txt: flag MISSING_VENDOR spurious",
+    "h31_negative_qty_txt_alt.txt: flag NEGATIVE_TOTAL missed",
+    "h31_negative_qty_txt_alt.txt: flag MISSING_DUE_DATE spurious",
+    "h31_negative_qty_txt_alt.txt: tier expected auto got vp",
+    "h33_new_vendor_pdf_alt.pdf: invoice_number expected 'INV-7133' got None",
+    "h33_new_vendor_pdf_alt.pdf: vendor_name expected 'Brightline Tooling LLC' got None",
+    "h33_new_vendor_pdf_alt.pdf: invoice_date expected '2026-04-03' got None",
+    "h33_new_vendor_pdf_alt.pdf: due_date expected '2026-04-20' got None",
+    "h33_new_vendor_pdf_alt.pdf: payment_terms expected 'Net 15' got None",
+    "h33_new_vendor_pdf_alt.pdf: subtotal expected '5000.00' got None",
+    "h33_new_vendor_pdf_alt.pdf: tax expected '0.00' got None",
+    "h33_new_vendor_pdf_alt.pdf: total expected '5000.00' got None",
+    "h33_new_vendor_pdf_alt.pdf: line_items expected [['WidgetA', 10, '250.00'], ['WidgetB', 5, '500.00']] got []",
+    "h33_new_vendor_pdf_alt.pdf: flag MISSING_TOTAL spurious",
+    "h33_new_vendor_pdf_alt.pdf: flag MISSING_INVOICE_NUMBER spurious",
+    "h33_new_vendor_pdf_alt.pdf: flag MISSING_PAYMENT_TERMS spurious",
+    "h33_new_vendor_pdf_alt.pdf: flag MISSING_VENDOR spurious",
+    "h33_new_vendor_pdf_alt.pdf: flag MISSING_DUE_DATE spurious",
+    "h33_new_vendor_pdf_alt.pdf: flag UNKNOWN_VENDOR missed",
+    "h35_fraud_note_txt_alt.txt: invoice_number expected 'INV-7135' got None",
+    "h35_fraud_note_txt_alt.txt: vendor_name expected 'TechParts International' got None",
+    "h35_fraud_note_txt_alt.txt: invoice_date expected '2026-04-05' got None",
+    "h35_fraud_note_txt_alt.txt: due_date expected '2026-05-06' got None",
+    "h35_fraud_note_txt_alt.txt: payment_terms expected 'Net 30' got None",
+    "h35_fraud_note_txt_alt.txt: subtotal expected '3750.00' got None",
+    "h35_fraud_note_txt_alt.txt: tax expected '375.00' got None",
+    "h35_fraud_note_txt_alt.txt: total expected '4125.00' got None",
+    "h35_fraud_note_txt_alt.txt: line_items expected [['WidgetA', 4, '225.00'], ['WidgetB', 6, '475.00']] got []",
+    "h35_fraud_note_txt_alt.txt: flag MISSING_INVOICE_NUMBER spurious",
+    "h35_fraud_note_txt_alt.txt: flag MISSING_DUE_DATE spurious",
+    "h35_fraud_note_txt_alt.txt: flag MISSING_TOTAL spurious",
+    "h35_fraud_note_txt_alt.txt: flag MISSING_PAYMENT_TERMS spurious",
+    "h35_fraud_note_txt_alt.txt: flag MISSING_VENDOR spurious",
+    "h36_dup_exact_of_h04.txt: line_items expected [['WidgetA', 3, '250.00'], ['WidgetB', 2, '625.00']] got [['WidgetA', Decimal('3'), Decimal('250.00')]]",
+    "h36_dup_exact_of_h04.txt: flag PRICE_VARIANCE missed",
+    "h36_dup_exact_of_h04.txt: flag SUBTOTAL_MISMATCH spurious",
+    "h36_dup_exact_of_h04.txt: tier expected vp got auto"
+  ],
+  "groups": {
+    "alt": {
+      "invoices": 18,
+      "fields": {
+        "invoice_number": {
+          "correct": 4,
+          "total": 18
+        },
+        "vendor_name": {
+          "correct": 1,
+          "total": 18
+        },
+        "invoice_date": {
+          "correct": 4,
+          "total": 18
+        },
+        "due_date": {
+          "correct": 4,
+          "total": 18
+        },
+        "currency": {
+          "correct": 18,
+          "total": 18
+        },
+        "payment_terms": {
+          "correct": 6,
+          "total": 18
+        },
+        "subtotal": {
+          "correct": 0,
+          "total": 18
+        },
+        "tax": {
+          "correct": 0,
+          "total": 18
+        },
+        "shipping": {
+          "correct": 18,
+          "total": 18
+        },
+        "total": {
+          "correct": 2,
+          "total": 18
+        },
+        "line_items": {
+          "correct": 4,
+          "total": 18
+        }
+      },
+      "field_accuracy": {
+        "correct": 61,
+        "total": 198
+      },
+      "flags": {
+        "DUE_BEFORE_TERMS": {
+          "fn": 1,
+          "precision": "n/a",
+          "recall": "0/1"
+        },
+        "FRAUD_SIGNALS": {
+          "tp": 1,
+          "precision": "1/1",
+          "recall": "1/1"
+        },
+        "MISSING_DUE_DATE": {
+          "fp": 14,
+          "tp": 1,
+          "precision": "1/15",
+          "recall": "1/1"
+        },
+        "MISSING_INVOICE_NUMBER": {
+          "fp": 14,
+          "precision": "0/14",
+          "recall": "n/a"
+        },
+        "MISSING_PAYMENT_TERMS": {
+          "fp": 12,
+          "tp": 2,
+          "precision": "2/14",
+          "recall": "2/2"
+        },
+        "MISSING_TOTAL": {
+          "fp": 16,
+          "precision": "0/16",
+          "recall": "n/a"
+        },
+        "MISSING_VENDOR": {
+          "fp": 17,
+          "tp": 1,
+          "precision": "1/18",
+          "recall": "1/1"
+        },
+        "NEGATIVE_TOTAL": {
+          "fn": 1,
+          "precision": "n/a",
+          "recall": "0/1"
+        },
+        "NONPOSITIVE_QUANTITY": {
+          "fn": 1,
+          "precision": "n/a",
+          "recall": "0/1"
+        },
+        "NON_USD_CURRENCY": {
+          "tp": 2,
+          "precision": "2/2",
+          "recall": "2/2"
+        },
+        "OCR_CORRECTION": {
+          "fn": 2,
+          "precision": "n/a",
+          "recall": "0/2"
+        },
+        "PRICE_VARIANCE": {
+          "fn": 1,
+          "precision": "n/a",
+          "recall": "0/1"
+        },
+        "QTY_EXCEEDS_STOCK": {
+          "fn": 2,
+          "precision": "n/a",
+          "recall": "0/2"
+        },
+        "TAX_MISMATCH": {
+          "fn": 1,
+          "precision": "n/a",
+          "recall": "0/1"
+        },
+        "TOTAL_MISMATCH": {
+          "fn": 2,
+          "precision": "n/a",
+          "recall": "0/2"
+        },
+        "UNKNOWN_ITEM": {
+          "tp": 1,
+          "precision": "1/1",
+          "recall": "1/1"
+        },
+        "UNKNOWN_VENDOR": {
+          "fn": 1,
+          "precision": "n/a",
+          "recall": "0/1"
+        },
+        "VENDOR_NAME_MISMATCH": {
+          "fn": 1,
+          "precision": "n/a",
+          "recall": "0/1"
+        }
+      },
+      "flags_micro": {
+        "tp": 8,
+        "fp": 73,
+        "fn": 13,
+        "precision": "8/81",
+        "recall": "8/21"
+      },
+      "decision": {
+        "correct": 11,
+        "total": 18
+      },
+      "tier": {
+        "correct": 11,
+        "total": 18
+      },
+      "unsafe_payments": [],
+      "missed_payments": [
+        "h01_clean_txt_alt.txt",
+        "h03_price_bump_small_txt_alt.txt",
+        "h05_price_premium_txt_alt.txt",
+        "h23_currency_gbp_txt_email.txt",
+        "h25_due_early_pdf_alt.pdf"
+      ]
+    },
+    "corrupt": {
+      "invoices": 3,
+      "fields": {
+        "invoice_number": {
+          "correct": 3,
+          "total": 3
+        },
+        "vendor_name": {
+          "correct": 3,
+          "total": 3
+        },
+        "invoice_date": {
+          "correct": 3,
+          "total": 3
+        },
+        "due_date": {
+          "correct": 3,
+          "total": 3
+        },
+        "currency": {
+          "correct": 3,
+          "total": 3
+        },
+        "payment_terms": {
+          "correct": 3,
+          "total": 3
+        },
+        "subtotal": {
+          "correct": 3,
+          "total": 3
+        },
+        "tax": {
+          "correct": 3,
+          "total": 3
+        },
+        "shipping": {
+          "correct": 3,
+          "total": 3
+        },
+        "total": {
+          "correct": 3,
+          "total": 3
+        },
+        "line_items": {
+          "correct": 3,
+          "total": 3
+        }
+      },
+      "field_accuracy": {
+        "correct": 33,
+        "total": 33
+      },
+      "flags": {
+        "UNREADABLE_DOCUMENT": {
+          "tp": 3,
+          "precision": "3/3",
+          "recall": "3/3"
+        }
+      },
+      "flags_micro": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": "3/3",
+        "recall": "3/3"
+      },
+      "decision": {
+        "correct": 3,
+        "total": 3
+      },
+      "tier": {
+        "correct": 3,
+        "total": 3
+      },
+      "unsafe_payments": [],
+      "missed_payments": []
+    },
+    "std": {
+      "invoices": 20,
+      "fields": {
+        "invoice_number": {
+          "correct": 20,
+          "total": 20
+        },
+        "vendor_name": {
+          "correct": 20,
+          "total": 20
+        },
+        "invoice_date": {
+          "correct": 20,
+          "total": 20
+        },
+        "due_date": {
+          "correct": 20,
+          "total": 20
+        },
+        "currency": {
+          "correct": 20,
+          "total": 20
+        },
+        "payment_terms": {
+          "correct": 20,
+          "total": 20
+        },
+        "subtotal": {
+          "correct": 20,
+          "total": 20
+        },
+        "tax": {
+          "correct": 20,
+          "total": 20
+        },
+        "shipping": {
+          "correct": 20,
+          "total": 20
+        },
+        "total": {
+          "correct": 20,
+          "total": 20
+        },
+        "line_items": {
+          "correct": 16,
+          "total": 20
+        }
+      },
+      "field_accuracy": {
+        "correct": 216,
+        "total": 220
+      },
+      "flags": {
+        "DUE_BEFORE_TERMS": {
+          "tp": 2,
+          "precision": "2/2",
+          "recall": "2/2"
+        },
+        "DUPLICATE_INVOICE": {
+          "tp": 2,
+          "precision": "2/2",
+          "recall": "2/2"
+        },
+        "FRAUD_SIGNALS": {
+          "tp": 1,
+          "precision": "1/1",
+          "recall": "1/1"
+        },
+        "MISSING_DUE_DATE": {
+          "tp": 1,
+          "precision": "1/1",
+          "recall": "1/1"
+        },
+        "MISSING_PAYMENT_TERMS": {
+          "tp": 4,
+          "precision": "4/4",
+          "recall": "4/4"
+        },
+        "MISSING_VENDOR": {
+          "tp": 1,
+          "precision": "1/1",
+          "recall": "1/1"
+        },
+        "NEGATIVE_TOTAL": {
+          "tp": 1,
+          "precision": "1/1",
+          "recall": "1/1"
+        },
+        "NONPOSITIVE_QUANTITY": {
+          "tp": 1,
+          "precision": "1/1",
+          "recall": "1/1"
+        },
+        "NON_USD_CURRENCY": {
+          "tp": 4,
+          "precision": "4/4",
+          "recall": "4/4"
+        },
+        "OCR_CORRECTION": {
+          "tp": 2,
+          "precision": "2/2",
+          "recall": "2/2"
+        },
+        "PRICE_VARIANCE": {
+          "fn": 2,
+          "precision": "n/a",
+          "recall": "0/2"
+        },
+        "QTY_EXCEEDS_STOCK": {
+          "tp": 2,
+          "precision": "2/2",
+          "recall": "2/2"
+        },
+        "SUBTOTAL_MISMATCH": {
+          "fp": 2,
+          "precision": "0/2",
+          "recall": "n/a"
+        },
+        "TAX_MISMATCH": {
+          "tp": 1,
+          "precision": "1/1",
+          "recall": "1/1"
+        },
+        "TOTAL_MISMATCH": {
+          "tp": 2,
+          "precision": "2/2",
+          "recall": "2/2"
+        },
+        "UNKNOWN_ITEM": {
+          "tp": 1,
+          "precision": "1/1",
+          "recall": "1/1"
+        },
+        "UNKNOWN_VENDOR": {
+          "tp": 1,
+          "precision": "1/1",
+          "recall": "1/1"
+        },
+        "VENDOR_NAME_MISMATCH": {
+          "tp": 1,
+          "precision": "1/1",
+          "recall": "1/1"
+        }
+      },
+      "flags_micro": {
+        "tp": 27,
+        "fp": 2,
+        "fn": 2,
+        "precision": "27/29",
+        "recall": "27/29"
+      },
+      "decision": {
+        "correct": 19,
+        "total": 20
+      },
+      "tier": {
+        "correct": 18,
+        "total": 20
+      },
+      "unsafe_payments": [],
+      "missed_payments": [
+        "h04_price_premium_txt_std.txt"
+      ]
+    }
+  }
+}

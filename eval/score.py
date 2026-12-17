@@ -39,7 +39,7 @@ def _norm(field: str, value):
 def predicted(r: RunResult) -> dict:
     inv = r.invoice
     if inv is None:
-        return {f: None for f in FIELDS}
+        return {**{f: None for f in FIELDS}, "line_items": []}
     d = {f: getattr(inv, f) for f in FIELDS if f != "line_items"}
     d["invoice_date"] = str(inv.invoice_date) if inv.invoice_date else None
     d["due_date"] = str(inv.due_date) if inv.due_date else None
@@ -53,6 +53,7 @@ def score(gold: list[dict], results: list[RunResult]) -> dict:
     flag_counts: dict[str, Counter] = defaultdict(Counter)
     decision = [0, 0]
     tier = [0, 0]
+    unsafe_payments, missed_payments = [], []
     misses = []
     for g in gold:
         r = by_file[g["file"]]
@@ -69,6 +70,10 @@ def score(gold: list[dict], results: list[RunResult]) -> dict:
             flag_counts[code][key] += 1
             if key != "tp":
                 misses.append(f"{g['file']}: flag {code} {'missed' if key == 'fn' else 'spurious'}")
+        if r.outcome.value == "paid" and g["decision"] != "paid":
+            unsafe_payments.append(g["file"])
+        if g["decision"] == "paid" and r.outcome.value != "paid":
+            missed_payments.append(g["file"])
         decision[0] += r.outcome.value == g["decision"]
         decision[1] += 1
         tier[0] += (r.tier.value if r.tier else None) == g["tier"]
@@ -92,6 +97,8 @@ def score(gold: list[dict], results: list[RunResult]) -> dict:
                         "precision": _ratio(total["tp"], total["tp"] + total["fp"]), "recall": _ratio(total["tp"], total["tp"] + total["fn"])},
         "decision": {"correct": decision[0], "total": decision[1]},
         "tier": {"correct": tier[0], "total": tier[1]},
+        "unsafe_payments": unsafe_payments,
+        "missed_payments": missed_payments,
         "misses": misses,
     }
 
@@ -117,6 +124,18 @@ def report(s: dict, title: str) -> None:
     con.print(f"Invoices: {s['invoices']}   Field accuracy: {fa['correct']}/{fa['total']} ({_pct(f'{fa['correct']}/{fa['total']}').strip()})   "
               f"Flags micro P/R: {s['flags_micro']['precision']} ({_pct(s['flags_micro']['precision']).strip()}) / {s['flags_micro']['recall']} ({_pct(s['flags_micro']['recall']).strip()})   "
               f"Tier: {s['tier']['correct']}/{s['tier']['total']}   Decision: {s['decision']['correct']}/{s['decision']['total']}")
+    con.print(f"Payment safety: {len(s['unsafe_payments'])} paid that should not have been {s['unsafe_payments'] or ''}   "
+              f"{len(s['missed_payments'])} payable invoices not paid (sent to review/rejected) {s['missed_payments'] or ''}")
+    if s.get("groups"):
+        g = Table(title="By layout family")
+        for c in ("group", "invoices", "field accuracy", "flag precision", "flag recall", "decision", "unsafe paid", "missed pay"):
+            g.add_column(c, justify="left" if c == "group" else "right")
+        for name, sub in s["groups"].items():
+            fa = f"{sub['field_accuracy']['correct']}/{sub['field_accuracy']['total']}"
+            g.add_row(name, str(sub["invoices"]), f"{fa} {_pct(fa)}", f"{sub['flags_micro']['precision']} {_pct(sub['flags_micro']['precision'])}",
+                      f"{sub['flags_micro']['recall']} {_pct(sub['flags_micro']['recall'])}", f"{sub['decision']['correct']}/{sub['decision']['total']}",
+                      str(len(sub["unsafe_payments"])), str(len(sub["missed_payments"])))
+        con.print(g)
     t = Table(title="Extraction accuracy by field")
     t.add_column("field")
     t.add_column("correct", justify="right")
@@ -141,7 +160,11 @@ def run(gold_path: Path, invoices: Path, llm_mode: str, inventory: Path) -> tupl
     with tempfile.TemporaryDirectory() as tmp:
         pipeline = Pipeline(Reference(inventory), Ledger(Path(tmp) / "score.db"), make_llm(llm_mode))
         results = pipeline.run_batch([invoices / g["file"] for g in gold])
-    return score(gold, results), results
+    s = score(gold, results)
+    groups = sorted({g["layout"] for g in gold if "layout" in g})
+    if groups:
+        s["groups"] = {name: {k: v for k, v in score([g for g in gold if g.get("layout") == name], results).items() if k != "misses"} for name in groups}
+    return s, results
 
 
 def main() -> None:

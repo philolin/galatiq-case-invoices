@@ -1,0 +1,15 @@
+VENDOR INVOICE
+
+Supplier ............ Widgets Inc.
+Invoice No .......... INV-7101
+Issued .............. March 2, 2026
+Payment due ......... 19 Mar 2026
+Terms ............... Net 15
+
+QTY   DESCRIPTION            UNIT (USD)   EXTENDED
+10    WidgetA                    250.00    2,500.00
+5     WidgetB                    500.00    2,500.00
+
+                           Net     5,000.00
+                        Tax 0%         0.00
+              Amount Due (USD)     5,000.00

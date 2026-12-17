@@ -1,0 +1,29 @@
+{
+  "invoice_id": "INV-7129",
+  "supplier": {
+    "legal_name": "Acme Industrial Supplies"
+  },
+  "issued": "2026-03-30",
+  "payment_due": "2026-04-15",
+  "ccy": "USD",
+  "lines": [
+    {
+      "sku": "WidgetA",
+      "qty": 5,
+      "price": "250.00",
+      "ext": "1250.00"
+    },
+    {
+      "sku": "WidgetB",
+      "qty": 3,
+      "price": "500.00",
+      "ext": "1500.00"
+    }
+  ],
+  "amounts": {
+    "net": "2750.00",
+    "vat": "232.50",
+    "gross": "2970.00"
+  },
+  "terms": "Net 15"
+}

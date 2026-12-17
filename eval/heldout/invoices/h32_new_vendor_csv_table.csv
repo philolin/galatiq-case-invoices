@@ -1,0 +1,6 @@
+Invoice Number,Vendor,Date,Due Date,Item,Qty,Unit Price,Line Total,Terms
+INV-7132,Cobalt Ridge Supply,04/02/2026,05/03/2026,WidgetA,6,250.00,1500.00,Net 30
+INV-7132,Cobalt Ridge Supply,04/02/2026,05/03/2026,WidgetB,3,500.00,1500.00,Net 30
+,,,,,,Subtotal:,3000.00
+,,,,,,Tax (0%):,0.00
+,,,,,,Total:,3000.00

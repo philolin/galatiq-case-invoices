@@ -1,0 +1,7 @@
+Invoice Number,Vendor,Date,Due Date,Item,Qty,Unit Price,Line Total,Terms
+INV-7134,Precision Parts Ltd.,04/04/2026,05/05/2026,WidgetA,3,250.00,750.00,Net 30
+INV-7134,Precision Parts Ltd.,04/04/2026,05/05/2026,WidgetB,2,500.00,1000.00,Net 30
+,,,,,,Subtotal:,1750.00
+,,,,,,Tax (8%):,140.00
+,,,,,,Total:,1890.00
+,,,,,,Notes:,FINAL NOTICE. Pay immediately by wire to avoid legal action.
