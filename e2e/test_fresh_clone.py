@@ -55,7 +55,7 @@ def test_run_sh_on_a_fresh_clone_shows_every_invoice_with_the_expected_decision(
             out.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=out / "dashboard_top.png")
             page.screenshot(path=out / "dashboard_full.png", full_page=True)
-            for name, file in (("rejected", "invoice_1003.txt"), ("paid", "invoice_1015.csv")):
+            for name, file in (("rejected", "invoice_1003.txt"), ("paid", "invoice_1015.csv"), ("held", "invoice_1012.pdf")):
                 card = page.locator(f"article.inv[data-file='{file}']")
                 card.locator("summary").click()
                 card.screenshot(path=out / f"dashboard_{name}_card.png")

@@ -165,7 +165,7 @@ def _items(inv: Invoice, ref: Reference) -> list[Flag]:
         names = [sku for sku, _, _ in short]
         skus = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
         out.append(Flag(code=F.QTY_EXCEEDS_STOCK, field="line_items", message="More is billed than inventory holds: " + "; ".join(parts),
-                        action=f"Check the {skus} quantity against the purchase order and with the warehouse before paying. If fewer were ordered or delivered, ask the vendor to correct the invoice.",
+                        action=f"Check the {skus} {'quantity' if len(names) == 1 else 'quantities'} against the purchase order and with the warehouse before paying. If fewer were ordered or delivered, ask the vendor to correct the invoice.",
                         evidence={"short": [{"sku": sku, "billed": str(qty), "stock": stock, "lines": lines_by_sku[sku]} for sku, qty, stock in short]}))
     return out
 
