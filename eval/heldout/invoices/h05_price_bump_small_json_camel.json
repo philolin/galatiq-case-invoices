@@ -1,0 +1,25 @@
+{
+  "invoiceNumber": "INV-7105",
+  "vendorName": "Widgets Inc.",
+  "invoiceDate": "2026-03-06",
+  "dueDate": "2026-03-23",
+  "currencyCode": "USD",
+  "paymentTerms": "Net 15",
+  "items": [
+    {
+      "productCode": "WidgetA",
+      "quantity": 10,
+      "unitPrice": 262.5,
+      "lineTotal": 2625.0
+    },
+    {
+      "productCode": "WidgetB",
+      "quantity": 5,
+      "unitPrice": 500.0,
+      "lineTotal": 2500.0
+    }
+  ],
+  "subTotal": 5125.0,
+  "taxTotal": 0.0,
+  "grandTotal": 5125.0
+}

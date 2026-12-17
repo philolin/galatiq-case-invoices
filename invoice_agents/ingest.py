@@ -141,15 +141,15 @@ _KEYS = {
     "invoice_number": ["invoice_number", "invoice_no", "invoice_num", "invoice_id", "invoice", "number", "inv_no"],
     "revision": ["revision", "rev", "version"],
     "vendor": ["vendor", "vendor_name", "supplier", "seller", "from", "payee"],
-    "invoice_date": ["date", "invoice_date", "issue_date", "issued", "inv_date"],
+    "invoice_date": ["date", "invoice_date", "issue_date", "issued", "inv_date", "issued_on"],
     "due_date": ["due_date", "due", "payment_due", "due_by"],
     "line_items": ["line_items", "items", "lines", "line_item"],
-    "subtotal": ["subtotal", "sub_total"],
+    "subtotal": ["subtotal", "sub_total", "net", "net_amount", "net_total"],
     "tax_rate": ["tax_rate", "vat_rate"],
     "tax": ["tax_amount", "tax", "vat", "sales_tax"],
     "shipping": ["shipping", "freight", "delivery"],
-    "total": ["total", "total_amount", "amount_due", "grand_total", "total_due", "balance_due"],
-    "currency": ["currency", "currency_code"],
+    "total": ["total", "total_amount", "amount_due", "grand_total", "total_due", "balance_due", "gross", "gross_amount"],
+    "currency": ["currency", "currency_code", "ccy"],
     "payment_terms": ["payment_terms", "terms"],
     "notes": ["notes", "note", "memo"],
 }
@@ -157,7 +157,7 @@ _ITEM_KEYS = {
     "description": ["item", "name", "description", "sku", "product", "part"],
     "quantity": ["quantity", "qty", "units"],
     "unit_price": ["unit_price", "price", "rate", "unit_cost"],
-    "amount": ["amount", "line_total", "total", "extended"],
+    "amount": ["amount", "line_total", "total", "extended", "ext"],
     "note": ["note", "notes", "comment"],
 }
 
@@ -174,13 +174,25 @@ def _pick(d: dict, names: list[str]) -> Any:
     return None
 
 
+def _flatten(d: dict) -> dict:
+    """Lift keys out of nested sections ({"amounts": {"gross": ...}}) without overwriting top-level keys.
+    The vendor block stays nested because its 'name' would collide."""
+    out = dict(d)
+    for key, value in d.items():
+        if isinstance(value, dict) and _canon(key) not in _KEYS["vendor"]:
+            for k, v in value.items():
+                out.setdefault(k, v)
+    return out
+
+
 def _from_mapping(d: dict, items: list[dict], text: str, confidence: float) -> Invoice:
+    d = _flatten(d)
     b = _Builder(confidence)
     b.text("invoice_number", _pick(d, _KEYS["invoice_number"]), norm.invoice_number)
     b.text("revision", _pick(d, _KEYS["revision"]))
     vendor = _pick(d, _KEYS["vendor"])
     if isinstance(vendor, dict):
-        b.text("vendor_name", vendor.get("name"))
+        b.text("vendor_name", _pick(vendor, ["name", "legal_name", "company", "company_name", "display_name"]))
         b.text("vendor_address", vendor.get("address"))
     else:
         b.text("vendor_name", vendor)
@@ -273,11 +285,11 @@ def parse_xml(doc: Document) -> Invoice:
 _LABELS = {
     "invoice_number": ["invoice number", "invoice no", "invoice num", "inv no", "inv", "invoice", "inv #", "invoice #", "invoice id"],
     "vendor_name": ["vendor", "vndr", "supplier", "from", "bill from", "seller", "vendor name"],
-    "invoice_date": ["date", "dt", "invoice date", "issue date", "inv date", "date issued"],
+    "invoice_date": ["date", "dt", "invoice date", "issue date", "inv date", "date issued", "issued", "issued on"],
     "due_date": ["due date", "due dt", "due", "payment due", "due by", "pay by"],
     "payment_terms": ["payment terms", "pymnt terms", "terms", "pmt terms", "pay terms"],
     "total": ["total", "total amount", "amt", "amount", "grand total", "amount due", "total due", "balance due", "invoice total"],
-    "subtotal": ["subtotal", "sub total", "sub-total"],
+    "subtotal": ["subtotal", "sub total", "sub-total", "net", "net amount", "net total"],
     "tax": ["tax", "sales tax", "vat", "gst"],
     "shipping": ["shipping", "freight", "delivery", "s&h", "shipping & handling"],
     "currency": ["currency"],
@@ -287,17 +299,23 @@ _LABEL_INDEX = {label: name for name, labels in _LABELS.items() for label in lab
 _KNOWN_LABEL_RE = r"(?:invoice(?: number| no\.?| #)?|vendor|date|due(?: date)?|terms|payment terms|currency)"
 _SEGMENT_SPLIT = re.compile(rf"\s{{2,}}(?={_KNOWN_LABEL_RE}\s*:)", re.I)
 _LABEL_VALUE = re.compile(r"^\s*(?P<label>[A-Za-z][A-Za-z .#&\-]{0,28}?)\s*(?P<paren>\([^)]*\))?\s*:\s*(?P<value>.*\S)\s*$")
+_LEADER_VALUE = re.compile(r"^\s*(?P<label>[A-Za-z][A-Za-z .#&\-]{0,28}?)\s*(?P<paren>\([^)]*\))?\s*\.{3,}\s*(?P<value>.*\S)\s*$")
+_SPACED_VALUE = re.compile(r"^\s*(?P<label>[A-Za-z][A-Za-z #&\-]{0,28}?)\s*(?P<paren>\([^)]*\))?\s{2,}(?P<value>\S.*?)\s*$")
 
-_NUM = r"[$€£]?\s?[\d,]*[\dOolI][\d,.OolI]*"
+_NUM = r"(?:[A-Z]{3}\s?)?[$€£]?\s?[\d,]*[\dOolI][\d,.OolI]*"
 _ITEM_PATTERNS = [
     re.compile(rf"^\s*[-•*]?\s*(?P<desc>[A-Za-z][\w ()\-./&]*?)\s+qty:?\s*(?P<qty>-?[\d,]+)\s+(?:unit\s*price:?\s*|@\s*)(?P<price>{_NUM})(?:\s*(?:ea|each))?\s*$", re.I),
     re.compile(rf"^\s*[-•*]?\s*(?P<desc>[A-Za-z][\w ()\-./&]*?)\s+[x×](?P<qty>\d+)\s+(?P<price>{_NUM})(?:\s*(?:ea|each))?\s*$", re.I),
     re.compile(rf"^\s*[-•*]?\s*(?P<desc>[A-Za-z][\w ()\-./&]*?)\s+(?P<qty>-?\d+)\s+(?P<price>{_NUM})(?:\s+(?P<amount>{_NUM}))?(?:\s+(?P<note>[A-Za-z][\w .\-]*))?\s*$"),
+    # quantity first: '10  WidgetA - backorder  250.00  2,500.00' and '3 x WidgetA @ $250.00 = $750.00'
+    re.compile(rf"^\s*[-•*]?\s*(?P<qty>-?\d+)\s+(?P<desc>[A-Za-z][\w ()\-–./&]*?)\s+(?P<price>{_NUM})\s+(?P<amount>{_NUM})\s*$"),
+    re.compile(rf"^\s*[-•*]?\s*(?P<qty>-?\d+)\s*[x×]\s*(?P<desc>[A-Za-z][\w\-./&]*?)\s*@\s*(?P<price>{_NUM})(?:\s*(?:ea|each))?(?:\s*=\s*(?P<amount>{_NUM}))?(?:\s*\((?P<note>[^)]*)\))?\s*$"),
 ]
 
 
 def _label_name(label: str) -> str | None:
-    key = re.sub(r"[^a-z#& ]", "", label.lower()).strip()
+    key = re.sub(r"\(.*?\)", "", label.lower())
+    key = re.sub(r"[^a-z#& ]", "", key).strip()
     key = re.sub(r"\s+", " ", key)
     if key in _LABEL_INDEX:
         return _LABEL_INDEX[key]
@@ -325,7 +343,7 @@ def parse_text(doc: Document) -> Invoice:
             b.line(item["desc"], item["qty"], item.get("price"), item.get("amount"), item.get("note"))
             continue
         for segment in _SEGMENT_SPLIT.split(line):
-            lv = _LABEL_VALUE.match(segment)
+            lv = _LABEL_VALUE.match(segment) or _LEADER_VALUE.match(segment) or _SPACED_VALUE.match(segment)
             if not lv:
                 continue
             name = _label_name(lv.group("label"))
@@ -337,10 +355,12 @@ def parse_text(doc: Document) -> Invoice:
             if name == "invoice_number" and not re.search(r"\d", value):
                 continue
             if name == "tax":
-                pct = re.search(r"([\d.]+)\s*%", lv.group("paren") or "")
+                pct = re.search(r"([\d.]+)\s*%", (lv.group("paren") or "") + lv.group("label"))
                 if pct:
                     b.inv.tax_rate = norm.rate(pct.group(1) + "%")
             _assign_text_field(b, name, value, seen)
+    if b.inv.payment_terms is None and (m := re.search(r"\bnet\s?(\d{1,3})\b", text, re.I)):
+        b.text("payment_terms", m.group(0), norm.payment_terms)
     _default_currency(b, text)
     return b.finish()
 

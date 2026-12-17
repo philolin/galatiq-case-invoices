@@ -8,8 +8,8 @@ Currency: EUR
 
 Item                Qty     Unit Price      Amount
 --------------------------------------------------
-WidgetA             4       EUR 225.00      EUR 900.00
-WidgetB             6       EUR 475.00      EUR 2,850.00
+WidgetA               4       EUR 225.00      EUR 900.00
+WidgetB               6       EUR 475.00      EUR 2,850.00
 --------------------------------------------------
 Subtotal: EUR 3,750.00
 Tax (10%): EUR 375.00

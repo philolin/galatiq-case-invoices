@@ -1,0 +1,15 @@
+VENDOR INVOICE
+
+Supplier ............ Precision Parts Ltd.
+Invoice No .......... INV-7122
+Issued .............. March 23, 2026
+Payment due ......... 23 Apr 2026
+Terms ............... Net 30
+
+QTY   DESCRIPTION            UNIT (USD)   EXTENDED
+3     WidgetA                    250.00      750.0O
+2     WidgetB                    500.00    1,000.00
+
+                           Net     1,750.00
+                        Tax 8%       140.00
+              Amount Due (USD)     1,890.00

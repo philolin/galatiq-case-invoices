@@ -1,0 +1,25 @@
+{
+  "invoiceNumber": "INV-7129",
+  "vendorName": null,
+  "invoiceDate": "2026-03-30",
+  "dueDate": "2026-04-30",
+  "currencyCode": "USD",
+  "paymentTerms": "Net 30",
+  "items": [
+    {
+      "productCode": "WidgetA",
+      "quantity": 6,
+      "unitPrice": 250.0,
+      "lineTotal": 1500.0
+    },
+    {
+      "productCode": "WidgetB",
+      "quantity": 3,
+      "unitPrice": 500.0,
+      "lineTotal": 1500.0
+    }
+  ],
+  "subTotal": 3000.0,
+  "taxTotal": 0.0,
+  "grandTotal": 3000.0
+}

@@ -1,0 +1,18 @@
+ACME CORP - SUPPLIER INVOICE
+
+| Field | Value |
+|---|---|
+| Seller | Summit Manufacturing Co. |
+| Reference | INV-7141 |
+| Invoice date | 04/11/2026 |
+| Pay by | 2026-05-12 |
+| Payment terms | Net 30 |
+
+| Part # | Qty | Price | Total |
+|---|---|---|---|
+| WidgetA | 6 | 250.00 | 1,500.00 |
+| WidgetB | 3 | 500.00 | 1,500.00 |
+
+| Sub-total | 3,000.00 |
+| Sales tax (0%) | 0.00 |
+| TOTAL DUE | USD 3,075.00 |

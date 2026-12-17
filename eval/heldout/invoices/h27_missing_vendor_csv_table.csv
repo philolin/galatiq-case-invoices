@@ -1,0 +1,6 @@
+Invoice Number,Vendor,Date,Due Date,Item,Qty,Unit Price,Line Total,Currency,Terms
+INV-7127,,03/28/2026,04/28/2026,WidgetA,4,225.00,900.00,EUR,Net 30
+INV-7127,,03/28/2026,04/28/2026,WidgetB,6,475.00,2850.00,EUR,Net 30
+,,,,,,Subtotal:,3750.00
+,,,,,,Tax (10%):,375.00
+,,,,,,Total:,4125.00

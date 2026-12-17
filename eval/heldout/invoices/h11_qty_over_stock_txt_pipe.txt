@@ -1,0 +1,18 @@
+ACME CORP - SUPPLIER INVOICE
+
+| Field | Value |
+|---|---|
+| Seller | Reliable Components Inc. |
+| Reference | INV-7111 |
+| Invoice date | 03/12/2026 |
+| Pay by | 2026-04-11 |
+
+| Part # | Qty | Price | Total |
+|---|---|---|---|
+| WidgetA | 10 | 250.00 | 2,500.00 |
+| WidgetB | 13 | 500.00 | 6,500.00 |
+| GadgetX | 2 | 750.00 | 1,500.00 |
+
+| Sub-total | 10,500.00 |
+| Sales tax (0%) | 0.00 |
+| TOTAL DUE | USD 10,500.00 |

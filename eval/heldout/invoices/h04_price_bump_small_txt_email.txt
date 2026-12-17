@@ -1,0 +1,14 @@
+Subject: Invoice for your records
+
+Hello Acme AP team,
+
+Please find invoice INV-7104 from TechParts International, dated March 5, 2026. Payment is due April 5, 2026 (Net 30).
+
+  * 4 x WidgetA @ EUR 236.25 = EUR 945.00
+  * 6 x WidgetB @ EUR 475.00 = EUR 2,850.00
+
+Subtotal EUR 3,795.00, tax EUR 379.50 (10%).
+Total due: EUR 4,174.50
+
+Kind regards,
+TechParts International

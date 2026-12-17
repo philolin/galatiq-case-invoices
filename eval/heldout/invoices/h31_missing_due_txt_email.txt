@@ -1,0 +1,14 @@
+Subject: Invoice for your records
+
+Hello Acme AP team,
+
+Please find invoice INV-7131 from Precision Parts Ltd., dated April 1, 2026.
+
+  * 3 x WidgetA @ $250.00 = $750.00
+  * 2 x WidgetB @ $500.00 = $1,000.00
+
+Subtotal $1,750.00, tax $140.00 (8%).
+Total due: $1,890.00
+
+Kind regards,
+Precision Parts Ltd.

@@ -1,0 +1,17 @@
+INVOICE
+
+Vendor: Precision Parts Ltd.
+Invoice Number: INV-7118
+Date: 2O26-03-19
+Due Date: 2026-04-19
+
+Item                Qty     Unit Price      Amount
+--------------------------------------------------
+WidgetA               3       $250.00         $750.00
+WidgetB               2       $500.00         $1,000.00
+--------------------------------------------------
+Subtotal: $1,750.00
+Tax (8%): $140.00
+Total: $1,890.00
+
+Payment Terms: Net 30

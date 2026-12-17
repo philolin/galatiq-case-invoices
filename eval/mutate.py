@@ -223,7 +223,7 @@ def r_txt_std(c: Case) -> tuple[str, str]:
         out.append(f"Currency: {f['currency']}")
     out += ["", "Item                Qty     Unit Price      Amount", "-" * 50]
     for sku, q, p, a, note in lines_with_amounts(f):
-        out.append(f"{sku + (f' ({note})' if note else ''):<20}{q:<8}{money(p, f['currency']):<16}{money(a, f['currency'])}")
+        out.append(f"{sku + (f' ({note})' if note else ''):<20}  {q:<8}{money(p, f['currency']):<16}{money(a, f['currency'])}")
     out += ["-" * 50, f"Subtotal: {money(f['subtotal'], f['currency'])}", f"Tax ({pct(f)}): {money(stated_tax(f), f['currency'])}",
             f"Total: {money(stated_total(f), f['currency'])}", ""]
     if f["payment_terms"]:
@@ -344,8 +344,82 @@ def r_pdf_alt(c: Case):
     return ".pdf", text
 
 
-RENDERERS = {"std": [r_txt_std, r_json_std, r_csv_table, r_xml_std, r_pdf_std], "alt": [r_txt_alt, r_txt_email, r_json_alt, r_pdf_alt]}
-TEXTUAL = {r_txt_std, r_txt_alt, r_txt_email, r_pdf_std, r_pdf_alt}
+# --- alt2: written after the parser was frozen; never used to change parser code -----------------------
+
+
+def r_txt_pipe(c: Case) -> tuple[str, str]:
+    f = c.fields
+    cur = f["currency"]
+    out = ["ACME CORP - SUPPLIER INVOICE", "", "| Field | Value |", "|---|---|"]
+    if f["vendor_name"]:
+        out.append(f"| Seller | {f['vendor_name']} |")
+    out += [f"| Reference | {f['invoice_number']} |", f"| Invoice date | {f['invoice_date']:%m/%d/%Y} |"]
+    if f["due_date"]:
+        out.append(f"| Pay by | {f['due_date']} |")
+    if f["payment_terms"]:
+        out.append(f"| Payment terms | {f['payment_terms']} |")
+    out += ["", "| Part # | Qty | Price | Total |", "|---|---|---|---|"]
+    for sku, q, p, a, note in lines_with_amounts(f):
+        out.append(f"| {sku}{' (' + note + ')' if note else ''} | {q} | {p:,.2f} | {a:,.2f} |")
+    out += ["", f"| Sub-total | {f['subtotal']:,.2f} |", f"| Sales tax ({pct(f)}) | {stated_tax(f):,.2f} |", f"| TOTAL DUE | {cur} {stated_total(f):,.2f} |"]
+    if c.note_text:
+        out += ["", c.note_text]
+    return ".txt", "\n".join(out) + "\n"
+
+
+def r_txt_columns(c: Case) -> tuple[str, str]:
+    f = c.fields
+    cur = f["currency"]
+    out = ["BILL FROM", f["vendor_name"] or "", "", f"{'INVOICE #':<16}{'DATE':<14}{'DUE':<14}{'TERMS'}",
+           f"{f['invoice_number']:<16}{str(f['invoice_date']):<14}{str(f['due_date'] or ''):<14}{f['payment_terms'] or ''}", "",
+           f"{'ITEM':<26}{'QTY':>5}{'RATE':>12}{'AMOUNT':>13}"]
+    for sku, q, p, a, note in lines_with_amounts(f):
+        out.append(f"{sku + (' / ' + note if note else ''):<26}{q:>5}{p:>12,.2f}{a:>13,.2f}")
+    out += ["", f"{'SUBTOTAL':>43}{f['subtotal']:>13,.2f}", f"{'TAX ' + pct(f):>43}{stated_tax(f):>13,.2f}",
+            f"{'BALANCE DUE ' + cur:>43}{stated_total(f):>13,.2f}"]
+    if c.note_text:
+        out += ["", "Memo: " + c.note_text]
+    return ".txt", "\n".join(out) + "\n"
+
+
+def r_json_camel(c: Case) -> tuple[str, str]:
+    f = c.fields
+    d = {"invoiceNumber": f["invoice_number"], "vendorName": f["vendor_name"], "invoiceDate": str(f["invoice_date"]),
+         "dueDate": str(f["due_date"]) if f["due_date"] else None, "currencyCode": f["currency"], "paymentTerms": f["payment_terms"],
+         "items": [{"productCode": s, "quantity": q, "unitPrice": float(p), "lineTotal": float(a)} for s, q, p, a, n in lines_with_amounts(f)],
+         "subTotal": float(f["subtotal"]), "taxTotal": float(stated_tax(f)), "grandTotal": float(stated_total(f))}
+    if c.note_text:
+        d["comments"] = c.note_text
+    return ".json", json.dumps(d, indent=2)
+
+
+def _eu(x: Decimal) -> str:
+    return f"{x:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def r_csv_eu(c: Case) -> tuple[str, str]:
+    f = c.fields
+    rows = [["Rechnungsnummer;Lieferant;Datum;Faellig;Artikel;Menge;Einzelpreis;Betrag;Waehrung"]]
+    for s, q, p, a, n in lines_with_amounts(f):
+        rows.append([f"{f['invoice_number']};{f['vendor_name'] or ''};{f['invoice_date']:%d.%m.%Y};{f['due_date']:%d.%m.%Y}" if f["due_date"] else
+                     f"{f['invoice_number']};{f['vendor_name'] or ''};{f['invoice_date']:%d.%m.%Y};"])
+        rows[-1][0] += f";{s};{q};{_eu(p)};{_eu(a)};{f['currency']}"
+    rows += [[f";;;;;;Zwischensumme:;{_eu(f['subtotal'])};"], [f";;;;;;MwSt ({pct(f)}):;{_eu(stated_tax(f))};"], [f";;;;;;Gesamt:;{_eu(stated_total(f))};"]]
+    if f["payment_terms"]:
+        rows.append([f";;;;;;Zahlungsbedingungen:;{f['payment_terms']};"])
+    if c.note_text:
+        rows.append([f";;;;;;Hinweis:;{c.note_text};"])
+    return ".csv", "\n".join(r[0] for r in rows) + "\n"
+
+
+def r_pdf_boxed(c: Case):
+    _, text = r_txt_columns(c)
+    return ".pdf", text
+
+
+RENDERERS = {"std": [r_txt_std, r_json_std, r_csv_table, r_xml_std, r_pdf_std], "alt": [r_txt_alt, r_txt_email, r_json_alt, r_pdf_alt],
+             "alt2": [r_txt_pipe, r_txt_columns, r_json_camel, r_csv_eu, r_pdf_boxed]}
+TEXTUAL = {r_txt_std, r_txt_alt, r_txt_email, r_pdf_std, r_pdf_alt, r_txt_pipe, r_txt_columns, r_pdf_boxed}
 
 
 def apply_text_edits(c: Case, text: str) -> str:
@@ -384,12 +458,12 @@ def expected(c: Case) -> dict:
             "mutation": c.mutation, "layout": c.layout, "base": f["base"]}
 
 
-def build(seed: int) -> tuple[list[Case], list[dict]]:
+def build(seed: int, layouts: tuple[str, ...] = ("std", "alt")) -> tuple[list[Case], list[dict]]:
     rng = random.Random(seed)
     cases: list[Case] = []
     k = 0
     for mutation, fn in MUTATIONS.items():
-        for layout in ("std", "alt"):
+        for layout in layouts:
             base = rng.choice([b for b in BASES if not (mutation == "due_early" and False)])
             renderers = [r for r in RENDERERS[layout] if mutation not in TEXT_ONLY or r in TEXTUAL]
             renderer = rng.choice(renderers)
@@ -401,7 +475,7 @@ def build(seed: int) -> tuple[list[Case], list[dict]]:
             if c.text_edits and body == renderer(c)[1]:
                 c.flags.discard("OCR_CORRECTION")  # edit target absent in this layout; keep labels honest
             c.name = f"h{k:02d}_{mutation}_{renderer.__name__[2:]}{ext}"
-            c.raw_bytes = _pdf(body.splitlines(), mono=renderer is r_pdf_alt) if ext == ".pdf" else body.encode()
+            c.raw_bytes = _pdf(body.splitlines(), mono=renderer in (r_pdf_alt, r_pdf_boxed)) if ext == ".pdf" else body.encode()
             cases.append(c)
             k += 1
     # duplicates: an exact resubmission and a renumbered copy of earlier cases that should have been paid
@@ -432,14 +506,15 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--out", type=Path, default=ROOT / "eval/heldout")
+    ap.add_argument("--layouts", default="std,alt", help="comma-separated layout families: std, alt, alt2")
     args = ap.parse_args()
-    cases, golds = build(args.seed)
+    cases, golds = build(args.seed, tuple(args.layouts.split(",")))
     if args.out.exists():
         shutil.rmtree(args.out)
     (args.out / "invoices").mkdir(parents=True)
     for c in cases:
         (args.out / "invoices" / c.name).write_bytes(c.raw_bytes)
-    (args.out / "gold.json").write_text(json.dumps({"_about": f"Generated by eval/mutate.py --seed {args.seed}. Do not hand-edit.", "invoices": golds}, indent=1))
+    (args.out / "gold.json").write_text(json.dumps({"_about": f"Generated by eval/mutate.py --seed {args.seed} --layouts {args.layouts}. Do not hand-edit.", "invoices": golds}, indent=1))
     by_layout = {}
     for g in golds:
         by_layout[g["layout"]] = by_layout.get(g["layout"], 0) + 1

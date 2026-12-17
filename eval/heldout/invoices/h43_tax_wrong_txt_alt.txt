@@ -1,0 +1,15 @@
+VENDOR INVOICE
+
+Supplier ............ Reliable Components Inc.
+Invoice No .......... INV-7143
+Issued .............. April 13, 2026
+Payment due ......... 13 May 2026
+
+QTY   DESCRIPTION            UNIT (USD)   EXTENDED
+10    WidgetA                    250.00    2,500.00
+5     WidgetB                    500.00    2,500.00
+2     GadgetX                    750.00    1,500.00
+
+                           Net     6,500.00
+                        Tax 8%       532.50
+              Amount Due (USD)     7,020.00

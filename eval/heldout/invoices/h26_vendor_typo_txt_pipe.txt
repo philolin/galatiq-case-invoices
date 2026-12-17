@@ -1,0 +1,18 @@
+ACME CORP - SUPPLIER INVOICE
+
+| Field | Value |
+|---|---|
+| Seller | Widgts Inc. |
+| Reference | INV-7126 |
+| Invoice date | 03/27/2026 |
+| Pay by | 2026-04-13 |
+| Payment terms | Net 15 |
+
+| Part # | Qty | Price | Total |
+|---|---|---|---|
+| WidgetA | 10 | 250.00 | 2,500.00 |
+| WidgetB | 5 | 500.00 | 2,500.00 |
+
+| Sub-total | 5,000.00 |
+| Sales tax (0%) | 0.00 |
+| TOTAL DUE | USD 5,000.00 |

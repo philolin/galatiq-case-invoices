@@ -103,6 +103,9 @@ def sku(description: str) -> tuple[str, str | None]:
     if m:
         note = m.group(1).strip()
         description = description[: m.start()] + description[m.end():]
+    parts = re.split(r"\s+[-–—]\s+", description.strip(), maxsplit=1)  # 'WidgetA - backorder'
+    if len(parts) == 2:
+        description, note = parts[0], note or parts[1].strip()
     return re.sub(r"[\s\-_]+", "", description.strip()), note
 
 

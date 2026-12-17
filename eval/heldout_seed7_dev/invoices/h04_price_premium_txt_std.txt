@@ -7,8 +7,8 @@ Due Date: 2026-04-05
 
 Item                Qty     Unit Price      Amount
 --------------------------------------------------
-WidgetA             3       $250.00         $750.00
-WidgetB (expedite fee included)2       $625.00         $1,250.00
+WidgetA               3       $250.00         $750.00
+WidgetB (expedite fee included)  2       $625.00         $1,250.00
 --------------------------------------------------
 Subtotal: $2,000.00
 Tax (8%): $160.00
