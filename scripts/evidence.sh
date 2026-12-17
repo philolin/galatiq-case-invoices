@@ -45,6 +45,25 @@ second_run() {  # second_run [commit]: on a fresh clone at that commit (default 
   echo "== second ./run.sh on the same folder"; offline env NO_OPEN=1 ./run.sh | tail -4; transfers
 }
 
+ledger_after_two_runs() {  # the payment ledger itself, after ./run.sh twice on a fresh clone
+  local dir; dir="$(mktemp -d)"
+  git clone --quiet . "$dir/clone" && cd "$dir/clone"
+  offline env PIP_NO_INDEX=1 PIP_FIND_LINKS="$WHEELS" NO_OPEN=1 ./run.sh > /dev/null
+  offline env NO_OPEN=1 ./run.sh > /dev/null
+  python - <<'PY'
+import sqlite3
+c = sqlite3.connect("var/ap_state.db")
+print("runs of ./run.sh: 2")
+print("decisions recorded:", c.execute("select count(*) from runs where outcome is not null").fetchone()[0])
+for table in ("payments", "bank_transfers"):
+    cols = [r[1] for r in c.execute(f"pragma table_info({table})")]
+    rows = c.execute(f"select * from {table}").fetchall()
+    print(f"\n{table} ({len(rows)} rows)\n" + " | ".join(cols))
+    for r in rows:
+        print(" | ".join(str(v) for v in r))
+PY
+}
+
 replay_all() {
   offline python main.py --reset --invoice_path=data/invoices --summary-only > /dev/null
   local n=0
@@ -72,6 +91,9 @@ sel() { [ ${#ARGS[@]} -eq 0 ] || [[ " ${ARGS[*]} " == *" $1 "* ]]; }
 [ -d "$WHEELS" ] || pip download --quiet -r requirements.txt -d "$WHEELS"
 sel dev-score     && record dev-score     offline python -m eval.score --strict --title "dev set (data/invoices)"
 sel heldout-score && record heldout-score offline python -m eval.score --gold eval/heldout/gold.json --invoices eval/heldout/invoices --title "held-out (seed 31337)"
+sel heldout2-score && record heldout2-score offline python -m eval.score --gold eval/heldout2/gold.json --invoices eval/heldout2/invoices --title "held-out (seed 4721, traps)"
+sel chaos         && record chaos         offline python -m eval.chaos --invoices eval/heldout2/invoices --seed 11
+sel ledger        && record ledger        ledger_after_two_runs
 sel llm-replay    && record llm-replay    offline python -m eval.score --strict --llm replay --title "dev set, recorded Gemini responses"
 sel unit-tests    && record unit-tests    offline python -m pytest -q -p no:cacheprovider
 sel e2e           && record e2e           offline env CHROMIUM_PATH="${CHROMIUM_PATH:-}" PIP_NO_INDEX=1 PIP_FIND_LINKS="$WHEELS" python -m pytest e2e -q -s -p no:cacheprovider
