@@ -145,6 +145,8 @@ class _Reader:
             )
         elif name == "payment_terms":
             b.text(name, value, norm.payment_terms)
+            self._due_in(value)  # 'Terms: Net 15 (due 08/27/2026)'
+
         elif name == "currency":
             b.text(name, value, lambda s: norm.currency(s))
         elif name == "document_type":
@@ -258,6 +260,11 @@ class _Reader:
                 return True
         return False
 
+    def _due_in(self, text: str) -> None:
+        """A due date written into a sentence: 'due 20 May 2026', 'i.e. by March 11, 2026', 'please pay by ...'."""
+        if "due_date" not in self.seen and (m := _DUE_SENTENCE.search(text)):
+            self.assign("due_date", m.group(1), "")
+
     def _prose_fields(self, line: str) -> None:
         if "invoice_number" not in self.seen and (
             m := re.search(
@@ -269,10 +276,9 @@ class _Reader:
             self.candidates.setdefault("invoice_number", m.group(1))
         if "invoice_date" not in self.seen and (m := re.search(rf"\bdated\s+(?:on\s+)?({_DATE_TEXT})", line)):
             self.assign("invoice_date", m.group(1), "")
-        if "due_date" not in self.seen and (
-            m := re.search(rf"\bdue\s+(?:by|on|date is|no later than)?\s*({_DATE_TEXT})", line, re.I)
-        ):
-            self.assign("due_date", m.group(1), "")
+        self._due_in(line)
+        if "payment_terms" not in self.seen and (m := _TERMS_SENTENCE.search(line)):
+            self.assign("payment_terms", m.group(0), "")
         if (
             "payee" not in self.seen
             and (
@@ -292,6 +298,20 @@ class _Reader:
             )
         ):
             self.assign("amount_in_words", m.group(1), "")
+
+
+_DUE_SENTENCE = re.compile(
+    rf"\b(?:due|pay|payment|payable)\b(?:[^;\n]{{0,60}}?\b(?:by|on or before|before|no later than)|\s+(?:on|date is))?"
+    rf"\s+({_DATE_TEXT})",
+    re.I,
+)
+
+
+_TERMS_SENTENCE = re.compile(
+    r"\b(?:due|payable)\s+(?:in full\s+)?within\s+\d{1,3}\s+(?:calendar\s+)?days\b"
+    r"|\b(?:due|payable)\s+(?:up)?on\s+receipt\b",
+    re.I,
+)
 
 
 _NUM = r"-?(?:[A-Z]{3}\s?|US\$\s?|C\$\s?)?[$€£]?\s?\(?-?[\d,.]*[\dOolI][\d,.OolI]*\)?"

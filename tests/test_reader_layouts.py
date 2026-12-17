@@ -3,6 +3,8 @@
 from datetime import date
 from decimal import Decimal
 
+import pytest
+
 from invoice_agents.ingest import parse_text
 
 
@@ -62,3 +64,23 @@ def test_a_line_item_whose_every_cell_is_labelled():
     )
     assert items(inv) == [("GadgetX", 2, 750), ("BrassElbow", 5, Decimal("4.10"))]
     assert inv.total == Decimal("1520.50")
+
+
+@pytest.mark.parametrize(
+    ("sentence", "terms", "due"),
+    [
+        (
+            "Please remit within 45 days; the balance is due within 45 days, that is by 2026-05-16.",
+            "Net 45",
+            "2026-05-16",
+        ),
+        ("This invoice is payable upon receipt.", "Immediate", None),
+        ("Payment terms: Net 20 - kindly pay by April 21, 2026.", "Net 20", "2026-04-21"),
+        ("Terms: net 10. Due 11 April 2026.", "Net 10", "2026-04-11"),
+        ("Terms: Net 10 (due 04/11/2026)", "Net 10", "2026-04-11"),
+    ],
+)
+def test_terms_and_due_dates_written_as_sentences(sentence, terms, due):
+    inv = parse_text(f"Invoice No: TS-4\nInvoice Date: April 1, 2026\n{sentence}\nTotal: $10.00\n")
+    assert inv.payment_terms == terms
+    assert (str(inv.due_date) if inv.due_date else None) == due

@@ -315,6 +315,9 @@ def payment_terms(raw: str | None) -> str | None:
     if m:
         eom = re.search(r"\b(?:eom|end of (?:the )?month)\b", s, re.I)
         return f"Net {int(m.group(1))}" + (" EOM" if eom else "")
+    m = re.search(r"\bwithin\s+(\d{1,3})\s+(?:calendar\s+)?days\b", s, re.I)  # 'payment is due within 30 days'
+    if m:
+        return f"Net {int(m.group(1))}"
     if re.search(r"immediate|on receipt|upon receipt|cod\b|due now", s, re.I):
         return "Immediate"
     return s
