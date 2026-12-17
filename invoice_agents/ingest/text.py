@@ -8,7 +8,16 @@ from .. import normalize as norm
 from ..domain import Invoice
 from .builder import _Builder
 from .document import _html_to_text
-from .labels import _EMAIL_HEADER, _LETTERHEAD, _ROLE_WORDS, _SIGN_OFF, _label_name, _organization, _split_line
+from .labels import (
+    _EMAIL_HEADER,
+    _LETTERHEAD,
+    _ROLE_WORDS,
+    _SIGN_OFF,
+    _column_role,
+    _label_name,
+    _organization,
+    _split_line,
+)
 from .reader import _Reader
 
 _FORWARDED = re.compile(
@@ -58,7 +67,7 @@ def parse_text(text: str) -> Invoice:
         line = raw_line.rstrip()
         if not line.strip():
             continue
-        if re.match(r"^\s*\d+\s+[A-Za-z]", line) and _LETTERHEAD.fullmatch(previous):
+        if re.match(r"^\s*\d+\s+[A-Za-z]", line) and _is_letterhead(previous):
             reader.candidates.setdefault("vendor_letterhead", previous)
         previous = line.strip()
         if _FORWARDED.match(line):  # the forwarded message's own headers name the sender, not the person forwarding
@@ -102,14 +111,29 @@ def parse_text(text: str) -> Invoice:
     return _finish_text(reader, text)
 
 
+def _is_letterhead(line: str) -> bool:
+    """A company name standing alone: not a greeting, a label or a row of column headings."""
+    cells = [c for c in _split_line(line) if c]
+    return (
+        bool(_LETTERHEAD.fullmatch(line.strip()))
+        and not re.match(r"(?:hi|hello|dear|good (?:morning|afternoon))\b", line.strip(), re.I)
+        and _label_name(line.strip().rstrip(":")) is None
+        and not any(_column_role(c) for c in cells[1:])
+    )
+
+
 def _finish_text(reader: _Reader, text: str) -> Invoice:
     b, c = reader.b, reader.candidates
+    first = next((ln.strip().strip('"') for ln in text.split("\n") if ln.strip()), "")
+    if _is_letterhead(first):  # the name printed at the top of the page
+        c.setdefault("vendor_top", first)
     if b.inv.vendor_name is None:
         vendor = (
             c.get("vendor_signature_company")
             or c.get("vendor_signature")
             or c.get("vendor_name")
             or c.get("vendor_letterhead")
+            or c.get("vendor_top")
         )
         if vendor:
             b.text("vendor_name", vendor)

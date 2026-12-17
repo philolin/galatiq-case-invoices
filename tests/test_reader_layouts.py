@@ -30,3 +30,15 @@ def test_a_forwarded_email_is_from_the_original_sender():
         "Subject: Invoice OV-311\n\nInvoice No: OV-311\nTotal: $90.00\n"
     )
     assert (inv.vendor_name, inv.invoice_date) == ("Orchard Valves", date(2026, 3, 5))
+
+
+def test_the_name_at_the_top_of_the_page_is_the_vendor():
+    inv = parse_text("Lakeside Pump Works\nInvoice No: LP-12\nTotal: $300.00\n")
+    assert inv.vendor_name == "Lakeside Pump Works"
+
+
+def test_a_row_of_column_headings_is_not_a_letterhead():
+    inv = parse_text(
+        "Invoice No: LP-13\n\nQty   Item      Price     Amount\n  2   WidgetA   $250.00   $500.00\nTotal: $500.00\n"
+    )
+    assert inv.vendor_name is None
