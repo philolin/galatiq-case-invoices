@@ -157,6 +157,10 @@ CREATE TABLE IF NOT EXISTS payments (
     idempotency_key TEXT PRIMARY KEY, trace_id TEXT NOT NULL, vendor_id TEXT NOT NULL, invoice_number TEXT NOT NULL,
     amount TEXT NOT NULL, currency TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, confirmation TEXT,
     file TEXT, sha256 TEXT);  -- status: pending | sent | cancelled; file and sha256 name the invoice that reserved it
+CREATE TABLE IF NOT EXISTS resolutions (
+    trace_id TEXT PRIMARY KEY, decision TEXT NOT NULL, by_name TEXT NOT NULL, note TEXT NOT NULL, at TEXT NOT NULL,
+    amount TEXT, currency TEXT, payee TEXT, transfer_id TEXT, related_trace TEXT);
+  -- decision: paid | rejected | superseded. A person's answer to a held run; the run's own decision never changes.
 CREATE TABLE IF NOT EXISTS bank_transfers (
     idempotency_key TEXT PRIMARY KEY, payee TEXT NOT NULL, amount TEXT NOT NULL, currency TEXT NOT NULL,
     transfer_id TEXT NOT NULL, executed_at TEXT NOT NULL);
@@ -335,6 +339,45 @@ IS :currency
 
     def review_queue(self) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM review_queue WHERE status = 'open' ORDER BY created_at").fetchall()
+
+    # resolutions ---------------------------------------------------------------------------
+    def run_to_resolve(self, ref: str) -> sqlite3.Row | None:
+        """The run a person means by a file name (its latest run) or a trace id (or the start of one)."""
+        return (
+            self.conn.execute(
+                "SELECT * FROM runs WHERE file = ? AND outcome IS NOT NULL ORDER BY started_at DESC LIMIT 1", (ref,)
+            ).fetchone()
+            or self.conn.execute("SELECT * FROM runs WHERE trace_id = ?", (ref,)).fetchone()
+            or (self.run(ref) if len(ref) >= 4 else None)
+        )
+
+    def resolution(self, trace_id: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM resolutions WHERE trace_id = ?", (trace_id,)).fetchone()
+
+    def resolutions(self) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT s.*, r.file, r.invoice_number, r.vendor_name FROM resolutions s JOIN runs r USING (trace_id) "
+            "ORDER BY s.at"
+        ).fetchall()
+
+    def record_resolution(self, trace_id: str, decision: str, by: str, note: str, **cols: Any) -> None:
+        """Close a held run: the resolution row, its audit event and its review-queue row. Call inside transaction()."""
+        row = {"trace_id": trace_id, "decision": decision, "by_name": by, "note": note, "at": now(), **cols}
+        self.conn.execute(
+            f"INSERT INTO resolutions ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})", tuple(row.values())
+        )
+        self.audit(trace_id, "resolve", f"person:{by}", decision, {"by": by, "note": note, **cols})
+        self.conn.execute("UPDATE review_queue SET status = 'resolved' WHERE trace_id = ?", (trace_id,))
+
+    @contextlib.contextmanager
+    def transaction(self):
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            self.conn.execute("COMMIT")
+        except BaseException:
+            self.conn.execute("ROLLBACK")
+            raise
 
     # payments ------------------------------------------------------------------------------
     def payment_for_trace(self, trace_id: str) -> sqlite3.Row | None:

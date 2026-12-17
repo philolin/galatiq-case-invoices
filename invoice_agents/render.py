@@ -318,4 +318,6 @@ def _evidence_summary(stage: str, ev: dict) -> str:
         return (ev.get("rationale") or json.dumps(ev))[:200] + (f" [tools: {tools}]" if tools else "")
     if stage == "decision":
         return ev.get("reason", "")
+    if stage == "resolve":
+        return f"{ev.get('by')}: {ev.get('note')}"
     return json.dumps(ev, default=str)[:200]

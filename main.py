@@ -3,7 +3,8 @@
   python main.py --invoice_path=data/invoices/invoice_1004.json   one invoice
   python main.py --invoice_path=data/invoices                     a whole folder, in filename order
   python main.py --replay <trace_id>                              audit trail and decision re-derivation
-  python main.py --queue                                          open human-review items
+  python main.py --queue                                          open human-review items, and who resolved the rest
+  python main.py --resolve <file or trace> --pay|--reject --by "Name" --note "why"   a person answers a held invoice
 State (ledger, audit trail, payments) persists in var/ap_state.db, so re-running an invoice is detected
 as a duplicate. Use --reset to start from an empty ledger.
 """
@@ -23,6 +24,7 @@ sys.path.insert(0, str(ROOT))
 from invoice_agents import render  # noqa: E402
 from invoice_agents.llm import make_llm  # noqa: E402
 from invoice_agents.orchestrator import Pipeline, collect  # noqa: E402
+from invoice_agents.resolve import Action, AlreadyResolved, ResolveRefused, resolve  # noqa: E402
 from invoice_agents.store import Ledger, LedgerBusy, Reference  # noqa: E402
 
 
@@ -41,6 +43,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--reset", action="store_true", help="delete the ledger first (payments, audit, queue)")
     ap.add_argument("--replay", metavar="TRACE_ID", help="show the audit trail for a run and re-derive its decision")
     ap.add_argument("--queue", action="store_true", help="list the open human-review queue")
+    ap.add_argument("--resolve", metavar="FILE_OR_TRACE", help="answer a held invoice: pay it or reject it (a person)")
+    answer = ap.add_mutually_exclusive_group()
+    answer.add_argument("--pay", action="store_true", help="with --resolve: pay it, once, through the bank")
+    answer.add_argument("--reject", action="store_true", help="with --resolve: do not pay it")
+    ap.add_argument("--by", help="with --resolve: your name, written in the audit trail")
+    ap.add_argument("--note", help="with --resolve: why, written in the audit trail")
     ap.add_argument("--json", action="store_true", help="print results as JSON instead of cards")
     ap.add_argument("--summary-only", action="store_true", help="skip per-invoice cards")
     args = ap.parse_args(argv)
@@ -57,8 +65,27 @@ def main(argv: list[str] | None = None) -> int:
             console.print(f"[red]No run with trace id {args.replay}[/red]")
             return 1
         return 0 if render.replay(console, row, ledger.audit_trail(row["trace_id"])) else 1
+    if args.resolve:
+        if not (args.pay or args.reject):
+            ap.error("--resolve needs --pay or --reject")
+        try:
+            done = resolve(ledger, args.resolve, Action.PAY if args.pay else Action.REJECT, args.by, args.note)
+        except AlreadyResolved as e:
+            console.print(f"[yellow]{e}[/yellow]")
+            return 0 if e.decision == ("paid" if args.pay else "rejected") else 1
+        except ResolveRefused as e:
+            console.print(f"[red]{e}[/red]")
+            return 1
+        except LedgerBusy as e:
+            console.print(f"[red]{e}[/red]")
+            return 1
+        console.print(f"[green]{done.summary()}[/green]")
+        return 0
     if args.queue:
-        for item in ledger.review_queue():
+        queue = ledger.review_queue()
+        if not queue:
+            console.print("Nothing is waiting for a person.")
+        for item in queue:
             console.print(
                 f"[yellow]●[/yellow] {item['file']} · {item['invoice_number']} · "
                 f"{item['vendor_name'] or 'no vendor'} · "
@@ -67,9 +94,18 @@ def main(argv: list[str] | None = None) -> int:
             )
             for reason in json.loads(item["reasons_json"]):
                 console.print(f"    - {reason}")
+        answered = ledger.resolutions()
+        if answered:
+            console.print("\n[bold]Answered by a person[/bold]")
+        for r in answered:
+            what = {"paid": "paid", "rejected": "rejected", "superseded": "closed, replaced by its other version"}
+            console.print(
+                f"[green]✓[/green] {r['file']} · {r['invoice_number'] or 'no number'} · {what[r['decision']]} by "
+                f"{r['by_name']} · {r['at'][:16].replace('T', ' ')} UTC · {r['note']}"
+            )
         return 0
     if not args.invoice_path:
-        ap.error("--invoice_path is required (or use --replay / --queue)")
+        ap.error("--invoice_path is required (or use --replay / --queue / --resolve)")
     if not args.invoice_path.exists():
         ap.error(f"{args.invoice_path} does not exist")
 
