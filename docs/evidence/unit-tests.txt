@@ -1,7 +1,7 @@
 $ offline python -m pytest -q -p no:cacheprovider
-# commit f6186bd · 2026-12-17T08:36:37Z · run by scripts/evidence.sh
+# commit 4b80ebd · 2026-12-17T16:07:55Z · run by scripts/evidence.sh
 
-..........s......................................                                                                                    [100%]
-48 passed, 1 skipped in 0.70s
+..........s............................................                                                                              [100%]
+54 passed, 1 skipped in 1.87s
 
 # exit code 0

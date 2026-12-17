@@ -1,5 +1,5 @@
 $ more_commands
-# commit f6186bd · 2026-12-17T08:39:23Z · run by scripts/evidence.sh
+# commit 4b80ebd · 2026-12-17T16:10:40Z · run by scripts/evidence.sh
 
 + offline python main.py --reset --invoice_path=data/invoices/invoice_1004.json
 + scripts/offline.sh python main.py --reset --invoice_path=data/invoices/invoice_1004.json
@@ -16,30 +16,30 @@ Acme AP pipeline · 1 invoice(s) · LLM: off (rules only: deterministic extracti
 │ Totals                subtotal $1,750.00 · tax $140.00 · total $1,890.00                                                                 │
 │ Checks                ✔ all checks passed                                                                                                │
 │ Approval (AUTO tier)  policy:auto-approve → approve  Total $1,890.00 is under the $5,000 auto-approval limit and no checks failed.       │
-│ Payment               sent · $1,890.00 to Precision Parts Ltd. · transfer TX-1D198AC1B6 · idempotency key feac8edaddac…                  │
-╰─ trace bf9a1903c3f5 · confidence 1.00 · llm off ─────────────────────────────────────────────────────────────────────────────────────────╯
+│ Payment               sent · $1,890.00 to Precision Parts Ltd. · transfer TX-BC03461336 · idempotency key feac8edaddac…                  │
+╰─ trace eca6d33e2a95 · confidence 1.00 · llm off ─────────────────────────────────────────────────────────────────────────────────────────╯
 1 paid ($1,890.00) · 0 rejected · 0 held for review
 Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
 ++ python -c 'import sqlite3; print(sqlite3.connect('\''var/ap_state.db'\'').execute('\''select trace_id from runs'\'').fetchone()[0])'
-+ t=bf9a1903c3f5
-+ offline python main.py --replay bf9a1903c3f5
-+ scripts/offline.sh python main.py --replay bf9a1903c3f5
-───────────────────────────────────────────── Replay of trace bf9a1903c3f5 · invoice_1004.json ─────────────────────────────────────────────
++ t=eca6d33e2a95
++ offline python main.py --replay eca6d33e2a95
++ scripts/offline.sh python main.py --replay eca6d33e2a95
+───────────────────────────────────────────── Replay of trace eca6d33e2a95 · invoice_1004.json ─────────────────────────────────────────────
 ┏━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ # ┃ timestamp (UTC)               ┃ stage    ┃ actor               ┃ verdict ┃ evidence                                                  ┃
 ┡━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ 1 │ 2026-12-17T08:39:23.783+00:00 │ ingest   │ reader              │ read    │ {"chars": 487, "kind": "json", "sha256":                  │
+│ 1 │ 2026-12-17T16:10:40.235+00:00 │ ingest   │ reader              │ read    │ {"chars": 487, "kind": "json", "sha256":                  │
 │   │                               │          │                     │         │ "4cd1081738ded8532a7e5a36107723b26459b165bbf5b6c4bca89c43 │
 │   │                               │          │                     │         │ 7c13b351"}                                                │
-│ 2 │ 2026-12-17T08:39:23.786+00:00 │ extract  │ parser:json         │ parsed  │ INV-1004 · Precision Parts Ltd. · total 1890.00 · 2 lines │
-│ 3 │ 2026-12-17T08:39:23.788+00:00 │ validate │ validator           │ 0 flags │ 0 flags: ; tier auto; confidence 1.0                      │
-│ 4 │ 2026-12-17T08:39:23.788+00:00 │ approve  │ policy:auto-approve │ approve │ Total $1,890.00 is under the $5,000 auto-approval limit   │
+│ 2 │ 2026-12-17T16:10:40.239+00:00 │ extract  │ parser:json         │ parsed  │ INV-1004 · Precision Parts Ltd. · total 1890.00 · 2 lines │
+│ 3 │ 2026-12-17T16:10:40.240+00:00 │ validate │ validator           │ 0 flags │ 0 flags: ; tier auto; confidence 1.0                      │
+│ 4 │ 2026-12-17T16:10:40.241+00:00 │ approve  │ policy:auto-approve │ approve │ Total $1,890.00 is under the $5,000 auto-approval limit   │
 │   │                               │          │                     │         │ and no checks failed.                                     │
-│ 5 │ 2026-12-17T08:39:23.789+00:00 │ pay      │ payment             │ sent    │ {"amount": "1890.00", "currency": "USD",                  │
-│   │                               │          │                     │         │ "first_trace_id": "bf9a1903c3f5", "idempotency_key":      │
+│ 5 │ 2026-12-17T16:10:40.242+00:00 │ pay      │ payment             │ sent    │ {"amount": "1890.00", "currency": "USD",                  │
+│   │                               │          │                     │         │ "first_trace_id": "eca6d33e2a95", "idempotency_key":      │
 │   │                               │          │                     │         │ "feac8edaddacdec2dcb12cdf317c650a", "payee": "Precision   │
 │   │                               │          │                     │         │ Parts Ltd.", "status": "sent", "transfer_id": "TX-        │
-│ 6 │ 2026-12-17T08:39:23.789+00:00 │ decision │ orchestrator        │ paid    │ Every check passed and the amount is under $5,000, so it  │
+│ 6 │ 2026-12-17T16:10:40.242+00:00 │ decision │ orchestrator        │ paid    │ Every check passed and the amount is under $5,000, so it  │
 │   │                               │          │                     │         │ was approved automatically.                               │
 └───┴───────────────────────────────┴──────────┴─────────────────────┴─────────┴───────────────────────────────────────────────────────────┘
 Recorded outcome: paid · re-derived from the stage events alone: paid (approved by policy:auto-approve, paid 1890.00 USD) · ✔ reproduced
@@ -76,8 +76,8 @@ also says 'formerly FastShip Ltd.', which only QuickShip Distributors can confir
 Wrote /home/user/galatiq-case-invoices/var/dashboard.html
 + tail -3
 ++ mktemp -d
-+ offline python -m eval.mutate --seed 7 --layouts std,alt,alt2 --out /tmp/tmp.wPodSk9isg/heldout
-+ scripts/offline.sh python -m eval.mutate --seed 7 --layouts std,alt,alt2 --out /tmp/tmp.wPodSk9isg/heldout
-Wrote 59 held-out cases to /tmp/tmp.wPodSk9isg/heldout (19 std, 19 alt, 18 alt2, 3 corrupt)
++ offline python -m eval.mutate --seed 7 --layouts std,alt,alt2 --out /tmp/tmp.W0CONjKj6m/heldout
++ scripts/offline.sh python -m eval.mutate --seed 7 --layouts std,alt,alt2 --out /tmp/tmp.W0CONjKj6m/heldout
+Wrote 59 held-out cases to /tmp/tmp.W0CONjKj6m/heldout (19 std, 19 alt, 18 alt2, 3 corrupt)
 
 # exit code 0

@@ -1,6 +1,7 @@
 $ offline python -m eval.score --strict --title dev set (data/invoices)
-# commit f6186bd · 2026-12-17T08:36:36Z · run by scripts/evidence.sh
+# commit 4b80ebd · 2026-12-17T16:07:53Z · run by scripts/evidence.sh
 
+Seeded /home/user/galatiq-case-invoices/inventory.db: 4 inventory items, 12 vendors
 ───────────────────────────────────────────────────────── dev set (data/invoices) ──────────────────────────────────────────────────────────
 Decisions matching gold: 20/20    Wrong payments: 0    Payable invoices not paid: 0
 Invoices: 20   Field accuracy: 220/220 (100.00%)   Flags micro P/R: 37/37 (100.00%) / 37/37 (100.00%)   Tier: 20/20   Decision: 20/20
