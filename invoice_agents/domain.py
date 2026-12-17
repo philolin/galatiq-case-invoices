@@ -92,6 +92,27 @@ SEVERITY: dict[FlagCode, Severity] = {
     FlagCode.MISSING_LINE_ITEMS: S.REVIEW,
     FlagCode.UNSUPPORTED_CHARGES: S.REVIEW,
 }
+
+
+class Team(StrEnum):
+    """Who does a next step. Named for the reader of the results page, so the values are display text."""
+    AP = "Accounts payable"
+    PURCHASING = "Purchasing"
+    TREASURY = "Treasury"
+    SECURITY = "Security"
+
+
+# Who acts on each rule's next step; accounts payable owns every rule not listed.
+OWNER: dict[FlagCode, Team] = {
+    FlagCode.UNKNOWN_ITEM: Team.PURCHASING,
+    FlagCode.QTY_EXCEEDS_STOCK: Team.PURCHASING,
+    FlagCode.PRICE_VARIANCE: Team.PURCHASING,
+    FlagCode.REVISED_INVOICE: Team.PURCHASING,
+    FlagCode.POSSIBLE_DUPLICATE: Team.PURCHASING,
+    FlagCode.NON_USD_CURRENCY: Team.TREASURY,
+    FlagCode.FRAUD_SIGNALS: Team.SECURITY,
+    FlagCode.VENDOR_NAME_MISMATCH: Team.SECURITY,
+}
 # When the extraction itself is in doubt, a blocking check may be wrong too, so a human decides.
 UNCERTAIN_EXTRACTION = {FlagCode.UNREADABLE_DOCUMENT, FlagCode.MISSING_INVOICE_NUMBER, FlagCode.MISSING_TOTAL,
                         FlagCode.MISSING_LINE_ITEMS, FlagCode.LOW_CONFIDENCE}

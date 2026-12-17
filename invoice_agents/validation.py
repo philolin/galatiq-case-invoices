@@ -211,7 +211,7 @@ def _arithmetic(inv: Invoice) -> tuple[Decimal, list[Flag]]:
 def _currency_and_terms(inv: Invoice) -> list[Flag]:
     out = []
     if inv.currency and inv.currency != HOME_CURRENCY:
-        out.append(Flag(code=F.NON_USD_CURRENCY, field="currency", message=f"Billed in {inv.currency}, not dollars; there is no exchange rate offline, so prices could not be compared with our catalog",
+        out.append(Flag(code=F.NON_USD_CURRENCY, field="currency", message=f"Billed in {inv.currency}, not dollars, so its prices could not be compared with our dollar catalog",
                         action=f"Treasury converts {money(inv.total, inv.currency)} to dollars at today's rate and approves the payment.",
                         evidence={"currency": inv.currency}))
     days = norm.net_days(inv.payment_terms)
@@ -231,7 +231,7 @@ def _fraud(text: str) -> list[Flag]:
     if len(hits) < FRAUD_SIGNAL_THRESHOLD and not hits.keys() & STRONG_FRAUD_SIGNALS:
         return []
     return [Flag(code=F.FRAUD_SIGNALS, field="notes", message="The invoice uses pressure tactics typical of invoice fraud: " + ", ".join(f"{k} ('{v}')" for k, v in hits.items()),
-                 action="Treat it as possible fraud: confirm with the vendor using contact details we already have on file, never ones printed on the invoice. If we have none, report it to the security team.",
+                 action="Treat it as possible fraud. Do not pay or reply using anything printed on the invoice; contact the vendor only through details already in our own records.",
                  evidence={"signals": hits})]
 
 

@@ -12,7 +12,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from . import agents, normalize as norm
-from .domain import (UNCERTAIN_EXTRACTION, VERDICT_OUTCOME, Decision, Flag, FlagCode, Invoice, Outcome, Severity, Tier, Verdict,
+from .domain import (OWNER, UNCERTAIN_EXTRACTION, VERDICT_OUTCOME, Decision, Flag, FlagCode, Invoice, Outcome, Severity, Team, Tier, Verdict,
                      gate, money, tier_for)
 from .ingest import UnreadableDocument, parse, read_document
 from .llm import LLM, CassetteMiss, LLMError, StructuredOutputError
@@ -21,6 +21,11 @@ from .store import Ledger, Reference, VendorMatch
 from .validation import lines_signature, validate
 
 SUPPORTED = {".txt", ".pdf", ".json", ".csv", ".xml", ".eml", ".md"}
+
+
+class Step(BaseModel):
+    who: str = Field(description="The team that does it, or 'No one'")
+    what: str
 
 
 class RunResult(BaseModel):
@@ -34,7 +39,7 @@ class RunResult(BaseModel):
     tier: Tier | None = None
     outcome: Outcome
     reason: str = Field("", description="Why, in plain English")
-    next_steps: list[str] = Field(default_factory=list, description="What a person does now")
+    next_steps: list[Step] = Field(default_factory=list, description="What a person does now, and who")
     decisions: list[Decision] = []
     payment: dict[str, Any] | None = None
     confidence: float | None = None
@@ -75,7 +80,7 @@ class Pipeline:
                          if sent else "Nothing was paid.")
             result = RunResult(trace_id=trace_id, file=path.name, outcome=Outcome.HELD, error=repr(e),
                                reason=f"The system hit an internal error ({type(e).__name__}) while processing this file. {paid_note}",
-                               next_steps=["Process this invoice by hand and report the error to IT."])
+                               next_steps=[Step(who=Team.AP, what="Process this invoice by hand and report the error to IT.")])
         result.notes = self.notes
         self._finish(result, audit)
         return result
@@ -198,7 +203,7 @@ class Pipeline:
     def _finish(self, r: RunResult, audit) -> None:
         inv = r.invoice
         vkey = r.vendor_id or norm.vendor_key(inv.vendor_name if inv else None)
-        self._safe_audit(audit, "decision", "orchestrator", r.outcome.value, {"tier": r.tier, "reason": r.reason, "next_steps": r.next_steps,
+        self._safe_audit(audit, "decision", "orchestrator", r.outcome.value, {"tier": r.tier, "reason": r.reason, "next_steps": [s.model_dump() for s in r.next_steps],
                          "flags": [f.code for f in r.flags], "decisions": [d.model_dump(mode="json") for d in r.decisions], "payment": r.payment})
         self.ledger.finish_run(r.trace_id, invoice_number=inv.invoice_number if inv else None, vendor_key=vkey,
                                vendor_name=inv.vendor_name if inv else None, invoice_date=str(inv.invoice_date) if inv and inv.invoice_date else None,
@@ -226,29 +231,38 @@ def _gate_reason(flags: list[Flag], outcome: Outcome) -> str:
     return f"{action}: {', '.join(codes)}. The approval agent is not consulted when data is unclear or a hard check fails."
 
 
-def explain(r: RunResult) -> tuple[str, list[str]]:
-    """Why the invoice ended where it did, in plain English, and what a person does next.
+def explain(r: RunResult) -> tuple[str, list[Step]]:
+    """Why the invoice ended where it did, in plain English, and what a person does next and who.
     Built from the checks that decided the outcome; vendor and amount are shown alongside, not repeated here."""
     last = r.decisions[-1] if r.decisions else None
     if r.outcome is Outcome.PAID:
-        who = r.vendor_master_name or r.invoice.vendor_name
+        payee = (r.vendor_master_name or r.invoice.vendor_name).rstrip(".")
         if last.actor == "policy:auto-approve":
             why = "Every check passed and the amount is under $5,000, so it was approved automatically."
         else:
             limits = "$5,000 to $25,000" if r.tier is Tier.VP else "over $25,000"
-            approver = "rule-based" if last.actor.endswith("-rules") else "AI"
-            why = f"Every check passed. The amount is in the {r.tier.value.upper()} approval range ({limits}) and the simulated {r.tier.value.upper()} review ({approver}) approved it."
-        return why, [f"Nothing. Payment {r.payment['transfer_id']} was sent to {who.rstrip('.')}."]
+            if last.actor.endswith("-rules"):
+                why = (f"Every check passed. Amounts of {limits} need {r.tier.value.upper()} sign-off; in this demo that sign-off "
+                       "is automatic for an invoice that passes every check, and no person reviewed it.")
+            else:
+                why = f"Every check passed. Amounts of {limits} need {r.tier.value.upper()} sign-off, and the AI reviewer standing in for the {r.tier.value.upper()} approved it."
+        return why, [Step(who="No one", what=f"Nothing to do. Payment {r.payment['transfer_id']} was sent to {payee}.")]
     uncertain = any(f.code in UNCERTAIN_EXTRACTION for f in r.flags)
     deciding = {Severity.BLOCK} if r.outcome is Outcome.REJECTED else {Severity.REVIEW} | ({Severity.BLOCK} if uncertain else set())
     decisive = [f for f in r.flags if f.severity in deciding]
     why = _sentences([f.message for f in decisive] or ([last.rationale] if last else []))
-    steps = list(dict.fromkeys(f.action for f in decisive if f.action))
     if r.outcome is Outcome.REJECTED:
         also = [f.message for f in r.flags if f.severity is Severity.REVIEW]
-        fraud = [f.action for f in r.flags if f.code is FlagCode.FRAUD_SIGNALS]
-        return why + (" Also: " + _sentences(also) if also else ""), list(dict.fromkeys(fraud + steps)) or ["Send the vendor the reason above."]
-    return why, steps or ["Read the approver's notes and decide whether to pay."]
+        fraud = [f for f in r.flags if f.code is FlagCode.FRAUD_SIGNALS]
+        # Possible fraud: the sender is not to be contacted through the invoice, so the vendor-facing steps are dropped.
+        acting = fraud or [f for f in r.flags if f.code is FlagCode.MISSING_VENDOR] + decisive
+        return why + (" Also: " + _sentences(also) if also else ""), _steps(acting) or [Step(who=Team.AP, what="Send the vendor the reason above.")]
+    return why, _steps(decisive) or [Step(who=Team.AP, what="Read the approver's notes and decide whether to pay.")]
+
+
+def _steps(flags: list[Flag]) -> list[Step]:
+    seen = dict.fromkeys((OWNER.get(f.code, Team.AP), f.action) for f in flags if f.action)
+    return [Step(who=who, what=what) for who, what in seen]
 
 
 def _sentences(parts: list[str]) -> str:

@@ -28,7 +28,7 @@ def card(r: RunResult) -> Panel:
     rows.add_column(style="bold", no_wrap=True)
     rows.add_column()
     rows.add_row("Why", Text(r.reason))
-    rows.add_row("Next", Text("\n".join(r.next_steps)))
+    rows.add_row("Next", Text("\n".join(f"{s.who}: {s.what}" for s in r.next_steps)))
     if inv is not None:
         vendor = inv.vendor_name or "[red]missing[/red]"
         if r.vendor_id:
