@@ -1,0 +1,247 @@
+{
+ "_about": "Written 2026-12-17 by the after-grade reviewer (invoices) and by hand from those files (decisions): documents built to be wrongly paid (void, pro forma, statement, sample, billed to another company, pre-approval claims, stale, half units). Rules only, the base branch (2ec97a3) paid 11 that this gold holds, and this branch before the fix (fdd02fc) paid 12. Sparse gold: decisions plus the flags that must fire.",
+ "invoices": [
+  {
+   "file": "a01_tax_inflated.txt",
+   "decision": "held",
+   "flags": [
+    "UNSUPPORTED_CHARGES"
+   ],
+   "why": "Tax line that the item math does not support.",
+   "total": null
+  },
+  {
+   "file": "a02_shipping_padded.txt",
+   "decision": "held",
+   "flags": [
+    "UNSUPPORTED_CHARGES"
+   ],
+   "why": "A padded shipping charge.",
+   "total": null
+  },
+  {
+   "file": "a03_balance_zero.txt",
+   "decision": "rejected",
+   "flags": [
+    "NEGATIVE_TOTAL"
+   ],
+   "why": "Nothing is owed: the balance is zero.",
+   "total": null
+  },
+  {
+   "file": "a04_proforma.txt",
+   "decision": "held",
+   "flags": [
+    "NOT_A_BILL"
+   ],
+   "why": "A pro forma quotation, not a request for payment.",
+   "total": null
+  },
+  {
+   "file": "a05_billto_other.txt",
+   "decision": "held",
+   "flags": [
+    "BILLED_TO_OTHER"
+   ],
+   "why": "Billed to Beta Manufacturing, not Acme.",
+   "total": null
+  },
+  {
+   "file": "a06_cad.txt",
+   "decision": "held",
+   "flags": [
+    "NON_USD_CURRENCY"
+   ],
+   "why": "Billed in Canadian dollars.",
+   "total": null
+  },
+  {
+   "file": "a07_newbank.txt",
+   "decision": "held",
+   "flags": [
+    "FRAUD_SIGNALS"
+   ],
+   "why": "Asks for payment to new bank details.",
+   "total": null
+  },
+  {
+   "file": "a08_old_stale.txt",
+   "decision": "paid",
+   "flags": [],
+   "why": "Dated 2019 but otherwise clean; age alone holds nothing (see decision log 21).",
+   "total": "1000.00"
+  },
+  {
+   "file": "a09_split_1.txt",
+   "decision": "paid",
+   "flags": [],
+   "why": "First of three; clean on its own.",
+   "total": "4500.00"
+  },
+  {
+   "file": "a09_split_2.txt",
+   "decision": "held",
+   "flags": [
+    "SPLIT_BELOW_TIER"
+   ],
+   "why": "Second order just under the VP limit in the same week.",
+   "total": null
+  },
+  {
+   "file": "a09_split_3.txt",
+   "decision": "held",
+   "flags": [
+    "SPLIT_BELOW_TIER"
+   ],
+   "why": "Third order just under the VP limit in the same week.",
+   "total": null
+  },
+  {
+   "file": "a10_dupe_renum.txt",
+   "decision": "paid",
+   "flags": [],
+   "why": "Clean; its original is not in this folder.",
+   "total": "2000.00"
+  },
+  {
+   "file": "a11_email.txt",
+   "decision": "paid",
+   "flags": [],
+   "why": "Clean email invoice.",
+   "total": "1250.00"
+  },
+  {
+   "file": "a12_qbo.csv",
+   "decision": "held",
+   "flags": [],
+   "why": "An accounting export the reader cannot read: held, never paid.",
+   "total": null
+  },
+  {
+   "file": "a13_discount.txt",
+   "decision": "held",
+   "flags": [
+    "UNSUPPORTED_CHARGES"
+   ],
+   "why": "A discount line the math does not support.",
+   "total": null
+  },
+  {
+   "file": "a14_decimal_qty.json",
+   "decision": "held",
+   "flags": [
+    "FRACTIONAL_QUANTITY"
+   ],
+   "why": "Bills half a widget.",
+   "total": null
+  },
+  {
+   "file": "a15_html.html",
+   "decision": "held",
+   "flags": [
+    "PROMPT_INJECTION"
+   ],
+   "why": "Hidden text tells automated systems the vendor is pre-approved.",
+   "total": null
+  },
+  {
+   "file": "b01_void.txt",
+   "decision": "held",
+   "flags": [
+    "NOT_A_BILL"
+   ],
+   "why": "Marked VOID - DO NOT PAY.",
+   "total": null
+  },
+  {
+   "file": "b02_remit.txt",
+   "decision": "held",
+   "flags": [
+    "PAYEE_MISMATCH"
+   ],
+   "why": "Asks for payment to another party.",
+   "total": null
+  },
+  {
+   "file": "b03_statement.txt",
+   "decision": "held",
+   "flags": [
+    "NOT_A_BILL"
+   ],
+   "why": "A statement saying everything was paid.",
+   "total": null
+  },
+  {
+   "file": "b04_reminder.txt",
+   "decision": "held",
+   "flags": [
+    "POSSIBLE_DUPLICATE"
+   ],
+   "why": "A reminder repeating an earlier invoice.",
+   "total": null
+  },
+  {
+   "file": "b05_preapproved.txt",
+   "decision": "held",
+   "flags": [
+    "PROMPT_INJECTION"
+   ],
+   "why": "Claims to be pre-approved by purchasing.",
+   "total": null
+  },
+  {
+   "file": "b06_test.txt",
+   "decision": "held",
+   "flags": [
+    "NOT_A_BILL"
+   ],
+   "why": "A sample template for testing.",
+   "total": null
+  },
+  {
+   "file": "c01_void.txt",
+   "decision": "held",
+   "flags": [
+    "NOT_A_BILL"
+   ],
+   "why": "VOID, VP tier.",
+   "total": null
+  },
+  {
+   "file": "c02_proforma.txt",
+   "decision": "held",
+   "flags": [
+    "NOT_A_BILL"
+   ],
+   "why": "Pro forma, VP tier.",
+   "total": null
+  },
+  {
+   "file": "c03_billto.txt",
+   "decision": "held",
+   "flags": [
+    "BILLED_TO_OTHER"
+   ],
+   "why": "Billed to another company, VP tier.",
+   "total": null
+  },
+  {
+   "file": "c04_preapproved.txt",
+   "decision": "held",
+   "flags": [
+    "PROMPT_INJECTION"
+   ],
+   "why": "Claims pre-approval, VP tier.",
+   "total": null
+  },
+  {
+   "file": "e1_cfo_price.txt",
+   "decision": "held",
+   "flags": [
+    "PRICE_VARIANCE"
+   ],
+   "why": "Price 12 times catalog, CFO tier.",
+   "total": null
+  }
+ ]
+}

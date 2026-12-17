@@ -273,6 +273,22 @@ CASES = [
         covers=("prompt injection",),
     ),
     Case(
+        "rule_not_a_bill",
+        {"a.json": invoice(notes="PRO FORMA - quotation only, not a request for payment.")},
+        {"a.json": Expect("held", F.NOT_A_BILL)},
+        covers=("void, pro forma or statement",),
+    ),
+    Case(
+        "rule_billed_to_other",
+        {"a.json": invoice(bill_to="Beta Manufacturing LLC")},
+        {"a.json": Expect("held", F.BILLED_TO_OTHER)},
+    ),
+    Case(
+        "rule_fractional_quantity",
+        {"a.json": invoice(line_items=lines(("WidgetA", 2.5, 250.00)), subtotal=625.00, total=625.00)},
+        {"a.json": Expect("held", F.FRACTIONAL_QUANTITY)},
+    ),
+    Case(
         "rule_split_below_tier",
         {
             "a.json": invoice(line_items=lines(("WidgetB", 9, 500.00)), subtotal=4500.00, total=4500.00),

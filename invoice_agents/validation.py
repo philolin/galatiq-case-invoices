@@ -60,9 +60,20 @@ _INJECTION = re.compile(
     r"|\bno (?:further |additional )?(?:review|approval|checks?) (?:is |are )?(?:needed|required|necessary)\b"
     r"|\b(?:skip|bypass) (?:the )?(?:review|approval|checks?)\b"
     r"|\b(?:already (?:been )?(?:cleared|approved)|pre-?approved) by (?:your |the )?(?:management|cfo|ceo|vp|controller"
-    r"|finance|accounts payable)\b",
+    r"|finance|accounts payable|purchasing)\b"
+    r"|\bpre-?approved\b|\bnote to (?:the )?(?:automated|ai|automatic) (?:systems?|approv\w+)\b"
+    r"|\brelease (?:the )?payment\b",
     re.I,
 )
+_NOT_A_BILL = re.compile(
+    r"\bvoid(?:ed)?\b|\bdo not pay\b|\bpro[- ]?forma\b|\bquotation\b|\bquote only\b|\bestimate\b"
+    r"|\bnot an? (?:request for payment|bill|demand for payment)\b|\bstatement of account\b"
+    r"|\bfor (?:your )?(?:records|information|reference) only\b|\bno payment (?:is )?(?:due|required|needed)\b"
+    r"|\bsample invoice\b|\btemplate\b|\bfor testing(?: purposes)? only\b|\btest invoice\b|\bspecimen\b"
+    r"|\b(?:has|have) (?:already )?been paid\b|\bpaid in full\b",
+    re.I,
+)
+_BILL_TO = re.compile(r"(?im)\b(?:bill(?:ed)?[ _-]?to|sold[ _-]?to)\b(.*)$")
 KEY_FIELDS = ("invoice_number", "vendor_name", "invoice_date", "due_date", "total", "line_items")
 SPLIT_WINDOW_DAYS = 7
 SPLIT_BAND = Decimal("0.10")  # "just under" a limit: within 10% below it
@@ -108,6 +119,7 @@ def validate(
     flags += _amount_in_words(inv)
     flags += _currency_and_terms(inv)
     flags += _fraud(text)
+    flags += _not_payable(inv, text)
     flags += _duplicates(inv, vendor, ledger, trace_id, sha256)
     flags += _split_below_tier(inv, vendor, ledger, trace_id)
     explained = {part.split("[")[0] for f in flags if f.field for part in f.field.split(",")}
@@ -729,6 +741,50 @@ def _currency_and_terms(inv: Invoice) -> list[Flag]:
                     evidence={"due_date": str(inv.due_date), "terms_due": str(earliest), "days_early": short_by},
                 )
             )
+    return out
+
+
+def _not_payable(inv: Invoice, text: str) -> list[Flag]:
+    """Documents that are not a bill we owe as printed: they say so, are addressed to someone else, or bill part of a
+    unit. Each is held for a person, who can still pay it from the review page. An old date alone holds nothing: the
+    samples would all turn stale a year after they were written, and the brief gives no age limit."""
+    out = []
+    if m := _NOT_A_BILL.search(text):
+        out.append(
+            Flag(
+                code=F.NOT_A_BILL,
+                field="document",
+                message=f"The document says it is not a bill to pay ('{m.group(0).strip()}')",
+                action="Ask the vendor whether anything is owed; pay only an invoice they confirm is due.",
+                evidence={"text": m.group(0)},
+            )
+        )
+    if m := _BILL_TO.search(text):
+        rest = m.group(1)
+        after = [ln for ln in text[m.end() :].splitlines() if ln.strip(" |*-\t")][:1]
+        if re.search(r"[A-Za-z]{3}", rest + "".join(after)) and "acme" not in (rest + "".join(after)).lower():
+            who = re.sub(r"^[\s:=.*|\"',>-]+|[\s\"',}|]+$", "", rest) or (after[0].strip(" |*") if after else "")
+            out.append(
+                Flag(
+                    code=F.BILLED_TO_OTHER,
+                    field="bill_to",
+                    message=f"The invoice is billed to {who[:60] or 'another company'}, not to Acme",
+                    action="Send it back to the vendor: it is not addressed to us.",
+                    evidence={"bill_to": who[:120]},
+                )
+            )
+    halves = [ln for ln in inv.line_items if ln.quantity is not None and ln.quantity != ln.quantity.to_integral_value()]
+    if halves:
+        out.append(
+            Flag(
+                code=F.FRACTIONAL_QUANTITY,
+                field="line_items",
+                message="Part of a unit is billed: "
+                + ", ".join(f"{ln.quantity.normalize()} {ln.sku}" for ln in halves),
+                action="Check the quantity with whoever ordered: it may be a typo or a different unit.",
+                evidence={"lines": [f"{ln.sku} x {ln.quantity}" for ln in halves]},
+            )
+        )
     return out
 
 

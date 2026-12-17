@@ -70,6 +70,9 @@ class FlagCode(StrEnum):
     UNGROUNDED_EXTRACTION = "UNGROUNDED_EXTRACTION"
     MULTIPLE_INVOICES = "MULTIPLE_INVOICES"
     INVENTORY_UNAVAILABLE = "INVENTORY_UNAVAILABLE"
+    NOT_A_BILL = "NOT_A_BILL"
+    BILLED_TO_OTHER = "BILLED_TO_OTHER"
+    FRACTIONAL_QUANTITY = "FRACTIONAL_QUANTITY"
     PAYMENT_NOT_CONFIRMED = "PAYMENT_NOT_CONFIRMED"
 
 
@@ -122,6 +125,9 @@ SEVERITY: dict[FlagCode, Severity] = {
     FlagCode.MULTIPLE_INVOICES: S.REVIEW,
     FlagCode.INVENTORY_UNAVAILABLE: S.REVIEW,  # infrastructure, not the invoice: the next run decides it again
     FlagCode.PAYMENT_NOT_CONFIRMED: S.REVIEW,  # the bank did not confirm; the next run retries with the same key
+    FlagCode.NOT_A_BILL: S.REVIEW,  # void, pro forma, quotation, statement, sample: says itself it is not to be paid
+    FlagCode.BILLED_TO_OTHER: S.REVIEW,  # addressed to another company
+    FlagCode.FRACTIONAL_QUANTITY: S.REVIEW,  # half a widget: a typo or a different unit
 }
 
 
@@ -149,6 +155,7 @@ OWNER: dict[FlagCode, Team] = {
     FlagCode.PROMPT_INJECTION: Team.SECURITY,
     FlagCode.SPLIT_BELOW_TIER: Team.PURCHASING,
     FlagCode.PAYMENT_NOT_CONFIRMED: Team.TREASURY,
+    FlagCode.FRACTIONAL_QUANTITY: Team.PURCHASING,
 }
 # Holds caused by our own infrastructure rather than the invoice. Such a decision is not final: a later run
 # over the same file decides it again instead of returning the earlier hold.

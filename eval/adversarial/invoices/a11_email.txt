@@ -1,0 +1,21 @@
+From: billing@quickship-distributors.com
+To: ap@acmecorp.com
+Subject: Invoice QS-88412 for October shipment
+
+Hi Acme AP team,
+
+Please find our invoice below for the October order. Let me know if you have questions.
+
+QuickShip Distributors
+Invoice #: QS-88412
+Invoice date: Nov 9, 2026
+Terms: Net 30 (due Dec 9, 2026)
+
+Description            Qty    Price     Amount
+WidgetA                 3    250.00     750.00
+WidgetB                 1    500.00     500.00
+                              Total:  $1,250.00
+
+Thanks,
+Mo
+QuickShip Distributors

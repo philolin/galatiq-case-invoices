@@ -45,6 +45,14 @@
       "flag_tp": 0,
       "flag_fp": 76,
       "wrong_payments": 0
+    },
+    "adversarial": {
+      "decisions": 28,
+      "fields": 5,
+      "tiers": 0,
+      "flag_tp": 23,
+      "flag_fp": 0,
+      "wrong_payments": 0
     }
   },
   "traps": {

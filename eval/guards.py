@@ -51,7 +51,9 @@ GOLD_SETS = {
     "heldout2": ("eval/heldout2/gold.json", "eval/heldout2/invoices"),
     "realistic": ("eval/realistic/gold.json", "eval/realistic/invoices"),
     "sealed": ("eval/sealed/gold.json", "eval/sealed/invoices"),
+    "adversarial": ("eval/adversarial/gold.json", "eval/adversarial/invoices"),
 }
+FLAGLESS = {"realistic", "sealed"}  # gold written without our flag codes
 LLM_SETS = ("dev", "realistic", "sealed")  # the sets with recorded LLM responses in fixtures/llm
 TRAP_SEEDS = (4721, 90210)
 # Higher is better for these numbers; every other number in a gold row must not rise.
@@ -136,7 +138,9 @@ def guard_gold(rep: Report, base: dict) -> None:
         s, _ = score.run(ROOT / gold, ROOT / inv, "off", INVENTORY)
         now, was = _gold_numbers(s), base["gold"][name]
         rep.check("gold", f"{name} wrong payments", 0, now["wrong_payments"], now["wrong_payments"] == 0)
-        for k in ("decisions", "fields", "tiers", "flag_tp", "flag_fp"):
+        # The blind writer's gold lists no flags, so flag counts there say nothing; decisions and fields still count.
+        flags = () if name in FLAGLESS else ("flag_tp", "flag_fp")
+        for k in ("decisions", "fields", "tiers", *flags):
             ok = now[k] >= was[k] if k in HIGHER else now[k] <= was[k]
             rep.check("gold", f"{name} {k} ({'no lower' if k in HIGHER else 'no higher'})", was[k], now[k], ok)
 
