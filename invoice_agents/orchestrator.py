@@ -124,7 +124,7 @@ class Pipeline:
             flag = Flag(code=FlagCode.INVENTORY_UNAVAILABLE, field="inventory",
                         message=f"The inventory and vendor records could not be read ({self.ref.unavailable}), so nothing was checked and nothing was paid",
                         action="Nothing for now: the next run checks this invoice again. If it stays held, make inventory.db readable.")
-            audit("validate", "reference", "unavailable", {"reason": self.ref.unavailable})
+            audit("validate", "reference", "unavailable", {"flags": [flag.model_dump(mode="json")], "reason": self.ref.unavailable})
             r = RunResult(trace_id=trace_id, file=path.name, kind=doc.kind, invoice=inv, flags=[flag], tier=tier_for(inv.total),
                           outcome=Outcome.HELD, llm=llm_label)
             r.reasons, r.also_found, r.next_steps = explain(r)
@@ -216,7 +216,7 @@ class Pipeline:
             audit("pay", "payment", "unconfirmed", {"reason": str(e), "idempotency_key": e.key})
             result.outcome = Outcome.HELD
             result.flags.append(Flag(code=FlagCode.PAYMENT_NOT_CONFIRMED, field="payment", evidence={"idempotency_key": e.key, "why": str(e)},
-                                     message=(f"The bank has not confirmed a payment for this invoice ({e}). "
+                                     message=(f"The bank has not confirmed the payment of {money(inv.total, inv.currency)} ({e}). "
                                               "Nothing more will be sent for it until the next run, which retries with the same idempotency key, "
                                               "so the bank returns the original transfer if one went through and it can never be paid twice"),
                                      action=f"Nothing for now: the next run retries it. If it stays held, ask the bank whether key {e.key} executed."))

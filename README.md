@@ -78,6 +78,7 @@ python main.py --replay <trace_id>                              # audit trail an
 python main.py --queue                                          # what is waiting for a person
 python dashboard.py                                             # rewrite var/dashboard.html from the ledger
 python -m eval.mutate --seed 7 --layouts std,alt,alt2 --out /tmp/heldout   # generate another held-out set
+python -m eval.chaos --invoices data/invoices                  # bank faults and a killed run, rerun until decided, check no double pay
 ```
 
 Each was run once by `scripts/evidence.sh`: [output](docs/evidence/more-commands.txt).
@@ -124,7 +125,7 @@ invoice_agents/
   payment.py            idempotent payment and mock bank
   store.py              SQLite reference data and ledger
   render.py             terminal output and replay
-eval/                   gold.json, score.py, mutate.py, heldout/, results/
+eval/                   gold.json, score.py, mutate.py, chaos.py, heldout/, results/
 e2e/                    fresh-clone end-to-end cases
 scripts/evidence.sh     reruns every quoted command into docs/evidence/
 docs/                   hand check, decision log, case brief, evidence, screenshots

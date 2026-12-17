@@ -132,7 +132,7 @@ def mock_payment(ledger: Ledger, vendor: str, amount: Decimal, currency: str, id
 
 def _call_bank(ledger: Ledger, payee: str, amount: Decimal, currency: str, key: str) -> dict:
     """Same key every attempt, so a retry after a lost answer returns the original transfer."""
-    attempts = int(os.environ.get("ACME_BANK_ATTEMPTS", "3"))
+    attempts = max(1, int(os.environ.get("ACME_BANK_ATTEMPTS", "3")))
     delay = float(os.environ.get("ACME_BANK_RETRY_DELAY", "0.5"))
     for attempt in range(attempts):
         try:
@@ -141,7 +141,7 @@ def _call_bank(ledger: Ledger, payee: str, amount: Decimal, currency: str, key: 
             last = e
             if attempt < attempts - 1:
                 time.sleep(delay * 2 ** attempt)
-    raise PaymentNotConfirmed(key, f"the bank did not answer {attempts} tries ({type(last).__name__})")
+    raise PaymentNotConfirmed(key, f"no confirmation after {attempts} tries; last: {last}")
 
 
 def _file_of(ledger: Ledger, trace_id: str) -> str | None:
