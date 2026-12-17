@@ -1,5 +1,5 @@
 $ offline python -m eval.score --strict --title dev set (data/invoices)
-# commit c2e73d6 · 2026-12-17T08:26:00Z · run by scripts/evidence.sh
+# commit 8a9d315 · 2026-12-17T08:29:18Z · run by scripts/evidence.sh
 
 ───────────────────────────────────────────────────────── dev set (data/invoices) ──────────────────────────────────────────────────────────
 Decisions matching gold: 20/20    Wrong payments: 0    Payable invoices not paid: 0

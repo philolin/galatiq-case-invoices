@@ -1,5 +1,5 @@
 $ offline env CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome PIP_NO_INDEX=1 PIP_FIND_LINKS=/tmp/evidence-wheelhouse python -m pytest e2e -q -s -p no:cacheprovider
-# commit c2e73d6 · 2026-12-17T08:26:03Z · run by scripts/evidence.sh
+# commit 8a9d315 · 2026-12-17T08:29:32Z · run by scripts/evidence.sh
 
 .
 [outcome_paid]
@@ -125,7 +125,7 @@ ID            │ approved by vp-rules        │
 5 paid ($19,140.00) · 6 rejected · 9 held for review
 Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
 
-Results page: /tmp/pytest-of-root/pytest-15/test_sample_invoices_match_the0/clone/var/dashboard.html
+Results page: /tmp/pytest-of-root/pytest-19/test_sample_invoices_match_the0/clone/var/dashboard.html
 
   invoice_1001.txt     Paid             rule=-                      why: Every check passed. Amounts of $5,000 to $25,000 need VP sign-off; in  | next: No oneNothing to do. The money was sent to Widgets Inc.
   invoice_1002.txt     Held for review  rule=-                      why: More units are billed than our inventory records hold: 20 GadgetX agai | next: PurchasingCheck the GadgetX quantity against the purchase or
@@ -149,6 +149,6 @@ Th | next: Accounts payableFind out which vendor sent it and ask them t
   invoice_1015.csv     Paid             rule=-                      why: Every check passed. Amounts of $5,000 to $25,000 need VP sign-off; in  | next: No oneNothing to do. The money was sent to Reliable Componen
   invoice_1016.json    Held for review  rule=-                      why: WidgetC is not in our catalog. | next: PurchasingCheck whether we ordered WidgetC: add it to the ca
 .
-39 passed in 134.67s (0:02:14)
+39 passed in 123.05s (0:02:03)
 
 # exit code 0
