@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from invoice_agents.ingest import parse_csv, parse_text, read_document
+from invoice_agents.ingest import parse, parse_csv, parse_text, read_document
 
 
 def items(inv):
@@ -170,3 +170,21 @@ def test_a_freight_row_in_the_item_table_is_a_charge():
         "Freight           1    9.00      9.00\nTotal: $59.00\n"
     )
     assert (items(inv), inv.shipping) == ([("GasketKit", 4, Decimal("12.50"))], Decimal("9.00"))
+
+
+def test_a_portal_json_export_with_its_own_key_names(tmp_path):
+    path = tmp_path / "portal.json"
+    path.write_text(
+        '{"docNo": "QX-41", "supplier": {"legalName": "Quarry Tools Co."}, "issued": "2026-01-05T00:00:00Z",'
+        ' "payBy": "2026-02-04", "termsText": "Net 30 days",'
+        ' "lines": [{"sku": "Chisel Set", "units": 3, "unitCost": "20.00", "ext": "60.00"}], "amountDue": "60.00"}'
+    )
+    (inv,) = parse(read_document(path))
+    assert (inv.invoice_number, inv.invoice_date, inv.payment_terms) == ("QX-41", date(2026, 1, 5), "Net 30")
+
+
+@pytest.mark.parametrize("raw", ["2026-01-05T00:00:00Z", "2026-01-05T09:30:00+01:00", "2026-01-05 09:30"])
+def test_a_timestamp_is_read_as_its_date(raw):
+    from invoice_agents import normalize
+
+    assert normalize.parse_date(raw) == date(2026, 1, 5)

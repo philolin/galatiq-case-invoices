@@ -30,6 +30,8 @@ _KEYS = {
         "bill_no",
         "bill_number",
         "invoice_ref",
+        "doc_no",
+        "document_no",
     ],
     "revision": ["revision", "rev", "version"],
     "vendor": [
@@ -87,7 +89,7 @@ _KEYS = {
         "balance",
     ],
     "currency": ["currency", "currency_code", "ccy"],
-    "payment_terms": ["payment_terms", "terms"],
+    "payment_terms": ["payment_terms", "terms", "terms_text", "payment_terms_text"],
     "notes": ["notes", "note", "memo", "remarks", "comments", "message"],
     "document_type": ["document_type", "doc_type", "type", "kind"],
     "amount_in_words": ["amount_in_words", "total_in_words", "in_words", "amount_words"],
