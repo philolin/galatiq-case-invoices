@@ -99,3 +99,72 @@ def test_ledger_from_before_the_retryable_column_is_migrated(tmp_path):
         conn.execute("INSERT INTO runs (trace_id, file, sha256, started_at, outcome, result_json) VALUES ('t1', 'a.json', 'abc', 'x', 'held', '{}')")
     ledger = Ledger(path)
     assert ledger.decided("a.json", "abc")["trace_id"] == "t1"
+
+
+# --- the bank fails or times out ------------------------------------------------------------------
+
+@pytest.fixture(autouse=True)
+def fast_bank(monkeypatch):
+    from invoice_agents import payment
+    monkeypatch.setenv("ACME_BANK_RETRY_DELAY", "0")
+    monkeypatch.delenv("ACME_BANK_FAULTS", raising=False)
+    monkeypatch.setattr(payment, "_plan", None)  # each test starts its fault plan from call 1
+
+
+def payment_rows(ledger) -> list[tuple]:
+    return [(r["status"], r["confirmation"]) for r in ledger.payments()]
+
+
+def bank_rows(ledger) -> list[str]:
+    return [r[0] for r in ledger.conn.execute("SELECT transfer_id FROM bank_transfers")]
+
+
+@pytest.mark.parametrize("faults", ["fail_first=2", "timeout_first=2", "fail_first=1,timeout_first=1"])
+def test_bank_faults_within_the_retry_budget_pay_exactly_once(pipeline, ledger, monkeypatch, faults):
+    monkeypatch.setenv("ACME_BANK_FAULTS", faults)
+    r = pipeline.run(INVOICES / "invoice_1004.json")
+    assert r.outcome is Outcome.PAID
+    assert bank_rows(ledger) == [r.payment["transfer_id"]]
+    assert payment_rows(ledger) == [("sent", r.payment["transfer_id"])]
+
+
+@pytest.mark.parametrize("faults, executed", [("fail_first=9", 0), ("timeout_first=9", 1)], ids=["declined", "timed out after executing"])
+def test_unconfirmed_payment_is_held_for_treasury_and_the_next_run_pays_it_once(pipeline, ledger, monkeypatch, faults, executed):
+    monkeypatch.setenv("ACME_BANK_FAULTS", faults)
+    held = pipeline.run(INVOICES / "invoice_1004.json")
+    assert held.outcome is Outcome.HELD and FlagCode.PAYMENT_NOT_CONFIRMED in codes(held) and held.payment is None
+    assert [s.who for s in held.next_steps] == ["Treasury"]
+    assert "can never be paid twice" in held.reason
+    assert payment_rows(ledger) == [("pending", None)] and len(bank_rows(ledger)) == executed
+
+    monkeypatch.delenv("ACME_BANK_FAULTS")
+    paid = pipeline.run(INVOICES / "invoice_1004.json")
+    assert not paid.decided_earlier and paid.outcome is Outcome.PAID, paid.reason
+    assert bank_rows(ledger) == [paid.payment["transfer_id"]]
+    assert payment_rows(ledger) == [("sent", paid.payment["transfer_id"])]
+    assert pipeline.run(INVOICES / "invoice_1004.json").decided_earlier  # now final
+    assert not ledger.review_queue()
+
+
+def run_until_final(pipeline, paths, runs=5):
+    """Rerun the folder until no file is retryable; returns the final results and how many runs it took."""
+    for n in range(1, runs + 1):
+        results = pipeline.run_batch(paths)
+        if not any(codes(r) & {FlagCode.PAYMENT_NOT_CONFIRMED, FlagCode.INVENTORY_UNAVAILABLE} for r in results):
+            return results, n
+    raise AssertionError(f"still retryable after {runs} runs")
+
+
+def test_random_bank_faults_over_the_whole_folder_end_where_a_clean_run_does(inventory, tmp_path, monkeypatch):
+    from invoice_agents.orchestrator import collect
+    paths = collect(INVOICES)
+    clean = Pipeline(Reference(inventory), Ledger(tmp_path / "clean.db")).run_batch(paths)
+    monkeypatch.setenv("ACME_BANK_FAULTS", "fail=0.3,timeout=0.2,seed=7")
+    monkeypatch.setenv("ACME_BANK_ATTEMPTS", "2")
+    ledger = Ledger(tmp_path / "faulty.db")
+    final, runs = run_until_final(Pipeline(Reference(inventory), ledger), paths)
+    assert runs > 1  # the plan did leave payments unconfirmed
+    assert [(r.file, r.outcome) for r in final] == [(r.file, r.outcome) for r in clean]
+    paid = [r for r in final if r.outcome is Outcome.PAID]
+    assert sorted(bank_rows(ledger)) == sorted(r.payment["transfer_id"] for r in paid)
+    assert payment_rows(ledger) and all(s == "sent" for s, _ in payment_rows(ledger))

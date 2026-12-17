@@ -16,7 +16,7 @@ from .domain import (OWNER, RETRYABLE, UNCERTAIN_EXTRACTION, VERDICT_OUTCOME, De
                      gate, money, tier_for)
 from .ingest import UnreadableDocument, parse, read_document
 from .llm import LLM, CassetteMiss, LLMError, StructuredOutputError
-from .payment import PaymentRefused, PaymentResult, pay
+from .payment import PaymentNotConfirmed, PaymentRefused, PaymentResult, pay
 from .store import Ledger, Reference, VendorMatch
 from .validation import lines_signature, validate
 
@@ -209,6 +209,16 @@ class Pipeline:
             audit("pay", "payment", "refused", {"reason": str(e)})
             result.outcome = Outcome.HELD
             result.decisions.append(Decision(actor="payment:guard", verdict=Verdict.NEEDS_HUMAN, rationale=str(e)))
+            return
+        except PaymentNotConfirmed as e:
+            audit("pay", "payment", "unconfirmed", {"reason": str(e), "idempotency_key": e.key})
+            result.outcome = Outcome.HELD
+            result.flags.append(Flag(code=FlagCode.PAYMENT_NOT_CONFIRMED, field="payment", evidence={"idempotency_key": e.key, "attempts": e.attempts},
+                                     message=(f"The bank did not confirm the payment of {money(inv.total, inv.currency)} after {e.attempts} tries. "
+                                              "Nothing more will be sent for it until the next run, which retries with the same idempotency key, "
+                                              "so the bank returns the original transfer if one went through and it can never be paid twice"),
+                                     action=f"Nothing for now: the next run retries it. If it stays held, ask the bank whether key {e.key} executed."))
+            result.decisions.append(Decision(actor="payment:bank", verdict=Verdict.NEEDS_HUMAN, rationale=str(e)))
             return
         result.payment = {"status": p.status, "idempotency_key": p.idempotency_key, "transfer_id": p.transfer_id,
                           "amount": str(p.amount), "currency": p.currency, "payee": p.payee, "first_trace_id": p.first_trace_id}
