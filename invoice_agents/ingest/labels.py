@@ -294,6 +294,19 @@ _ROLE_WORDS = re.compile(
 )
 
 
+_ORG_SUFFIX = (
+    r"(?:inc|llc|ltd|co|corp|corporation|company|limited|gmbh|plc|group|partners|industries|supply|supplies"
+    r"|distributors|manufacturing|enterprises)"
+)
+
+
+def _organization(line: str) -> str | None:
+    """The company in a signature or contact line: 'Gadgets Co. | Accounts Receivable' -> 'Gadgets Co.'. Only a
+    part that ends in a company word counts, so a person's name never does."""
+    parts = re.split(rf"\s*\|\s*|\s+[-–—·•]+\s+|,\s+(?!{_ORG_SUFFIX}\b)", line.strip(), flags=re.I)
+    return next((p.strip() for p in parts if re.search(rf"[^\W\d_]{{2}}.*\b{_ORG_SUFFIX}\.?$", p.strip(), re.I)), None)
+
+
 _DATE_TEXT = (
     r"(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|[A-Z][a-z]{2,8}\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}"
     r"|\d{1,2} [A-Z][a-z]{2,8}\.?,? \d{4})"

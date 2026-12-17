@@ -8,7 +8,7 @@ from .. import normalize as norm
 from ..domain import Invoice
 from .builder import _Builder
 from .document import _html_to_text
-from .labels import _EMAIL_HEADER, _LETTERHEAD, _ROLE_WORDS, _SIGN_OFF, _label_name, _split_line
+from .labels import _EMAIL_HEADER, _LETTERHEAD, _ROLE_WORDS, _SIGN_OFF, _label_name, _organization, _split_line
 from .reader import _Reader
 
 
@@ -80,6 +80,8 @@ def parse_text(text: str) -> Invoice:
                 and not re.match(r"^\s*\d", line)
             ):
                 reader.candidates.setdefault("vendor_signature", line.strip())
+                if org := _organization(line):
+                    reader.candidates.setdefault("vendor_signature_company", org)
             continue
         m = re.match(r"^\s*invoice\s*#\s*(\S+)\s*$", line, re.I)
         if m and "invoice_number" not in reader.seen:
@@ -94,7 +96,12 @@ def parse_text(text: str) -> Invoice:
 def _finish_text(reader: _Reader, text: str) -> Invoice:
     b, c = reader.b, reader.candidates
     if b.inv.vendor_name is None:
-        vendor = c.get("vendor_signature") or c.get("vendor_name") or c.get("vendor_letterhead")
+        vendor = (
+            c.get("vendor_signature_company")
+            or c.get("vendor_signature")
+            or c.get("vendor_name")
+            or c.get("vendor_letterhead")
+        )
         if vendor:
             b.text("vendor_name", vendor)
             b.inv.confidence["vendor_name"] = 0.8
