@@ -317,6 +317,7 @@ def main() -> int:
     ap.add_argument("--scores", type=Path, default=REPO / "docs/evidence/verify-scores.tsv", help="append a row here")
     ap.add_argument("--note", default="", help="a few words saying what changed, stored in the scores row")
     ap.add_argument("--out", type=Path, help="evidence folder (default var/verify/<time>)")
+    ap.add_argument("--fail-if-worse", action="store_true", help="exit 1 if any number is worse than the previous row of --scores")
     args = ap.parse_args()
 
     when = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -400,6 +401,9 @@ def main() -> int:
     text = "\n".join(lines)
     (out / "scorecard.txt").write_text(text + "\n")
     print(text)
+    if args.fail_if_worse and "WORSE" in trend:
+        print(f"\nREGRESSION: worse than the previous row of {args.scores}")
+        return 1
     return 1 if problems else 0
 
 

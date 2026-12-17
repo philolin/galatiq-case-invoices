@@ -38,8 +38,13 @@ jobs:
           scripts/offline.sh env PIP_NO_INDEX=1 PIP_FIND_LINKS="$RUNNER_TEMP/wheelhouse" E2E_ARTIFACTS="$PWD/e2e-artifacts" \
             python -m pytest e2e -s -q -p no:cacheprovider
 
-      - name: Verify scorecard (fresh clone, ./run.sh twice offline, results page in Chromium)
-        run: VERIFY_WHEELS="$RUNNER_TEMP/wheelhouse" python .claude/skills/verify/scorecard.py --scores "$RUNNER_TEMP/verify-scores.tsv" --out "$PWD/e2e-artifacts/verify" --note ci
+      - name: Regression guards (hand check, every gold set, LLM replay, offline, runtime, money, traps, chaos)
+        run: scripts/offline.sh python -m eval.guards
+
+      - name: Verify scorecard, no worse than the last committed row (fresh clone, ./run.sh twice offline, results page in Chromium)
+        run: |
+          cp docs/evidence/verify-scores.tsv "$RUNNER_TEMP/verify-scores.tsv"
+          VERIFY_WHEELS="$RUNNER_TEMP/wheelhouse" python .claude/skills/verify/scorecard.py --scores "$RUNNER_TEMP/verify-scores.tsv" --out "$PWD/e2e-artifacts/verify" --note ci --fail-if-worse
 
       - name: Unit and integration tests (offline)
         run: scripts/offline.sh python -m pytest -q -p no:cacheprovider

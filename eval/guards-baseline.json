@@ -1,0 +1,45 @@
+{
+  "dev_counts": {
+    "paid": 4,
+    "held": 10,
+    "rejected": 6
+  },
+  "dev_paid_total": "17250.00",
+  "gold": {
+    "dev": {
+      "decisions": 20,
+      "fields": 220,
+      "tiers": 20,
+      "flag_tp": 38,
+      "flag_fp": 0,
+      "wrong_payments": 0
+    },
+    "heldout": {
+      "decisions": 59,
+      "fields": 625,
+      "tiers": 59,
+      "flag_tp": 86,
+      "flag_fp": 18,
+      "wrong_payments": 0
+    },
+    "heldout2": {
+      "decisions": 118,
+      "fields": 218,
+      "tiers": 108,
+      "flag_tp": 36,
+      "flag_fp": 0,
+      "wrong_payments": 0
+    }
+  },
+  "traps": {
+    "4721": 118,
+    "90210": 118
+  },
+  "llm_replay": {
+    "fields": 216,
+    "decisions": 20,
+    "requests": 12,
+    "misses": 2
+  },
+  "runtime_ratio": 26.95
+}
