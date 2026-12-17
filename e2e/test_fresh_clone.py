@@ -100,7 +100,10 @@ def test_case(case: Case, tmp_path, browser):
         out = run_sh(clone, str(folder))
         assert bank_transfers(clone) == paid_after_first, "a second run sent another bank transfer"
         assert "already decided by an earlier run" in " ".join(out.split())
-        print(f"  second run: {len(paid_after_first)} bank transfers before and after; ledger {len(case.files)} runs")
+        with sqlite3.connect(clone / "var/ap_state.db") as c:
+            decided = c.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
+        assert decided == len(case.files), "a second run recorded new decisions"
+        print(f"  run {_ + 2}: {len(paid_after_first)} bank transfers before and after; {decided} decisions in the ledger for {len(case.files)} files")
 
     page = open_page(browser, clone)
     expect(page.locator("article.inv")).to_have_count(len(case.expect))
