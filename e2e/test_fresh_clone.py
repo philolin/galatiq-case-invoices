@@ -62,13 +62,14 @@ def open_page(browser, clone: Path) -> Page:
 
 def check_card(page: Page, file: str, decision: str, rule=None, no_rules=False) -> str:
     """What a reader sees on one invoice's card: the decision, a reason, a next step, and the check behind it."""
-    card = page.locator(f"article.inv[data-file='{file}']")
+    card = page.locator(f".inv[data-file='{file}']")
     expect(card).to_have_count(1)
     expect(card.get_by_test_id("decision")).to_have_text(LABEL[decision])
     reason = card.get_by_test_id("reason").inner_text().strip()
     step = card.get_by_test_id("next").locator("li").first.inner_text().strip()
     assert reason, f"{file}: no reason on the page"
     assert step, f"{file}: no next step on the page"
+    expect(card.get_by_test_id("next").locator("li .who").first).not_to_be_empty()
     card.locator("summary").first.click()
     if rule is not None:
         expect(card.locator(f"[data-rule='{rule}']").first).to_be_visible()
@@ -106,7 +107,7 @@ def test_case(case: Case, tmp_path, browser):
         print(f"  run {_ + 2}: {len(paid_after_first)} bank transfers before and after; {decided} decisions in the ledger for {len(case.files)} files")
 
     page = open_page(browser, clone)
-    expect(page.locator("article.inv")).to_have_count(len(case.expect))
+    expect(page.locator(".inv")).to_have_count(len(case.expect))
     if not case.files:
         expect(page.get_by_test_id("empty")).to_be_visible()
         print(f"  empty folder: {page.get_by_test_id('empty').inner_text()}")
@@ -123,7 +124,7 @@ def test_sample_invoices_match_the_hand_checked_gold(tmp_path, browser):
     print("\n" + run_sh(clone)[-600:])
     gold = json.loads((clone / "eval/gold.json").read_text())["invoices"]
     page = open_page(browser, clone)
-    expect(page.locator("article.inv")).to_have_count(len(gold))
+    expect(page.locator(".inv")).to_have_count(len(gold))
     for decision in LABEL:
         expect(page.get_by_test_id(f"tile-{decision}").locator(".n")).to_have_text(str(sum(g["decision"] == decision for g in gold)))
     for g in gold:
@@ -136,7 +137,7 @@ def test_sample_invoices_match_the_hand_checked_gold(tmp_path, browser):
         page.screenshot(path=out / "dashboard_top.png")
         page.screenshot(path=out / "dashboard_full.png", full_page=True)
         for name, file in (("rejected", "invoice_1003.txt"), ("paid", "invoice_1015.csv"), ("held", "invoice_1012.pdf")):
-            card = page.locator(f"article.inv[data-file='{file}']")
+            card = page.locator(f".inv[data-file='{file}']")
             card.locator("summary").first.click()
             card.screenshot(path=out / f"dashboard_{name}_card.png")
     page.close()

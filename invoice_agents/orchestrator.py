@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from . import agents, normalize as norm
 from .domain import (OWNER, UNCERTAIN_EXTRACTION, VERDICT_OUTCOME, Decision, Flag, FlagCode, Invoice, Outcome, Severity, Team, Tier, Verdict,
@@ -38,7 +38,8 @@ class RunResult(BaseModel):
     vendor_master_name: str | None = None
     tier: Tier | None = None
     outcome: Outcome
-    reason: str = Field("", description="Why, in plain English")
+    reasons: list[str] = Field(default_factory=list, description="Why, in plain English: the findings that decided the outcome")
+    also_found: list[str] = Field(default_factory=list, description="Other problems found on a rejected invoice; they did not decide it")
     next_steps: list[Step] = Field(default_factory=list, description="What a person does now, and who")
     decisions: list[Decision] = []
     payment: dict[str, Any] | None = None
@@ -47,6 +48,11 @@ class RunResult(BaseModel):
     notes: list[str] = []
     error: str | None = None
     decided_earlier: bool = Field(False, description="These exact bytes under this file name were decided by an earlier run; nothing was redone")
+
+    @computed_field
+    @property
+    def reason(self) -> str:
+        return _sentences(self.reasons) + (" Also: " + _sentences(self.also_found) if self.also_found else "")
 
 
 @dataclass
@@ -79,7 +85,7 @@ class Pipeline:
             paid_note = (f"A payment of {sent['amount']} {sent['currency']} ({sent['status']}, transfer {sent['confirmation']}) was already made for this run; verify it before acting."
                          if sent else "Nothing was paid.")
             result = RunResult(trace_id=trace_id, file=path.name, outcome=Outcome.HELD, error=repr(e),
-                               reason=f"The system hit an internal error ({type(e).__name__}) while processing this file. {paid_note}",
+                               reasons=[f"The system hit an internal error ({type(e).__name__}) while processing this file. {paid_note}"],
                                next_steps=[Step(who=Team.AP, what="Process this invoice by hand and report the error to IT.")])
         result.notes = self.notes
         self._finish(result, audit)
@@ -101,7 +107,7 @@ class Pipeline:
                         action="Open the original file and enter the invoice by hand, or ask the vendor to send it again.")
             audit("ingest", "reader", "unreadable", {"error": str(e)})
             r = RunResult(trace_id=trace_id, file=path.name, flags=[flag], outcome=Outcome.HELD, llm=llm_label, confidence=0.0)
-            r.reason, r.next_steps = explain(r)
+            r.reasons, r.also_found, r.next_steps = explain(r)
             return r
         audit("ingest", "reader", "read", {"kind": doc.kind, "sha256": doc.sha256, "chars": len(doc.text)})
 
@@ -132,7 +138,7 @@ class Pipeline:
 
         if result.outcome is Outcome.PAID:
             self._pay(result, inv, val.vendor, trace_id, audit)
-        result.reason, result.next_steps = explain(result)
+        result.reasons, result.also_found, result.next_steps = explain(result)
         return result
 
     def _llm_extract(self, det: Invoice, text: str, audit) -> Invoice:
@@ -231,7 +237,7 @@ def _gate_reason(flags: list[Flag], outcome: Outcome) -> str:
     return f"{action}: {', '.join(codes)}. The approval agent is not consulted when data is unclear or a hard check fails."
 
 
-def explain(r: RunResult) -> tuple[str, list[Step]]:
+def explain(r: RunResult) -> tuple[list[str], list[str], list[Step]]:
     """Why the invoice ended where it did, in plain English, and what a person does next and who.
     Built from the checks that decided the outcome; vendor and amount are shown alongside, not repeated here."""
     last = r.decisions[-1] if r.decisions else None
@@ -246,18 +252,18 @@ def explain(r: RunResult) -> tuple[str, list[Step]]:
                        "is automatic for an invoice that passes every check, and no person reviewed it.")
             else:
                 why = f"Every check passed. Amounts of {limits} need {r.tier.value.upper()} sign-off, and the AI reviewer standing in for the {r.tier.value.upper()} approved it."
-        return why, [Step(who="No one", what=f"Nothing to do. Payment {r.payment['transfer_id']} was sent to {payee}.")]
+        return [why], [], [Step(who="No one", what=f"Nothing to do. The money was sent to {payee}.")]
     uncertain = any(f.code in UNCERTAIN_EXTRACTION for f in r.flags)
     deciding = {Severity.BLOCK} if r.outcome is Outcome.REJECTED else {Severity.REVIEW} | ({Severity.BLOCK} if uncertain else set())
     decisive = [f for f in r.flags if f.severity in deciding]
-    why = _sentences([f.message for f in decisive] or ([last.rationale] if last else []))
+    why = [f.message.rstrip(".") + "." for f in decisive] or ([last.rationale] if last else [])
     if r.outcome is Outcome.REJECTED:
-        also = [f.message for f in r.flags if f.severity is Severity.REVIEW]
+        also = [f.message.rstrip(".") + "." for f in r.flags if f.severity is Severity.REVIEW]
         fraud = [f for f in r.flags if f.code is FlagCode.FRAUD_SIGNALS]
         # Possible fraud: the sender is not to be contacted through the invoice, so the vendor-facing steps are dropped.
         acting = fraud or [f for f in r.flags if f.code is FlagCode.MISSING_VENDOR] + decisive
-        return why + (" Also: " + _sentences(also) if also else ""), _steps(acting) or [Step(who=Team.AP, what="Send the vendor the reason above.")]
-    return why, _steps(decisive) or [Step(who=Team.AP, what="Read the approver's notes and decide whether to pay.")]
+        return why, also, _steps(acting) or [Step(who=Team.AP, what="Send the vendor the reason above.")]
+    return why, [], _steps(decisive) or [Step(who=Team.AP, what="Read the approver's notes and decide whether to pay.")]
 
 
 def _steps(flags: list[Flag]) -> list[Step]:
