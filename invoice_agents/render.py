@@ -188,32 +188,48 @@ def short_reason(r: RunResult) -> str:
     return ", ".join(reasons)
 
 
-def summary(results: list[RunResult]) -> Table:
+NARROW = 110  # below this many columns the summary stacks file, number and vendor in one cell
+SHORT_OUTCOME = {Outcome.PAID: "PAID", Outcome.REJECTED: "REJECTED", Outcome.HELD: "HELD"}
+
+
+def summary(results: list[RunResult], width: int = 140) -> Table:
+    """One row per file. A row decided by an earlier run says so in its reason, so it is not mistaken for this run's."""
+    narrow = width < NARROW
     t = Table(title="Batch summary", show_lines=False)
-    summary_columns: list[tuple[str, JustifyMethod]] = [
-        ("file", "left"),
-        ("invoice", "left"),
-        ("vendor", "left"),
-        ("amount", "right"),
-        ("tier", "center"),
-        ("outcome", "left"),
-        ("why", "left"),
-    ]
-    for c, j in summary_columns:
-        t.add_column(c, justify=j, overflow="fold", no_wrap=c in ("file", "invoice", "amount", "tier", "outcome"))
+    if narrow:
+        columns: list[tuple[str, JustifyMethod, bool]] = [
+            ("invoice", "left", False),
+            ("amount", "right", True),
+            ("outcome", "left", True),
+            ("why", "left", False),
+        ]
+    else:
+        columns = [
+            ("file", "left", True),
+            ("invoice", "left", True),
+            ("vendor", "left", False),
+            ("amount", "right", True),
+            ("tier", "center", True),
+            ("outcome", "left", True),
+            ("why", "left", False),
+        ]
+    for name, justify, no_wrap in columns:
+        t.add_column(name, justify=justify, overflow="fold", no_wrap=no_wrap)
     for r in results:
         inv = r.invoice
         label, color = OUTCOME_STYLE[r.outcome]
         why = short_reason(r)
-        t.add_row(
-            r.file,
-            inv.invoice_number if inv else "—",
-            (inv.vendor_name if inv else None) or "—",
-            money(inv.total if inv else None, inv.currency if inv else None),
-            r.tier.value.upper() if r.tier else "—",
-            Text(label, style=color),
-            why,
-        )
+        if r.decided_earlier:
+            why = f"earlier run: {why}"
+        number = inv.invoice_number if inv else "—"
+        vendor = (inv.vendor_name if inv else None) or "—"
+        amount = money(inv.total if inv else None, inv.currency if inv else None)
+        if narrow:
+            t.add_row(f"{r.file}\n{number} · {vendor}", amount, Text(SHORT_OUTCOME[r.outcome], style=color), why)
+        else:
+            t.add_row(
+                r.file, number, vendor, amount, r.tier.value.upper() if r.tier else "—", Text(label, style=color), why
+            )
     return t
 
 

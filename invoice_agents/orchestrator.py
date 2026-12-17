@@ -361,6 +361,7 @@ class Pipeline:
             )
             result.outcome = gated
         else:
+            assert tier is not None, "no check holds an invoice without a readable total"
             verdict = self._approve(result, inv, flags, tier, unit, trace_id, audit)
             result.outcome = VERDICT_OUTCOME[verdict]
 
@@ -589,6 +590,9 @@ def _gate_reason(flags: list[Flag], outcome: Outcome) -> str:
     )
 
 
+ATTACK_FLAGS = {FlagCode.PROMPT_INJECTION, FlagCode.FRAUD_SIGNALS}
+
+
 def explain(r: RunResult) -> tuple[list[str], list[str], list[Step]]:
     """Why the invoice ended where it did, in plain English, and what a person does next and who.
     Built from the checks that decided the outcome; vendor and amount are shown alongside, not repeated here."""
@@ -622,14 +626,22 @@ def explain(r: RunResult) -> tuple[list[str], list[str], list[Step]]:
         else {Severity.REVIEW} | ({Severity.BLOCK} if uncertain else set())
     )
     decisive = [f for f in r.flags if f.severity in deciding]
-    why = [f.message.rstrip(".") + "." for f in decisive] or ([last.rationale] if last else [])
+    # Text aimed at the approver, or the tactics of invoice fraud, is looked at first: its message (which quotes the
+    # text) leads the reason and Security's step leads the steps, whatever else is wrong with the invoice.
+    attack = [f for f in r.flags if f.code in ATTACK_FLAGS]
+    rest = [f for f in decisive if f not in attack]
+    why = [f.message.rstrip(".") + "." for f in attack + rest] or ([last.rationale] if last else [])
     if r.outcome is Outcome.REJECTED:
-        also = [f.message.rstrip(".") + "." for f in r.flags if f.severity is Severity.REVIEW]
+        also = [f.message.rstrip(".") + "." for f in r.flags if f.severity is Severity.REVIEW and f not in attack]
         fraud = [f for f in r.flags if f.code is FlagCode.FRAUD_SIGNALS]
         # Possible fraud: the sender is not to be contacted through the invoice, so the vendor-facing steps are dropped.
-        acting = fraud or [f for f in r.flags if f.code is FlagCode.MISSING_VENDOR] + decisive
+        acting = fraud or attack + [f for f in r.flags if f.code is FlagCode.MISSING_VENDOR and f not in attack] + rest
         return why, also, _steps(acting) or [Step(who=Team.AP, what="Send the vendor the reason above.")]
-    return why, [], _steps(decisive) or [Step(who=Team.AP, what="Read the approver's notes and decide whether to pay.")]
+    return (
+        why,
+        [],
+        _steps(attack + rest) or [Step(who=Team.AP, what="Read the approver's notes and decide whether to pay.")],
+    )
 
 
 def _steps(flags: list[Flag]) -> list[Step]:

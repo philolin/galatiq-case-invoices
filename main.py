@@ -110,7 +110,14 @@ def main(argv: list[str] | None = None) -> int:
         ap.error(f"{args.invoice_path} does not exist")
 
     llm = make_llm(args.llm)
-    pipeline = Pipeline(Reference(args.inventory), ledger, llm)
+    reference = Reference(args.inventory)
+    if reference.unavailable:
+        console.print(
+            f"[red]The inventory could not be read: {reference.unavailable}.[/red] Every invoice will be held until it "
+            f"can. Fix it with [bold]python seed_inventory.py[/bold] (or delete {args.inventory.name} and run again), "
+            "then run this again: held-for-this-reason invoices are decided afresh."
+        )
+    pipeline = Pipeline(reference, ledger, llm)
     paths = collect(args.invoice_path)
     if not args.json:
         mode = llm.label if llm else "off (rules only: deterministic extraction and approval)"
@@ -135,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
     batch.write_text(json.dumps([r.trace_id for r in results]))
     if not args.json:
         if len(results) > 1:
-            console.print(render.summary(results))
+            console.print(render.summary(results, console.width))
         console.print(render.totals_line(results))
         console.print(
             "[dim]Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: "

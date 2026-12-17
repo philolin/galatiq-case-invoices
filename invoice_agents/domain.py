@@ -275,11 +275,14 @@ class Decision(BaseModel):
     changed_from: Verdict | None = None
 
 
-def tier_for(amount: Decimal | None) -> Tier:
-    """Who signs off, by amount alone. Anything a check flags is held for a person whatever the tier."""
-    if amount is not None and amount > VP_MAX:
+def tier_for(amount: Decimal | None) -> Tier | None:
+    """Who signs off, by amount alone; nobody when there is no readable total. Anything a check flags is held for a
+    person whatever the tier."""
+    if amount is None:
+        return None
+    if amount > VP_MAX:
         return Tier.CFO
-    return Tier.AUTO if amount is not None and amount < AUTO_APPROVE_BELOW else Tier.VP
+    return Tier.AUTO if amount < AUTO_APPROVE_BELOW else Tier.VP
 
 
 def critique_rounds(tier: Tier) -> int:

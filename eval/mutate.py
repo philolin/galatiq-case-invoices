@@ -593,7 +593,7 @@ def expected(c: Case) -> dict:
     f = c.fields
     total = stated_total(f)
     flags = sorted(c.flags | implied_flags(f) | ({"NEGATIVE_TOTAL"} if total <= 0 else set()))
-    tier = tier_for(total).value
+    tier = t.value if (t := tier_for(total)) else None
     decision = gate([Flag(code=F(x), message="") for x in flags]) or Outcome.PAID
     return {
         "file": c.name,
