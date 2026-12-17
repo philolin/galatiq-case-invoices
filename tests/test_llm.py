@@ -153,3 +153,16 @@ def test_auto_mode_picks_the_provider_whose_key_is_set(monkeypatch, tmp_path):
     assert isinstance(llm_mod.make_llm("auto", tmp_path), llm_mod.GeminiLLM)
     monkeypatch.delenv("GEMINI_API_KEY")
     assert llm_mod.make_llm("auto", tmp_path) is None
+
+
+def test_parser_and_llm_disagreeing_on_a_key_field_holds_the_invoice(inventory, ledger):
+    """The only way LOW_CONFIDENCE fires: the rules parser and the LLM read a key field differently."""
+    from invoice_agents.domain import FlagCode
+    read = {"invoice_number": "INV-1001", "vendor_name": "Widgets Inc.", "invoice_date": "2026-01-15", "due_date": "2026-01-31",
+            "due_date_as_printed": None, "currency": "USD", "payment_terms": "Net 15", "subtotal": "5000.00", "tax": "0.00", "shipping": None,
+            "total": "5000.00", "notes": None, "corrections": [],
+            "line_items": [{"description": "WidgetA", "quantity": "10", "unit_price": "250.00", "amount": "2500.00", "note": None},
+                           {"description": "WidgetB", "quantity": "5", "unit_price": "500.00", "amount": "2500.00", "note": None}]}
+    r = Pipeline(Reference(inventory), ledger, Script(Reply(content=json.dumps(read)))).run(INVOICES / "invoice_1001.txt")
+    low = next(f for f in r.flags if f.code is FlagCode.LOW_CONFIDENCE)
+    assert low.field == "due_date" and r.outcome is Outcome.HELD and r.payment is None

@@ -85,6 +85,9 @@ def render(ledger: Ledger) -> str:
         out.append(f"<a class='tile {cls}' href='#{key}' data-testid='tile-{key}'><div class='n'>{len(by_decision[key])}</div>"
                    f"<div class='l'>{e(label)}</div><div class='s'>{e(sub[key])}</div></a>")
     out.append("</div>")
+    if not runs:
+        out.append("<p data-testid='empty'>No invoice files were found, so nothing was checked and nothing was paid. "
+                   "Put invoice files (PDF, text, JSON, CSV or XML) in the folder and run it again.</p>")
     for key, (label, cls, heading, meaning) in DECISIONS.items():
         items = by_decision[key]
         out.append(f"<h2 id='{key}'>{e(heading)} <small>({len(items)})</small></h2><p class='lead'>{e(meaning)}</p>")
@@ -131,7 +134,7 @@ def _read(inv: dict, res: dict) -> str:
 
 def _checks(res: dict) -> str:
     flags = res.get("flags", [])
-    rows = "".join(f"<tr><td>{SEVERITY_WORDS[SEVERITY[FlagCode(f['code'])]]}</td><td>{e(f['message'])}</td></tr>" for f in flags)
+    rows = "".join(f"<tr data-rule='{e(f['code'])}'><td>{SEVERITY_WORDS[SEVERITY[FlagCode(f['code'])]]}</td><td>{e(f['message'])}</td></tr>" for f in flags)
     return f"<div><h4>Checks that raised something</h4><table>{rows or '<tr><td>None. Every check passed.</td></tr>'}</table></div>"
 
 
