@@ -168,3 +168,43 @@ def test_random_bank_faults_over_the_whole_folder_end_where_a_clean_run_does(inv
     paid = [r for r in final if r.outcome is Outcome.PAID]
     assert sorted(bank_rows(ledger)) == sorted(r.payment["transfer_id"] for r in paid)
     assert payment_rows(ledger) and all(s == "sent" for s, _ in payment_rows(ledger))
+
+
+# --- the process is killed mid-payment ------------------------------------------------------------
+
+def run_main(folder, state, inventory, **env):
+    import json
+    import os
+    import subprocess
+    import sys
+    from conftest import ROOT
+    proc = subprocess.run([sys.executable, str(ROOT / "main.py"), f"--invoice_path={folder}", f"--state={state}", f"--inventory={inventory}", "--json"],
+                          capture_output=True, text=True, timeout=120, env={**os.environ, "ACME_BANK_RETRY_DELAY": "0", **env})
+    results = [json.loads(line) for line in proc.stdout.splitlines() if line.startswith("{")]
+    return proc.returncode, results
+
+
+@pytest.mark.parametrize("point", ["before_bank", "after_bank"])
+def test_killed_mid_payment_then_rerun_pays_the_crashed_file_once(tmp_path, inventory, point):
+    folder = tmp_path / "in"
+    shutil.copytree(INVOICES, folder)
+    state = tmp_path / "state.db"
+    code, crashed = run_main(folder, state, inventory, ACME_CRASH_AT=f"{point}:2")
+    assert code == 137
+    ledger = Ledger(state)
+    unfinished = [r["file"] for r in ledger.runs() if r["outcome"] is None]
+    assert len(unfinished) == 1 and unfinished[0] not in {r["file"] for r in crashed}
+    assert [p["status"] for p in ledger.payments()] == ["sent", "pending"]
+    assert transfers(ledger) == (1 if point == "before_bank" else 2)
+
+    code, rerun = run_main(folder, state, inventory)
+    assert code == 0 and {r["outcome"] for r in rerun} <= {"paid", "held", "rejected"}
+    by_file = {r["file"]: r for r in rerun}
+    assert set(by_file) == {p.name for p in folder.iterdir()}
+    assert by_file[unfinished[0]]["outcome"] == "paid" and not by_file[unfinished[0]]["decided_earlier"]
+    paid_keys = {r["payment"]["idempotency_key"] for r in rerun if r["outcome"] == "paid"}
+    assert transfers(ledger) == len(paid_keys) == sum(p["status"] == "sent" for p in ledger.payments()) == len(ledger.payments())
+
+    code, third = run_main(folder, state, inventory)  # the same folder again after the crash: nothing is redone
+    assert code == 0 and all(r["decided_earlier"] for r in third)
+    assert transfers(ledger) == len(paid_keys)
