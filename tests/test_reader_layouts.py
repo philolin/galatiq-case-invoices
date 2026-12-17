@@ -125,3 +125,12 @@ def test_a_table_row_printed_over_two_lines():
         "Total: $56.00\n"
     )
     assert items(inv) == [("CopperFitting1/2in", 12, 3), ("ValveSeat", 2, 10)]
+
+
+def test_header_labels_printed_without_colons_between_pipes():
+    inv = parse_text("Harbor Freightways\nbill no HF-2207 | dated 2026-09-03 | due by 2026-10-03\nTotal: $40.00\n")
+    assert (inv.invoice_number, inv.invoice_date, inv.due_date) == (
+        "HF-2207",
+        date(2026, 9, 3),
+        date(2026, 10, 3),
+    )

@@ -360,9 +360,23 @@ def _split_line(line: str) -> list[str]:
         m = re.match(r"^([A-Za-zÄÖÜäöüß][\w .#&/'-]{0,40}?)\s*(\([^)]*\))?\s*:\s+(\S.*)$", cell)
         if m and not re.match(r"^\d", m.group(1)):
             out += [f"{m.group(1)}{' ' + m.group(2) if m.group(2) else ''}:", m.group(3)]
+        elif m := _bare_label(cell):
+            out += [f"{m.group(1)}:", m.group(2)]
         else:
             out.append(cell)
     return out
+
+
+def _bare_label(cell: str) -> re.Match | None:
+    """'issued 2026-06-01' or 'ref GSCP-77' in a cell of its own: a header label printed without its colon."""
+    m = re.fullmatch(rf"([A-Za-z][A-Za-z .#]{{0,20}}?)\s+({_DATE_TEXT}|[\w/-]*\d[\w/-]*)", cell.strip())
+    if not m:
+        return None
+    name = _label_name(m.group(1))
+    is_date = bool(re.fullmatch(_DATE_TEXT, m.group(2)))
+    return (
+        m if (name in ("invoice_date", "due_date") and is_date) or (name == "invoice_number" and not is_date) else None
+    )
 
 
 def _canon(key: str) -> str:
