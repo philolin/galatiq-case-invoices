@@ -76,7 +76,7 @@ The dashboard shows the review queue first, then every invoice. Each row expands
 | requirement | where to see it |
 |---|---|
 | Scoring against the gold file: field accuracy, P/R per flag | `python -m eval.score`. Gold labels with a reason per invoice are in `eval/gold.json`. |
-| Held-out set from mutations, scored separately | `eval/mutate.py` (21 mutations across 14 renderers in 3 layout families, plus corrupt files). Results are in `eval/results/heldout_seed11_final_rules.txt`. |
+| Held-out set from mutations, scored separately | `eval/mutate.py` (18 single-field mutations plus 2 duplicate patterns, rendered by 14 renderers in 3 layout families, plus 3 corrupt files). Results are in `eval/results/heldout_seed11_final_rules.txt`. |
 | Fresh clone, all of `data/invoices`, no key, no network | `.github/workflows/ci.yml` runs every pipeline step inside `unshare --net` and first proves that `api.x.ai` is unreachable. |
 | Tool calls, schema-validated retries, critique that changes a decision | `agents.py` and `llm.py`. The critique-changes-outcome behavior is shown by `tests/test_llm.py::test_critique_can_change_the_outcome`. There, INV-1010 is approved by the VP agent, the controller critic objects to the $300 rush price against the $250 catalog price, and the approver reflects and rejects. The model text in that test is scripted; the tool calls run real SQL. A live Grok example is pending recordings. |
 | Paying twice is impossible | CI runs INV-1004 twice, then the revision, and asserts exactly 1 bank transfer. `tests/test_payment.py` calls `pay()` directly, bypassing duplicate detection, and simulates a crash between reserving the key and calling the bank. |
@@ -89,7 +89,7 @@ The full reasoning and measurements are in [docs/decision-log.md](docs/decision-
 - **pypdf for PDFs.** It tied pdfplumber on accuracy, is pure Python and was the fastest. PyMuPDF's default mode broke 2 of 3 tables.
 - **A plain state machine instead of LangGraph.** LangGraph brings 40 dependencies and a 500 ms import, and its checkpointing duplicates the audit log.
 - **Deterministic parsers first, LLM as gap-filler.** The LLM cannot overwrite a value the parser found; it can only fill gaps or lower confidence. The tradeoff is that unseen layouts depend on the LLM, and with no LLM they land in review. The held-out numbers show this.
-- **Review is the default for anything unclear.** Missing vendor, OCR repairs, duplicates and math mismatches never reach an approver. This costs touchless rate (8 of 59 payable held-out invoices went to review) in exchange for payment safety.
+- **Review is the default for anything unclear.** Missing vendor, OCR repairs, duplicates and math mismatches never reach an approver. This costs touchless rate (8 held-out invoices that should have been paid were held instead) in exchange for payment safety.
 - **One idempotency key per vendor and invoice number**, enforced by a database constraint and honored by the mock bank.
 
 ## What I cut and why
