@@ -1,0 +1,69 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  offline-end-to-end:
+    runs-on: ubuntu-latest
+    env:
+      COLUMNS: "140"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -r requirements-dev.txt
+
+      - name: Seed inventory.db
+        run: python seed_inventory.py
+
+      - name: Prove the sandbox has no network
+        run: |
+          scripts/offline.sh python -c "
+          import socket
+          try:
+              socket.create_connection(('api.x.ai', 443), timeout=5)
+              raise SystemExit('network reachable: sandbox is not offline')
+          except OSError as e:
+              print('offline as expected:', e)"
+
+      - name: Unit and integration tests (offline)
+        run: scripts/offline.sh python -m pytest -q
+
+      - name: Run every invoice in data/invoices end to end (offline, no API key)
+        run: scripts/offline.sh python main.py --reset --invoice_path=data/invoices --llm=auto
+
+      - name: Replay every decision from the audit trail
+        run: |
+          for t in $(python -c "import sqlite3;print(' '.join(r[0] for r in sqlite3.connect('var/ap_state.db').execute('select trace_id from runs')))"); do
+            scripts/offline.sh python main.py --replay "$t" > /dev/null || { echo "replay failed for $t"; exit 1; }
+          done
+          echo "all decisions re-derived from the audit trail"
+
+      - name: Paying twice is impossible (same invoice twice, then the revision)
+        run: |
+          scripts/offline.sh python main.py --reset --invoice_path=data/invoices/invoice_1004.json --summary-only
+          scripts/offline.sh python main.py --invoice_path=data/invoices/invoice_1004.json --summary-only
+          scripts/offline.sh python main.py --invoice_path=data/invoices/invoice_1004_revised.json --summary-only
+          n=$(python -c "import sqlite3;print(sqlite3.connect('var/ap_state.db').execute('select count(*) from bank_transfers').fetchone()[0])")
+          echo "bank transfers: $n"; test "$n" = "1"
+
+      - name: Score against the gold file and the held-out set
+        run: |
+          scripts/offline.sh python -m eval.score --llm=auto --title "dev set (data/invoices)"
+          scripts/offline.sh python -m eval.score --llm=auto --gold eval/heldout/gold.json --invoices eval/heldout/invoices --title "held-out (seed 11)"
+
+      - name: Dashboard snapshot
+        run: scripts/offline.sh python dashboard.py --export dashboard.html
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: run-artifacts
+          path: |
+            var/ap_state.db
+            dashboard.html

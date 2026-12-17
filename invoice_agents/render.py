@@ -25,7 +25,8 @@ def money(amount, currency: str | None) -> str:
     if amount is None:
         return "—"
     amount = Decimal(str(amount))
-    return f"${amount:,.2f}" if currency in (None, "USD") else f"{amount:,.2f} {currency}"
+    sign = "-" if amount < 0 else ""
+    return f"{sign}${abs(amount):,.2f}" if currency in (None, "USD") else f"{amount:,.2f} {currency}"
 
 
 def card(r: RunResult) -> Panel:
@@ -86,14 +87,40 @@ def _verdict_style(v: Verdict) -> str:
     return {Verdict.APPROVE: "green", Verdict.REJECT: "red", Verdict.NEEDS_HUMAN: "yellow"}[v]
 
 
+SHORT = {
+    FlagCode.UNREADABLE_DOCUMENT: "file unreadable", FlagCode.MISSING_VENDOR: "no vendor", FlagCode.MISSING_INVOICE_NUMBER: "no invoice number",
+    FlagCode.MISSING_TOTAL: "no total", FlagCode.MISSING_DUE_DATE: "no due date", FlagCode.MISSING_PAYMENT_TERMS: "no terms",
+    FlagCode.UNPARSEABLE_DATE: "date not a real date", FlagCode.OCR_CORRECTION: "OCR repairs", FlagCode.LOW_CONFIDENCE: "low confidence",
+    FlagCode.UNKNOWN_VENDOR: "unknown vendor", FlagCode.VENDOR_NAME_MISMATCH: "vendor name mismatch", FlagCode.UNKNOWN_ITEM: "item not in inventory",
+    FlagCode.OUT_OF_STOCK: "item has zero stock", FlagCode.QTY_EXCEEDS_STOCK: "quantity over stock", FlagCode.NONPOSITIVE_QUANTITY: "negative quantity",
+    FlagCode.LINE_MATH_MISMATCH: "line math wrong", FlagCode.SUBTOTAL_MISMATCH: "subtotal wrong", FlagCode.TAX_MISMATCH: "tax wrong",
+    FlagCode.TOTAL_MISMATCH: "total doesn't add up", FlagCode.NEGATIVE_TOTAL: "non-positive total", FlagCode.PRICE_VARIANCE: "price over catalog",
+    FlagCode.NON_USD_CURRENCY: "non-USD", FlagCode.DUE_BEFORE_TERMS: "due earlier than terms", FlagCode.FRAUD_SIGNALS: "fraud signals",
+    FlagCode.DUPLICATE_INVOICE: "duplicate",
+}
+
+
+def short_reason(r: RunResult) -> str:
+    if r.outcome is Outcome.PAID:
+        last = r.decisions[-1]
+        who = "auto-approved" if last.actor == "policy:auto-approve" else f"approved by {last.actor}"
+        extra = [SHORT[f.code] for f in r.flags if f.severity is Severity.ESCALATE]
+        return who + (f" ({', '.join(extra)} escalated)" if extra else "")
+    sev = Severity.BLOCK if r.outcome is Outcome.REJECTED else Severity.REVIEW
+    reasons = list(dict.fromkeys(SHORT[f.code] for f in r.flags if f.severity is sev))
+    if not reasons and r.decisions:
+        return r.decisions[-1].rationale[:80]
+    return ", ".join(reasons)
+
+
 def summary(results: list[RunResult]) -> Table:
     t = Table(title="Batch summary", show_lines=False)
     for c, j in (("file", "left"), ("invoice", "left"), ("vendor", "left"), ("amount", "right"), ("tier", "center"), ("outcome", "left"), ("why", "left")):
-        t.add_column(c, justify=j, overflow="fold", max_width=60 if c == "why" else None)
+        t.add_column(c, justify=j, overflow="fold", no_wrap=c in ("file", "invoice", "amount", "tier", "outcome"))
     for r in results:
         inv = r.invoice
         label, color = OUTCOME_STYLE[r.outcome]
-        why = r.headline.split(": ", 1)[-1]
+        why = short_reason(r)
         t.add_row(r.file, inv.invoice_number if inv else "—", (inv.vendor_name if inv else None) or "—",
                   money(inv.total if inv else None, inv.currency if inv else None), r.tier.value.upper() if r.tier else "—",
                   Text(label, style=color), why)

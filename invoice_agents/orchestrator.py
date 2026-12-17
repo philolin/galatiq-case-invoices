@@ -201,7 +201,8 @@ def _json(v) -> str:
 def _money(amount: Decimal | None, currency: str | None) -> str:
     if amount is None:
         return "an unknown amount"
-    return f"${amount:,.2f}" if currency in (None, "USD") else f"{amount:,.2f} {currency}"
+    sign = "-" if amount < 0 else ""
+    return f"{sign}${abs(amount):,.2f}" if currency in (None, "USD") else f"{amount:,.2f} {currency}"
 
 
 def _gate_reason(flags: list[Flag], outcome: Outcome) -> str:
