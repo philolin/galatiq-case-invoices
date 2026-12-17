@@ -42,3 +42,13 @@ def test_a_row_of_column_headings_is_not_a_letterhead():
         "Invoice No: LP-13\n\nQty   Item      Price     Amount\n  2   WidgetA   $250.00   $500.00\nTotal: $500.00\n"
     )
     assert inv.vendor_name is None
+
+
+def test_a_remit_to_block_names_the_payee_on_the_next_line():
+    inv = parse_text("Invoice No: RT-5\nTotal: $80.00\n\nRemit To:\nCobalt Hinge Co.\nPO Box 12\nAkron, OH 44301\n")
+    assert (inv.payee, inv.vendor_name) == ("Cobalt Hinge Co.", "Cobalt Hinge Co.")
+
+
+def test_a_remit_to_line_names_the_vendor_when_nothing_else_does():
+    inv = parse_text("Invoice No: RT-6\nTotal: $80.00\nRemit To: Cobalt Hinge Co.\n")
+    assert inv.vendor_name == "Cobalt Hinge Co."

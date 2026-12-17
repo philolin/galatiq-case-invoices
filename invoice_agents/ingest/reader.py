@@ -17,6 +17,7 @@ class _Reader:
     table: list[str | None] | None = None
     header_spans: list[tuple[int, int]] | None = None  # where each heading sits on a fixed-width header line
     pending_fields: list[str | None] | None = None
+    pending_block: str | None = None  # 'Remit To:' alone on its line: the name is on the next line
     candidates: dict[str, str] = field(
         default_factory=dict
     )  # vendor and invoice-number fallbacks from email headers and sign-offs
@@ -30,6 +31,17 @@ class _Reader:
                 cells[k] = ""
         nonempty = [c for c in cells if c]
         if not nonempty:
+            return
+        block, self.pending_block = self.pending_block, None
+        if block and len(nonempty) == 1 and block not in self.seen:
+            self.assign(block, nonempty[0], "")
+            return
+        if (
+            len(nonempty) == 1
+            and nonempty[0].endswith(":")
+            and _label_name(nonempty[0][:-1]) in ("payee", "vendor_name")
+        ):
+            self.pending_block = _label_name(nonempty[0][:-1])
             return
         roles = [_column_role(c) for c in cells]
         known = [r for r in roles if r]

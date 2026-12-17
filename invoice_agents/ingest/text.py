@@ -134,6 +134,7 @@ def _finish_text(reader: _Reader, text: str) -> Invoice:
             or c.get("vendor_name")
             or c.get("vendor_letterhead")
             or c.get("vendor_top")
+            or b.inv.payee  # with no other name on the invoice, the party it asks us to pay
         )
         if vendor:
             b.text("vendor_name", vendor)
