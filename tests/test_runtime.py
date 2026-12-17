@@ -13,11 +13,12 @@ import threading
 from datetime import date
 from decimal import Decimal
 
-import dashboard
 import pytest
-from rich.console import Console
-
 from conftest import INVOICES, ROOT
+from rich.console import Console
+from test_llm import Script
+
+import dashboard
 from invoice_agents import payment
 from invoice_agents.agents import grounded, reconcile
 from invoice_agents.domain import FlagCode, Invoice, LineItem, Outcome
@@ -25,7 +26,6 @@ from invoice_agents.llm import LLMError, Reply, ToolCall
 from invoice_agents.orchestrator import Pipeline, collect
 from invoice_agents.render import replay
 from invoice_agents.store import Ledger, Reference
-from test_llm import Script
 
 
 def codes(result) -> set:
@@ -91,10 +91,8 @@ def test_lock_that_never_clears_holds_every_file_and_the_next_run_decides_them(i
     held = Pipeline(ref, ledger).run_batch([INVOICES / "invoice_1004.json", INVOICES / "invoice_1002.txt"])
     assert [r.outcome for r in held] == [Outcome.HELD, Outcome.HELD]
     assert all(codes(r) == {FlagCode.INVENTORY_UNAVAILABLE} for r in held)
-    assert all(
-        replay(Console(file=open(os.devnull, "w")), ledger.run(r.trace_id), ledger.audit_trail(r.trace_id))
-        for r in held
-    )
+    with open(os.devnull, "w") as sink:
+        assert all(replay(Console(file=sink), ledger.run(r.trace_id), ledger.audit_trail(r.trace_id)) for r in held)
     assert transfers(ledger) == 0
     locker.execute("ROLLBACK")
 
@@ -284,10 +282,8 @@ def test_an_unconfirmed_payment_that_never_executed_is_cancelled_and_decided_aga
 def test_a_second_run_on_the_same_ledger_waits_its_turn(ledger, tmp_path):
     from invoice_agents.store import LedgerBusy
 
-    with ledger.exclusive():
-        with pytest.raises(LedgerBusy):
-            with Ledger(ledger.path).exclusive(wait=0.2):
-                pass
+    with ledger.exclusive(), pytest.raises(LedgerBusy), Ledger(ledger.path).exclusive(wait=0.2):
+        pass
     with Ledger(ledger.path).exclusive(wait=0.2):
         pass  # free again once the first run is done
 
@@ -498,7 +494,7 @@ def test_reconcile_uses_only_llm_values_found_in_the_text():
     }
     assert (merged.vendor_name, merged.total, merged.due_date) == (None, None, None)
     assert (merged.subtotal, merged.invoice_date) == (Decimal("1000"), date(2026, 1, 20))
-    assert [l.sku for l in merged.line_items] == ["WidgetA"]
+    assert [li.sku for li in merged.line_items] == ["WidgetA"]
 
 
 @pytest.mark.parametrize(

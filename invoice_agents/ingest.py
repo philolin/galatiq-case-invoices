@@ -226,6 +226,7 @@ class _Builder:
         if note and self.inv.payment_terms is None and re.search(r"\bnet\s*\d", note.group(1), re.I):
             self.text("payment_terms", note.group(1), norm.payment_terms)
         fixed, conf = self._ocr(name, raw)
+        assert fixed is not None, "a date that is present has a value"
         self.raw_dates[name] = fixed
         self.inv.confidence[name] = conf
 
@@ -1026,7 +1027,7 @@ class _Reader:
             self.pending_fields = [_label_name(c) for c in cells]
             return
         if self.pending_fields and len(cells) == len(self.pending_fields):
-            for name, value in zip(self.pending_fields, cells):
+            for name, value in zip(self.pending_fields, cells, strict=False):
                 if name and name != "ignore" and value:
                     self.assign(name, value, "")
             self.pending_fields = None
@@ -1154,19 +1155,23 @@ class _Reader:
 
     def _table_item(self, cells: list[str], line: str) -> bool:
         roles = self.table
+        assert roles is not None, "table rows are read only after a header sets the roles"
+        header_spans = self.header_spans
+        values: dict[str, str]
         if len(cells) == len(roles):
-            values = {r: c for r, c in zip(roles, cells) if r and c}
-        elif self.header_spans and (
+            values = {r: c for r, c in zip(roles, cells, strict=False) if r and c}
+        elif header_spans and (
             spans := _spans(line, cells)
         ):  # fixed width: each cell goes under the heading it overlaps
             values = {}
-            for cell, span in zip(cells, spans):
+            for cell, span in zip(cells, spans, strict=False):
                 col = max(
                     range(len(roles)),
-                    key=lambda k: (_overlap(span, self.header_spans[k]), -abs(sum(span) - sum(self.header_spans[k]))),
+                    key=lambda k: (_overlap(span, header_spans[k]), -abs(sum(span) - sum(header_spans[k]))),
                 )
-                if roles[col] and cell:
-                    values.setdefault(roles[col], cell)
+                role = roles[col]
+                if role and cell:
+                    values.setdefault(role, cell)
         else:  # fixed-width columns with an empty cell: description first, then the numbers in column order
             words = [c for c in cells if c and not re.fullmatch(r"[-$€£(]?[\d.,%)]+\s*[A-Z]{0,3}", c)]
             numbers = [c for c in cells if c and c not in words]
@@ -1175,7 +1180,11 @@ class _Reader:
             values = {
                 "description": words[0],
                 **dict(
-                    zip([r for r in roles if r not in ("description", None) and not r.startswith("field:")], numbers)
+                    zip(
+                        [r for r in roles if r not in ("description", None) and not r.startswith("field:")],
+                        numbers,
+                        strict=False,
+                    )
                 ),
             }
         desc = values.get("description")
@@ -1227,16 +1236,19 @@ class _Reader:
             m := re.search(rf"\bdue\s+(?:by|on|date is|no later than)?\s*({_DATE_TEXT})", line, re.I)
         ):
             self.assign("due_date", m.group(1), "")
-        if "payee" not in self.seen and (
-            m := re.search(
-                r"\b(?:payable to|remit (?:payment )?to|pay to the order of)\s+([A-Z][\w&.,' "
-                r"-]{2,60}?)(?:[.;]|\s+at\b|\s+using\b|$)",
-                line,
-                re.I,
+        if (
+            "payee" not in self.seen
+            and (
+                m := re.search(
+                    r"\b(?:payable to|remit (?:payment )?to|pay to the order of)\s+([A-Z][\w&.,' "
+                    r"-]{2,60}?)(?:[.;]|\s+at\b|\s+using\b|$)",
+                    line,
+                    re.I,
+                )
             )
+            and not re.match(r"\d", m.group(1))
         ):
-            if not re.match(r"\d", m.group(1)):
-                self.assign("payee", m.group(1), "")
+            self.assign("payee", m.group(1), "")
         if "amount_in_words" not in self.seen and (
             m := re.search(
                 r"\b(?:the sum of|amount in words)\s*:?\s*([a-z][a-z -]+(?:dollars?)?(?: and [\w/ -]+)?)", line, re.I

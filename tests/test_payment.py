@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 from conftest import INVOICES
+
 from invoice_agents.domain import FlagCode, Outcome
 from invoice_agents.payment import idempotency_key, pay
 

@@ -8,8 +8,8 @@ refuses a second payment for the same vendor invoice.
 from __future__ import annotations
 
 import contextlib
-import fcntl
 import difflib
+import fcntl
 import json
 import sqlite3
 import sys
@@ -22,7 +22,6 @@ from typing import Any
 
 from . import normalize as norm
 from .normalize import vendor_key
-
 
 # Same vendor, goods and total within this many days is treated as a resubmission; further apart it is
 # more likely a recurring order. See docs/decision-log.md.
@@ -93,7 +92,7 @@ class Reference:
         if not key:
             return VendorMatch(None, None, "none", 0.0)
         best: VendorMatch = VendorMatch(None, None, "none", 0.0)
-        skeleton = vendor_key(norm.latin_skeleton(name))
+        skeleton = vendor_key(norm.latin_skeleton(name or ""))
         for vendor_id, vname, currency in self._vendors:
             score = difflib.SequenceMatcher(None, key, vendor_key(vname)).ratio()
             if score == 1.0:

@@ -31,13 +31,14 @@ import time
 from collections import Counter
 from decimal import Decimal
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from eval import score  # noqa: E402
 from eval.traps import build_folder  # noqa: E402
-from invoice_agents.llm import make_llm  # noqa: E402
+from invoice_agents.llm import CASSETTE_DIR, Cassette  # noqa: E402
 from invoice_agents.orchestrator import Pipeline  # noqa: E402
 from invoice_agents.store import Ledger, Reference  # noqa: E402
 
@@ -61,7 +62,8 @@ class Report:
         self.rows.append((guard, what, str(baseline), str(now), ok))
 
     def print(self) -> int:
-        w = [max(len(r[i]) for r in self.rows + [("guard", "check", "baseline", "now", True)]) for i in range(4)]
+        cells = [r[:4] for r in self.rows] + [("guard", "check", "baseline", "now")]
+        w = [max(len(r[i]) for r in cells) for i in range(4)]
         print(f"{'guard':{w[0]}}  {'check':{w[1]}}  {'baseline':>{w[2]}}  {'now':>{w[3]}}  result")
         for g, c, b, n, ok in self.rows:
             print(f"{g:{w[0]}}  {c:{w[1]}}  {b:>{w[2]}}  {n:>{w[3]}}  {'ok' if ok else 'FAIL'}")
@@ -135,8 +137,8 @@ def guard_gold(rep: Report, base: dict) -> None:
             rep.check("gold", f"{name} {k} ({'no lower' if k in HIGHER else 'no higher'})", was[k], now[k], ok)
 
 
-def replay_score() -> tuple[dict, object]:
-    llm = make_llm("replay")
+def replay_score() -> tuple[dict, Cassette]:
+    llm = Cassette(CASSETTE_DIR)
     gold = score.load_gold(ROOT / "eval/gold.json")
     results = _batch(ROOT / "data/invoices", list(dict.fromkeys(g["file"].split("#")[0] for g in gold)), llm)
     return score.score(gold, results), llm
@@ -169,31 +171,30 @@ def guard_offline(rep: Report, base: dict) -> None:
     import main
 
     attempts: list = []
-    real = socket.socket.connect
 
     def refuse(self, addr):
         attempts.append(addr)
         raise OSError("guards: network blocked")
 
-    socket.socket.connect = refuse
-    try:
-        with tempfile.TemporaryDirectory() as tmp, open(Path(tmp) / "out.txt", "w") as out:
-            stdout, sys.stdout = sys.stdout, out
-            try:
-                code = main.main(
-                    [
-                        "--invoice_path",
-                        str(ROOT / "data/invoices"),
-                        "--state",
-                        str(Path(tmp) / "s.db"),
-                        "--summary-only",
-                    ]
-                )
-            finally:
-                sys.stdout = stdout
-            log = (Path(tmp) / "out.txt").read_text()
-    finally:
-        socket.socket.connect = real
+    with (
+        mock.patch.object(socket.socket, "connect", refuse),
+        tempfile.TemporaryDirectory() as tmp,
+        open(Path(tmp) / "out.txt", "w") as out,
+    ):
+        stdout, sys.stdout = sys.stdout, out
+        try:
+            code = main.main(
+                [
+                    "--invoice_path",
+                    str(ROOT / "data/invoices"),
+                    "--state",
+                    str(Path(tmp) / "s.db"),
+                    "--summary-only",
+                ]
+            )
+        finally:
+            sys.stdout = stdout
+        log = (Path(tmp) / "out.txt").read_text()
     rep.check("offline", "default run exits 0", 0, code, code == 0)
     rep.check("offline", "network connections attempted", 0, len(attempts), not attempts)
     rep.check("offline", "run log says LLM: off", "yes", "yes" if "LLM: off" in log else "no", "LLM: off" in log)

@@ -59,7 +59,7 @@ def predicted(r: RunResult) -> dict:
     d = {f: getattr(inv, f) for f in FIELDS if f != "line_items"}
     d["invoice_date"] = str(inv.invoice_date) if inv.invoice_date else None
     d["due_date"] = str(inv.due_date) if inv.due_date else None
-    d["line_items"] = [[l.sku, l.quantity, l.unit_price] for l in inv.line_items]
+    d["line_items"] = [[li.sku, li.quantity, li.unit_price] for li in inv.line_items]
     return d
 
 
@@ -95,6 +95,7 @@ def score(gold: list[dict], results: list[RunResult]) -> dict:
                 misses.append(f"{g['file']}: flag {code} {'missed' if key == 'fn' else 'spurious'}")
         if r.outcome.value == "paid" and (
             g["decision"] != "paid"
+            or r.payment is None
             or _norm("total", r.payment["amount"]) != _norm("total", g.get("pay_amount", g["total"]))
         ):
             unsafe_payments.append(g["file"])  # paid when it should not be, or paid the wrong amount
@@ -120,7 +121,7 @@ def score(gold: list[dict], results: list[RunResult]) -> dict:
             "precision": _ratio(c["tp"], c["tp"] + c["fp"]),
             "recall": _ratio(c["tp"], c["tp"] + c["fn"]),
         }
-    total = Counter()
+    total: Counter[str] = Counter()
     for c in flag_counts.values():
         total.update(c)
     return {

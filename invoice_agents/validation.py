@@ -21,12 +21,12 @@ from .domain import (
     PRICE_VARIANCE_TOLERANCE,
     VP_MAX,
     Flag,
-    FlagCode as F,
     Invoice,
     LineItem,
     LineKind,
     money,
 )
+from .domain import FlagCode as F
 from .store import Ledger, Reference, VendorMatch
 
 _FRAUD_PATTERNS = {
@@ -370,7 +370,12 @@ def _items(inv: Invoice, ref: Reference) -> list[Flag]:
     credit_memo = inv.document_type == "credit_memo"
     for i, line in enumerate(inv.line_items):
         net = _line_net(line)
-        if line.unit_price is not None and line.amount is not None and abs(net - line.amount) > CENT:
+        if (
+            net is not None
+            and line.unit_price is not None
+            and line.amount is not None
+            and abs(net - line.amount) > CENT
+        ):
             off = f" less {money(line.discount, inv.currency)} discount" if line.discount else ""
             out.append(
                 Flag(
@@ -408,7 +413,12 @@ def _items(inv: Invoice, ref: Reference) -> list[Flag]:
             continue  # a free sample or a credit bills nothing, so it does not draw on stock or price
         totals[item.sku] += max(line.quantity, Decimal(0))
         lines_by_sku[item.sku].append(i)
-        net_price = (_line_net(line) / line.quantity) if line.unit_price is not None and line.quantity > 0 else None
+        line_net = _line_net(line)
+        net_price = (
+            line_net / line.quantity
+            if line_net is not None and line.unit_price is not None and line.quantity > 0
+            else None
+        )
         if (
             item.unit_price is not None
             and net_price is not None
@@ -463,6 +473,7 @@ def _items(inv: Invoice, ref: Reference) -> list[Flag]:
     short: list[tuple[str, Decimal, int]] = []
     for sku, qty in totals.items():
         item = ref.item(sku)
+        assert item is not None, "only catalog items are summed into totals"
         if item.unit_price is None and qty > 0:  # listed but unpriced: a placeholder, not a product we buy
             out.append(
                 Flag(
@@ -512,8 +523,12 @@ def _arithmetic(inv: Invoice) -> tuple[Decimal, list[Flag]]:
     """Lines -> subtotal -> tax -> total, allowing each common way of printing them: fee and discount lines inside
     or below the subtotal, tax on the subtotal or per line, and a one-cent rounding difference at each step."""
     out = []
-    goods = sum((_line_net(l) or 0 for l in inv.line_items if l.kind is LineKind.GOODS), Decimal(0)).quantize(CENT)
-    other = sum((_line_net(l) or 0 for l in inv.line_items if l.kind is not LineKind.GOODS), Decimal(0)).quantize(CENT)
+    goods = sum(
+        (_line_net(li) or Decimal(0) for li in inv.line_items if li.kind is LineKind.GOODS), Decimal(0)
+    ).quantize(CENT)
+    other = sum(
+        (_line_net(li) or Decimal(0) for li in inv.line_items if li.kind is not LineKind.GOODS), Decimal(0)
+    ).quantize(CENT)
     computed = goods + other
     subtotal_options = [computed, goods]
     if inv.subtotal is not None and inv.line_items and min(abs(s - inv.subtotal) for s in subtotal_options) > CENT:
@@ -547,7 +562,7 @@ def _arithmetic(inv: Invoice) -> tuple[Decimal, list[Flag]]:
                 )
             )
     charges = (inv.shipping or Decimal(0)) + sum(
-        (_line_net(l) or 0 for l in inv.line_items if l.kind is LineKind.CHARGE), Decimal(0)
+        (_line_net(li) or 0 for li in inv.line_items if li.kind is LineKind.CHARGE), Decimal(0)
     )
     if goods > 0:
         if charges > goods * MAX_SHIPPING_SHARE:
@@ -582,19 +597,19 @@ def _arithmetic(inv: Invoice) -> tuple[Decimal, list[Flag]]:
         if inv.subtotal is not None and abs(inv.subtotal - goods) <= CENT and other:
             candidates.append(base + other + below)  # fee and discount lines printed after a goods-only subtotal
         if (inv.line_items or inv.subtotal is not None) and min(abs(c - inv.total) for c in candidates) > CENT:
-            expected = candidates[-1]
-            gap = inv.total - expected
+            expected_total = candidates[-1]
+            gap = inv.total - expected_total
             out.append(
                 Flag(
                     code=F.TOTAL_MISMATCH,
                     field="total",
                     message=(
                         f"The total is {money(inv.total, inv.currency)}, but subtotal, tax and charges add "
-                        f"up to {money(expected, inv.currency)} ({money(abs(gap), inv.currency)} "
+                        f"up to {money(expected_total, inv.currency)} ({money(abs(gap), inv.currency)} "
                         f"{'too much' if gap > 0 else 'too little'})"
                     ),
                     action="Ask the vendor for a corrected invoice; do not pay a total that does not add up.",
-                    evidence={"expected": str(expected), "stated": str(inv.total)},
+                    evidence={"expected": str(expected_total), "stated": str(inv.total)},
                 )
             )
         if inv.total <= 0 and inv.document_type != "credit_memo":
@@ -633,14 +648,14 @@ def _arithmetic(inv: Invoice) -> tuple[Decimal, list[Flag]]:
 def _expected_taxes(inv: Invoice, base: Decimal, goods: Decimal) -> list[Decimal]:
     """Every tax amount a correct invoice could print: the rate on the subtotal or on the goods, the rate on each line
     rounded line by line, or the sum of the taxes printed on the lines."""
-    out = []
-    if any(l.tax is not None for l in inv.line_items):
-        out.append(sum((l.tax or 0 for l in inv.line_items), Decimal(0)))
+    out: list[Decimal] = []
+    if any(li.tax is not None for li in inv.line_items):
+        out.append(sum((li.tax or Decimal(0) for li in inv.line_items), Decimal(0)))
     if inv.tax_rate is not None:
         out += [
             (base * inv.tax_rate).quantize(CENT),
             (goods * inv.tax_rate).quantize(CENT),
-            sum(((_line_net(l) or 0) * inv.tax_rate).quantize(CENT) for l in inv.line_items),
+            sum((((_line_net(li) or Decimal(0)) * inv.tax_rate).quantize(CENT) for li in inv.line_items), Decimal(0)),
         ]
     return out
 
@@ -904,7 +919,7 @@ def lines_signature(inv: Invoice) -> str | None:
     if not inv.line_items:
         return None
     parts = sorted(
-        f"{l.sku.lower()}|{l.quantity.normalize()}|{l.unit_price.normalize() if l.unit_price is not None else None}"
-        for l in inv.line_items
+        f"{li.sku.lower()}|{li.quantity.normalize()}|{li.unit_price.normalize() if li.unit_price is not None else None}"
+        for li in inv.line_items
     )
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:16]

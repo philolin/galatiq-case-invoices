@@ -7,6 +7,7 @@ and the orchestrator only acts on verdicts the deterministic gate already allows
 from __future__ import annotations
 
 import calendar
+import contextlib
 import json
 import re
 from collections import Counter
@@ -17,7 +18,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import ingest, normalize as norm
+from . import ingest
+from . import normalize as norm
 from .domain import (
     AUTO_APPROVE_BELOW,
     VP_MAX,
@@ -49,9 +51,9 @@ class LLMLine(BaseModel):
     model_config = STRICT
     description: str = Field(description="Item name exactly as printed, without the note")
     quantity: str = Field(description="Quantity as a decimal string, sign preserved")
-    unit_price: str | None = Field(None, description="Unit price as a decimal string, no currency symbol")
-    amount: str | None = Field(None, description="Line amount as printed, decimal string")
-    note: str | None = Field(None, description="Per-line note such as 'rush order' or 'Volume discount'")
+    unit_price: str | None = Field(default=None, description="Unit price as a decimal string, no currency symbol")
+    amount: str | None = Field(default=None, description="Line amount as printed, decimal string")
+    note: str | None = Field(default=None, description="Per-line note such as 'rush order' or 'Volume discount'")
 
 
 class LLMExtraction(BaseModel):
@@ -68,7 +70,7 @@ class LLMExtraction(BaseModel):
     payment_terms: str | None
     line_items: list[LLMLine]
     subtotal: str | None
-    tax_rate: str | None = Field(None, description="Decimal fraction, e.g. 0.05")
+    tax_rate: str | None = Field(default=None, description="Decimal fraction, e.g. 0.05")
     tax: str | None
     shipping: str | None
     total: str | None
@@ -109,8 +111,14 @@ def llm_extract(llm: LLM, text: str) -> tuple[Invoice, int]:
     mapping["date"] = mapping.pop("invoice_date")
     mapping["due_date"] = mapping.pop("due_date") or mapping.pop("due_date_as_printed")
     items = [
-        {"item": l.description, "quantity": l.quantity, "unit_price": l.unit_price, "amount": l.amount, "note": l.note}
-        for l in out.line_items
+        {
+            "item": li.description,
+            "quantity": li.quantity,
+            "unit_price": li.unit_price,
+            "amount": li.amount,
+            "note": li.note,
+        }
+        for li in out.line_items
     ]
     inv = ingest._from_mapping(mapping, items, text, 0.85)
     inv.corrections = out.corrections + inv.corrections
@@ -124,17 +132,20 @@ def reconcile(det: Invoice, llm_inv: Invoice, text: str) -> tuple[Invoice, list[
     disagreements = []
     ungrounded: list[tuple[str, object]] = []
     for name in _RECONCILED:
-        d, l = getattr(det, name), getattr(llm_inv, name)
-        if d is None and l is not None and name not in det.unparsed:
-            if name in _GROUNDED and not grounded(l, text):
-                ungrounded.append((name, l))
+        d, llm_value = getattr(det, name), getattr(llm_inv, name)
+        if d is None and llm_value is not None and name not in det.unparsed:
+            if name in _GROUNDED and not grounded(llm_value, text):
+                ungrounded.append((name, llm_value))
                 continue
-            setattr(merged, name, l)
+            setattr(merged, name, llm_value)
             merged.confidence[name] = llm_inv.confidence.get(name, 0.85)
-        elif d is not None and l is not None and d != l:
+        elif d is not None and llm_value is not None and d != llm_value:
             disagreements.append(name)
             merged.confidence[name] = min(merged.confidence.get(name, 1.0), 0.5)
-    key = lambda inv: Counter((x.sku.lower(), x.quantity, x.unit_price) for x in inv.line_items)
+
+    def key(inv):
+        return Counter((x.sku.lower(), x.quantity, x.unit_price) for x in inv.line_items)
+
     if not det.line_items and llm_inv.line_items:
         for i, line in enumerate(llm_inv.line_items):
             bad = [
@@ -185,7 +196,7 @@ def grounded(value: object, text: str) -> bool:
     if v and v in t:
         return True
     m = re.fullmatch(r"INV-(\d+)", str(value))  # invoice numbers are normalized to INV-<number>, leading zeros dropped
-    return bool(m) and re.search(rf"(?<!\d)0*{m.group(1)}(?!\d)", text) is not None
+    return m is not None and re.search(rf"(?<!\d)0*{m.group(1)}(?!\d)", text) is not None
 
 
 def _squash(s: str) -> str:
@@ -203,10 +214,8 @@ def _numbers(text: str) -> set[Decimal]:
                 piece.replace(",", "").replace("'", ""),
                 piece.replace(".", "").replace("'", "").replace(",", "."),
             ):
-                try:
+                with contextlib.suppress(InvalidOperation):
                     out.add(abs(Decimal(form)))
-                except InvalidOperation:
-                    pass
     return out
 
 
@@ -214,10 +223,8 @@ def _dates(text: str) -> set[date]:
     found: set[date] = set()
 
     def add(y: int, m: int, d: int) -> None:
-        try:
+        with contextlib.suppress(ValueError):
             found.add(date(y + 2000 if y < 100 else y, m, d))
-        except ValueError:
-            pass
 
     for a, b, c in re.findall(r"(\d{1,4})[-/. ](\d{1,2})[-/. ](\d{1,4})", text.translate(_DIGIT_LOOKALIKES)):
         a, b, c = int(a), int(b), int(c)
@@ -339,11 +346,13 @@ class ApprovalContext:
         def approval_policy() -> dict:
             return {"policy": POLICY_TEXT}
 
-        s = lambda **props: {
-            "type": "object",
-            "properties": {k: {"type": "string", "description": v} for k, v in props.items()},
-            "required": list(props),
-        }
+        def s(**props):
+            return {
+                "type": "object",
+                "properties": {k: {"type": "string", "description": v} for k, v in props.items()},
+                "required": list(props),
+            }
+
         return {
             "lookup_inventory": (
                 Tool(
@@ -388,6 +397,7 @@ def run_approver(
         "what matters with the tools, then call submit_decision."
     )
     if critique is not None:
+        assert previous is not None, "a critique always follows an earlier verdict"
         prompt += (
             f"\n\nYou previously decided '{previous.value}'. A reviewer disagrees and recommends "
             f"'{critique.verdict}':\n"

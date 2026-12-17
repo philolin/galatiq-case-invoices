@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import os
+import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Generic, Protocol, TypeVar
@@ -62,7 +63,8 @@ class LLMError(Exception):
 
 
 class LLM(Protocol):
-    label: str
+    @property
+    def label(self) -> str: ...
 
     def complete(self, messages: list[dict], tools: list[Tool] | None = None, schema: dict | None = None) -> Reply: ...
 
@@ -283,7 +285,10 @@ class Cassette:
         return reply
 
 
-PROVIDERS = {"xai": ("XAI_API_KEY", XaiLLM), "gemini": ("GEMINI_API_KEY", GeminiLLM)}
+PROVIDERS: dict[str, tuple[str, Callable[[], LLM]]] = {
+    "xai": ("XAI_API_KEY", XaiLLM),
+    "gemini": ("GEMINI_API_KEY", GeminiLLM),
+}
 
 
 def _provider() -> str | None:

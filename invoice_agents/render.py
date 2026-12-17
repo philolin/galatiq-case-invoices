@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from decimal import Decimal
 
-from rich.console import Console, Group
+from rich.console import Console, Group, JustifyMethod
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
@@ -49,20 +49,27 @@ def card(r: RunResult) -> Panel:
         rows.add_row("Extracted", " · ".join(facts))
         if inv.line_items:
             lines = Table(box=None, padding=(0, 1), show_header=True, header_style="dim")
-            for c, j in (("item", "left"), ("qty", "right"), ("unit", "right"), ("amount", "right"), ("note", "left")):
+            item_columns: list[tuple[str, JustifyMethod]] = [
+                ("item", "left"),
+                ("qty", "right"),
+                ("unit", "right"),
+                ("amount", "right"),
+                ("note", "left"),
+            ]
+            for c, j in item_columns:
                 lines.add_column(c, justify=j)
-            for l in inv.line_items:
+            for li in inv.line_items:
                 amount = (
-                    l.amount
-                    if l.amount is not None
-                    else (l.quantity * l.unit_price if l.unit_price is not None else None)
+                    li.amount
+                    if li.amount is not None
+                    else (li.quantity * li.unit_price if li.unit_price is not None else None)
                 )
                 lines.add_row(
-                    l.description,
-                    f"{l.quantity:g}",
-                    money(l.unit_price, inv.currency),
+                    li.description,
+                    f"{li.quantity:g}",
+                    money(li.unit_price, inv.currency),
                     money(amount, inv.currency),
-                    l.note or "",
+                    li.note or "",
                 )
             rows.add_row("Lines", lines)
         totals = " · ".join(
@@ -183,7 +190,7 @@ def short_reason(r: RunResult) -> str:
 
 def summary(results: list[RunResult]) -> Table:
     t = Table(title="Batch summary", show_lines=False)
-    for c, j in (
+    summary_columns: list[tuple[str, JustifyMethod]] = [
         ("file", "left"),
         ("invoice", "left"),
         ("vendor", "left"),
@@ -191,7 +198,8 @@ def summary(results: list[RunResult]) -> Table:
         ("tier", "center"),
         ("outcome", "left"),
         ("why", "left"),
-    ):
+    ]
+    for c, j in summary_columns:
         t.add_column(c, justify=j, overflow="fold", no_wrap=c in ("file", "invoice", "amount", "tier", "outcome"))
     for r in results:
         inv = r.invoice
@@ -218,11 +226,14 @@ def totals_line(results: list[RunResult]) -> str:
     paid = [r for r in results if r.outcome is Outcome.PAID]
     by_currency: dict[str, Decimal] = {}
     for r in paid:
-        by_currency[r.payment["currency"]] = by_currency.get(r.payment["currency"], Decimal(0)) + Decimal(
-            r.payment["amount"]
-        )
+        assert r.payment is not None, "a paid result always carries its payment"
+        currency = r.payment["currency"]
+        by_currency[currency] = by_currency.get(currency, Decimal(0)) + Decimal(r.payment["amount"])
     paid_text = ", ".join(money(v, k) for k, v in by_currency.items()) or "$0.00"
-    n = lambda o: sum(r.outcome is o for r in results)
+
+    def n(o):
+        return sum(r.outcome is o for r in results)
+
     line = (
         f"[green]{n(Outcome.PAID)} paid ({paid_text})[/green] · [red]{n(Outcome.REJECTED)} rejected[/red] · "
         f"[yellow]{n(Outcome.HELD)} held for review[/yellow]"

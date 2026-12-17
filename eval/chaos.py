@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import TypeGuard
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_RUNS = 5
@@ -57,7 +58,7 @@ def final_runs(state: Path, files: list[str]) -> dict[str, sqlite3.Row | None]:
     return {f: latest.get(f) for f in files}
 
 
-def is_final(row: sqlite3.Row | None) -> bool:
+def is_final(row: sqlite3.Row | None) -> TypeGuard[sqlite3.Row]:
     return row is not None and row["outcome"] in ("paid", "held", "rejected") and not row["retryable"]
 
 

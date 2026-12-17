@@ -6,9 +6,10 @@ import sqlite3
 from decimal import Decimal
 
 import pytest
-
 from conftest import INVOICES
-from invoice_agents.domain import FlagCode as F, Outcome
+
+from invoice_agents.domain import FlagCode as F
+from invoice_agents.domain import Outcome
 from invoice_agents.normalize import invoice_number, money
 
 BASE = """INVOICE

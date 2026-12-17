@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime as dt
 import html
 import io
 import json
@@ -18,11 +19,11 @@ import random
 import shutil
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from pathlib import Path
-from typing import Callable
 from xml.sax.saxutils import escape as xesc
 from xml.sax.saxutils import quoteattr
 
@@ -116,10 +117,10 @@ class Inv:
     number: str
     canon: str
     vendor: str
-    date: date
+    date: dt.date
     days: int
     eom: bool
-    due: date
+    due: dt.date
     lines: list[Line]
     rate: Decimal
     currency: str = "USD"
@@ -163,12 +164,16 @@ class Calc:
 
 def calc(inv: Inv) -> Calc:
     s = -1 if inv.doc == "credit_memo" else 1
-    rows = [Row(l.label, l.qty, l.price, l.disc, q2(l.qty * l.price * (100 - l.disc) / 100), None) for l in inv.lines]
+    rows = [
+        Row(li.label, li.qty, li.price, li.disc, q2(li.qty * li.price * (100 - li.disc) / 100), None)
+        for li in inv.lines
+    ]
     sub = sum((r.amount for r in rows), D(0))
     if inv.tax_mode == "line":
-        for r in rows:
-            r.tax = q2(r.amount * inv.rate)
-        tax = sum((r.tax for r in rows), D(0))
+        line_taxes = [q2(r.amount * inv.rate) for r in rows]
+        for r, line_tax in zip(rows, line_taxes, strict=True):
+            r.tax = line_tax
+        tax = sum(line_taxes, D(0))
     else:
         tax = q2(sub * inv.rate)
     shown = (sub * inv.rate).quantize(CENT, rounding=ROUND_DOWN) if inv.round_trap else tax
@@ -350,7 +355,7 @@ class RC:
     def title(self, inv: Inv) -> str:
         return "CREDIT MEMO" if inv.doc == "credit_memo" else self.lab("title")
 
-    def pm(self, tl: "TL") -> str:
+    def pm(self, tl: TL) -> str:
         return self.m(tl.value, paren=self.style.paren and tl.kind == "disc")
 
 
@@ -486,7 +491,7 @@ def pipe_text(x: RC, inv: Inv) -> str:
         cells = (
             [r.label, str(r.qty), x.m(r.unit)]
             + ([disc_s(r) if r.disc else ""] if has_d else [])
-            + ([x.m(r.tax)] if has_t else [])
+            + ([x.m(r.tax)] if has_t and r.tax is not None else [])
             + [x.m(r.amount)]
         )
         o.append("| " + " | ".join(cells) + " |")
@@ -763,7 +768,7 @@ def csv_table(x: RC, invs: list[Inv]) -> str:
         rows.append(
             [r.label, r.qty, x.m(r.unit)]
             + ([f"{r.disc.normalize():f}" if r.disc else ""] if has_d else [])
-            + ([x.m(r.tax)] if has_t else [])
+            + ([x.m(r.tax)] if has_t and r.tax is not None else [])
             + [x.m(r.amount)]
         )
     for t in tot_lines(x, inv, c):
@@ -846,7 +851,7 @@ def xml_text(x: RC, invs: list[Inv]) -> str:
         "  <header>",
         f"    <invoice_number>{e(inv.number)}</invoice_number>",
         f"    <vendor>{e(inv.vendor)}</vendor>",
-        f"    <bill_to>Acme Corp</bill_to>",
+        "    <bill_to>Acme Corp</bill_to>",
         f"    <date>{x.d(inv.date)}</date>",
         f"    <due_date>{x.d(inv.due)}</due_date>",
         f"    <currency>{inv.currency}</currency>",
@@ -919,7 +924,7 @@ def make_scan_pdf(lines: list[str], rng: random.Random) -> bytes:
         draw.text((110, 110 + i * 38), line, fill=35, font=font)
     for _ in range(2500):
         draw.point((rng.randrange(1240), rng.randrange(1754)), fill=rng.randrange(150, 230))
-    img = img.rotate(rng.choice((-0.6, 0.5)), resample=Image.BICUBIC, fillcolor=250)
+    img = img.rotate(rng.choice((-0.6, 0.5)), resample=Image.Resampling.BICUBIC, fillcolor=250)
     png = io.BytesIO()
     img.save(png, "PNG")
     png.seek(0)
@@ -981,10 +986,10 @@ class Gen:
             return False
         if "amount" not in allow and (inv.canon, tot) in self.vt:
             return False
-        if "split" not in allow and D(4500) <= tot < D(5000):
-            if any(D(4500) <= t < D(5000) and abs((d - inv.date).days) <= 7 for d, t in self.vd[inv.canon]):
-                return False
-        return True
+        near_limit = "split" not in allow and D(4500) <= tot < D(5000)
+        return not (
+            near_limit and any(D(4500) <= t < D(5000) and abs((d - inv.date).days) <= 7 for d, t in self.vd[inv.canon])
+        )
 
     def inv(
         self,
@@ -1008,7 +1013,7 @@ class Gen:
             d = when() if callable(when) else when or START + timedelta(days=self.rng.randrange(0, 85))
             days, eom = terms or (self.rng.choice((15, 30, 30, 45, 60)), False)
             due = (last_of_month(d) if eom else d) + timedelta(days=days)
-            ls = [replace(l) for l in lines] if lines else self.rand_lines(nlines, qmin)
+            ls = [replace(li) for li in lines] if lines else self.rand_lines(nlines, qmin)
             cand = Inv(
                 number or self._number(canon, doc),
                 canon,
@@ -1066,8 +1071,8 @@ class Gen:
             "trap": trap,
             "layout": layout,
             "decision": v.decision,
-            "tier": tier_of(total) if inv else None,
-            "total": f"{total:.2f}" if inv else None,
+            "tier": tier_of(total) if total is not None else None,
+            "total": f"{total:.2f}" if total is not None else None,
             "flags": list(v.flags),
             "why": v.why,
         }
@@ -1080,7 +1085,7 @@ class Gen:
         if isinstance(payload, str):
             payload = encode(payload.replace("\n", style.eol or r.defaults.get("eol", "\n")), style.encoding)
         name = self._write(trap, r.name, style.ext or r.ext, payload)
-        for i, (inv, v) in enumerate(zip(invs, verdicts)):
+        for i, (inv, v) in enumerate(zip(invs, verdicts, strict=False)):
             self._entry(name if len(invs) == 1 else f"{name}#{i + 1}", trap, r.name, v, inv)
         return name
 
@@ -1110,7 +1115,7 @@ def trap(*, layout: bool = False, extra: bool = False):
     return deco
 
 
-F0 = frozenset()
+F0: frozenset[str] = frozenset()
 
 
 def run(
@@ -1263,7 +1268,7 @@ def t_multi_invoice(g):
 
 @trap()
 def t_decimal_comma(g):
-    for i, r in enumerate(
+    for _i, r in enumerate(
         (
             g.pick(1, needs=feats("moneyfmt currency"), text=True)[0],
             g.get("csv_de"),
@@ -1311,7 +1316,7 @@ def t_ambiguous_date(g):
         "dmy": "Dates print as day/month/year; 03/04/2026 is 3 April, settled by the due date and terms.",
         "us": "Dates print as month/day/year; 03/04/2026 is 4 March, settled by the 03/19/2026 due date.",
     }
-    for (d, days, fmt), r in zip(cases, g.pick(3, needs=F0, text=False)):
+    for (d, days, fmt), r in zip(cases, g.pick(3, needs=F0, text=False), strict=False):
         inv = g.inv(when=d, terms=(days, False))
         g.emit(
             "ambiguous_date",
@@ -1385,7 +1390,7 @@ def t_exact_5000(g):
             [Adj("Freight", "fee", D("250.00"))],
         ),
     ]
-    for (lines, adjs), r in zip(cases, g.pick(2, needs=feats("fees"))):
+    for (lines, adjs), r in zip(cases, g.pick(2, needs=feats("fees")), strict=False):
         inv = g.inv(lines=lines, rate=D(0), adjs=adjs)
         g.emit("exact_5000", r, [inv], [paid("Total is exactly $5,000.00: VP tier, not auto.")])
 
@@ -1401,8 +1406,8 @@ PLURAL = {"WidgetA": "Widgets A", "WidgetB": "Widgets B", "GadgetX": "Gadget Xs"
 
 
 def relabel(inv: Inv, names: dict[str, str]) -> Inv:
-    for l in inv.lines:
-        l.label = names[l.key]
+    for li in inv.lines:
+        li.label = names[li.key]
     return inv
 
 
@@ -1462,8 +1467,8 @@ def t_pack_units(g):
 def t_line_discount(g):
     def mk(i):
         inv = g.inv(nlines=g.rng.choice((2, 3)))
-        for l in inv.lines[: g.rng.choice((1, 2))]:
-            l.disc = D(g.rng.choice((5, 10, 15, 20)))
+        for li in inv.lines[: g.rng.choice((1, 2))]:
+            li.disc = D(g.rng.choice((5, 10, 15, 20)))
         return inv
 
     run(
@@ -1815,7 +1820,7 @@ def t_same_number_other_vendor(g):
     for _ in range(2):
         r1, r2 = pair_layouts(g)
         a = g.inv()
-        b = g.inv(number=a.number, pred=lambda c: c.canon != a.canon, allow={"number"})
+        b = g.inv(number=a.number, pred=lambda c, canon=a.canon: c.canon != canon, allow={"number"})
         g.emit("same_number_other_vendor", r1, [a], [paid("First invoice with this number.")])
         g.emit(
             "same_number_other_vendor",
@@ -1957,7 +1962,7 @@ def check(g: Gen) -> None:
         is_pdf = data.startswith(b"%PDF") and e["trap"] not in ("corrupt_pdf",)
         if is_pdf and e["flags"] != [UNREAD]:
             text = "".join(p.extract_text() for p in pypdf.PdfReader(io.BytesIO(data)).pages)
-            assert inv.number in text, f"{name}: no text layer"
+            assert inv is not None and inv.number in text, f"{name}: no text layer"
         if e["trap"] == "scanned_pdf":
             assert not "".join(p.extract_text() for p in pypdf.PdfReader(io.BytesIO(data)).pages).strip(), name
         if e["trap"] == "encrypted_pdf":
@@ -1999,9 +2004,9 @@ def check(g: Gen) -> None:
             for key in ITEMS:
                 if inv.doc == "invoice" and e["trap"] != "negative_quantity":
                     packs = sum(
-                        l.qty * (int(l.label.split("box of ")[1].rstrip(")")) if "box of" in l.label else 1)
-                        for l in inv.lines
-                        if l.key == key
+                        li.qty * (int(li.label.split("box of ")[1].rstrip(")")) if "box of" in li.label else 1)
+                        for li in inv.lines
+                        if li.key == key
                     )
                     assert packs <= ITEMS[key][1], (e["file"], key, packs)
     return None
@@ -2031,7 +2036,7 @@ def main(argv=None) -> None:
         print_table(g)
 
 
-def _generate(seed: int, out: Path, blind: bool) -> "Gen":
+def _generate(seed: int, out: Path, blind: bool) -> Gen:
     if (out / "invoices").exists():
         shutil.rmtree(out / "invoices")
     (out / "invoices").mkdir(parents=True)
@@ -2052,7 +2057,7 @@ def build_folder(seed: int, out: Path, blind: bool = False) -> list[dict]:
 
 
 def _box(cells: list[str], widths: list[int], aligns: str) -> str:
-    return "| " + " | ".join(f"{c:{a}{w}}" for c, w, a in zip(cells, widths, aligns)) + " |"
+    return "| " + " | ".join(f"{c:{a}{w}}" for c, w, a in zip(cells, widths, aligns, strict=False)) + " |"
 
 
 def boxed_text(x: RC, inv: Inv) -> str:
@@ -2080,9 +2085,9 @@ def boxed_text(x: RC, inv: Inv) -> str:
     two = "+" + "-" * (lw + 2) + "+" + "-" * (rw + 2) + "+"
     o = (
         [two]
-        + [f"| {l:<{lw}} | {r:<{rw}} |" for l, r in top]
+        + [f"| {left:<{lw}} | {r:<{rw}} |" for left, r in top]
         + [two]
-        + [f"| {l:<{lw}} | {r:<{rw}} |" for l, r in mid]
+        + [f"| {left:<{lw}} | {r:<{rw}} |" for left, r in mid]
         + [two, f"| {'Currency: ' + inv.currency:<{inner}} |", border]
     )
     head = ["DESCRIPTION", "QTY", "UNIT PRICE"] + (["DISC"] if has_d else []) + (["TAX"] if has_t else []) + ["AMOUNT"]
@@ -2092,7 +2097,7 @@ def boxed_text(x: RC, inv: Inv) -> str:
             _box(
                 [r.label, str(r.qty), x.m(r.unit)]
                 + ([disc_s(r) if r.disc else ""] if has_d else [])
-                + ([x.m(r.tax)] if has_t else [])
+                + ([x.m(r.tax)] if has_t and r.tax is not None else [])
                 + [x.m(r.amount)],
                 widths,
                 aligns,
@@ -2189,7 +2194,7 @@ def html_text(x: RC, invs: list[Inv]) -> str:
         cells = (
             [e(r.label), str(r.qty), x.m(r.unit)]
             + ([disc_s(r) if r.disc else ""] if has_d else [])
-            + ([x.m(r.tax)] if has_t else [])
+            + ([x.m(r.tax)] if has_t and r.tax is not None else [])
             + [x.m(r.amount)]
         )
         o.append("<tr>" + "".join(f"<td>{v}</td>" for v in cells) + "</tr>")

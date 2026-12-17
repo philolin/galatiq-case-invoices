@@ -29,7 +29,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from invoice_agents.domain import Flag, FlagCode as F, Outcome, gate, tier_for  # noqa: E402
+from invoice_agents.domain import Flag, Outcome, gate, tier_for  # noqa: E402
+from invoice_agents.domain import FlagCode as F  # noqa: E402
 
 GOLD = {g["file"]: g for g in json.loads((ROOT / "eval/gold.json").read_text())["invoices"]}
 BASES = [
@@ -366,7 +367,7 @@ def r_csv_table(c: Case) -> tuple[str, str]:
     header = ["Invoice Number", "Vendor", "Date", "Due Date", "Item", "Qty", "Unit Price", "Line Total"]
     extra = (["Currency"] if f["currency"] != "USD" else []) + (["Terms"] if f["payment_terms"] else [])
     w.writerow(header + extra)
-    for s, q, p, a, n in lines_with_amounts(f):
+    for s, q, p, a, _n in lines_with_amounts(f):
         w.writerow(
             [
                 f["invoice_number"],
@@ -515,7 +516,7 @@ def _eu(x: Decimal) -> str:
 def r_csv_eu(c: Case) -> tuple[str, str]:
     f = c.fields
     rows = [["Rechnungsnummer;Lieferant;Datum;Faellig;Artikel;Menge;Einzelpreis;Betrag;Waehrung"]]
-    for s, q, p, a, n in lines_with_amounts(f):
+    for s, q, p, a, _n in lines_with_amounts(f):
         rows.append(
             [
                 f"{f['invoice_number']};{f['vendor_name'] or ''};{f['invoice_date']:%d.%m.%Y};{f['due_date']:%d.%m.%Y}"
@@ -550,7 +551,7 @@ TEXTUAL = {r_txt_std, r_txt_alt, r_txt_email, r_pdf_std, r_pdf_alt, r_txt_pipe, 
 
 
 def apply_text_edits(c: Case, text: str) -> str:
-    for target, repl in c.text_edits:
+    for target, _repl in c.text_edits:
         if target == "date-2026":
             for token in (f"{c.fields['invoice_date']}", f"{c.fields['invoice_date']:%B %-d, %Y}"):
                 if token in text:
@@ -643,16 +644,18 @@ def label_duplicates(cases: list[Case]) -> None:
                 me["vkey"] and p["vkey"] == me["vkey"] and p["number"] == me["number"] and same_content
             ):
                 c.flags.add("DUPLICATE_INVOICE")
-            elif not p["vkey"] and same_content:
-                c.flags.add("POSSIBLE_DUPLICATE")
             elif (
-                me["vkey"]
-                and p["vkey"] == me["vkey"]
-                and p["number"] != me["number"]
-                and p["currency"] == me["currency"]
-                and (
-                    (p["date"] == me["date"] and p["total"] == me["total"])
-                    or (same_content and abs((p["date"] - me["date"]).days) <= RESUBMISSION_WINDOW_DAYS)
+                not p["vkey"]
+                and same_content
+                or (
+                    me["vkey"]
+                    and p["vkey"] == me["vkey"]
+                    and p["number"] != me["number"]
+                    and p["currency"] == me["currency"]
+                    and (
+                        (p["date"] == me["date"] and p["total"] == me["total"])
+                        or (same_content and abs((p["date"] - me["date"]).days) <= RESUBMISSION_WINDOW_DAYS)
+                    )
                 )
             ):
                 c.flags.add("POSSIBLE_DUPLICATE")
@@ -668,7 +671,7 @@ def build(seed: int, layouts: tuple[str, ...] = ("std", "alt")) -> tuple[list[Ca
     k = 0
     for mutation, fn in MUTATIONS.items():
         for layout in layouts:
-            base = rng.choice([b for b in BASES if not (mutation == "due_early" and False)])
+            base = rng.choice([b for b in BASES if not (False)])
             renderers = [r for r in RENDERERS[layout] if mutation not in TEXT_ONLY or r in TEXTUAL]
             renderer = rng.choice(renderers)
             c = Case(name="", mutation=mutation, layout=layout, fields=base_fields(base, k))
@@ -686,7 +689,7 @@ def build(seed: int, layouts: tuple[str, ...] = ("std", "alt")) -> tuple[list[Ca
             k += 1
     # duplicates: an exact resubmission and a renumbered copy of earlier cases that should have been paid
     golds = [expected(c) for c in cases]
-    paid = [c for c, g in zip(cases, golds) if g["decision"] == "paid"]
+    paid = [c for c, g in zip(cases, golds, strict=False) if g["decision"] == "paid"]
     original = rng.choice(paid)
     dup = Case(
         name=f"h{k:02d}_dup_exact_of_{original.name.split('_')[0]}{Path(original.name).suffix}",
@@ -709,7 +712,7 @@ def build(seed: int, layouts: tuple[str, ...] = ("std", "alt")) -> tuple[list[Ca
     renum.raw_bytes = body.encode()
     cases.append(renum)
     k += 1
-    pdf_bytes = next(c.raw_bytes for c in cases if c.name.endswith(".pdf"))
+    pdf_bytes = next(c.raw_bytes for c in cases if c.name.endswith(".pdf") and c.raw_bytes is not None)
     label_duplicates(cases)
     for label, raw in (
         ("truncated_pdf", pdf_bytes[: len(pdf_bytes) // 3]),
@@ -752,7 +755,7 @@ def main() -> None:
             indent=1,
         )
     )
-    by_layout = {}
+    by_layout: dict[str, int] = {}
     for g in golds:
         by_layout[g["layout"]] = by_layout.get(g["layout"], 0) + 1
     print(f"Wrote {len(cases)} held-out cases to {args.out} ({', '.join(f'{v} {k}' for k, v in by_layout.items())})")

@@ -73,8 +73,10 @@ def uses_decimal_comma(text: str) -> bool:
 _UNITS = {
     w: i
     for i, w in enumerate(
-        "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
-        "fifteen sixteen seventeen eighteen nineteen".split()
+        (
+            "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+            "fifteen sixteen seventeen eighteen nineteen"
+        ).split()
     )
 }
 _TENS = {
@@ -89,10 +91,7 @@ def words_to_amount(text: str | None) -> Decimal | None:
         return None
     s = text.lower().replace("-", " ")
     cents = Decimal(0)
-    if m := re.search(r"(\d{1,2})\s*/\s*100", s):
-        cents = Decimal(m.group(1)) / 100
-        s = s[: m.start()]
-    elif m := re.search(r"\band\s+(\d{1,2})\s+cents?\b", s):
+    if (m := re.search(r"(\d{1,2})\s*/\s*100", s)) or (m := re.search(r"\band\s+(\d{1,2})\s+cents?\b", s)):
         cents = Decimal(m.group(1)) / 100
         s = s[: m.start()]
     elif m := re.search(r"\band\s+([a-z ]+?)\s+cents?\b", s):
@@ -222,7 +221,7 @@ def date_order(raw_dates: list[str]) -> str | None:
 
 def is_ambiguous_date(raw: str | None) -> bool:
     m = _NUMERIC_DATE.fullmatch((raw or "").strip())
-    return bool(m) and int(m.group(1)) <= 12 and int(m.group(2)) <= 12 and m.group(1) != m.group(2)
+    return m is not None and int(m.group(1)) <= 12 and int(m.group(2)) <= 12 and m.group(1) != m.group(2)
 
 
 # --- identifiers, items, terms --------------------------------------------------------------------

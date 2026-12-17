@@ -31,7 +31,7 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -311,9 +311,10 @@ def check_page(
 
         for f, want in expected.items():
             card, c = cards[f], page.locator(f".inv[data-file='{f}']")
-            fail = lambda check, exp, act: card.problems.append(
-                Problem(f, f"page: {check}", exp, act, f"shots/{f}.png")
-            )
+
+            def fail(check, exp, act, card=card, f=f):
+                return card.problems.append(Problem(f, f"page: {check}", exp, act, f"shots/{f}.png"))
+
             if c.count() != 1:
                 fail("one card per file", "1 card", f"{c.count()} cards")
                 continue
@@ -472,7 +473,7 @@ def main() -> int:
     )
     args = ap.parse_args()
 
-    when = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    when = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     out = (args.out or REPO / "var/verify" / when.replace(":", "")).resolve()
     shots = out / "shots"
     shots.mkdir(parents=True, exist_ok=True)

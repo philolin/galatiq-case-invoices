@@ -11,11 +11,13 @@ import argparse
 import html
 import json
 from collections import defaultdict
+from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
-from invoice_agents.domain import SEVERITY, FlagCode, Severity, money as _money
+from invoice_agents.domain import SEVERITY, FlagCode, Severity
+from invoice_agents.domain import money as _money
 from invoice_agents.orchestrator import RunResult
 from invoice_agents.progress import STEPS, Progress, Step, StepState, progress
 from invoice_agents.render import SHORT
@@ -224,7 +226,7 @@ def render(ledger: Ledger, run_log: str | None = None, batch: list[str] | None =
             "<p data-testid='empty'>No invoice files were found, so nothing was checked and nothing was paid. "
             "Put invoice files (PDF, text, JSON, CSV or XML) in the folder and run it again.</p>"
         )
-    for key, (label, cls, meaning) in DECISIONS.items():
+    for key, (label, _cls, meaning) in DECISIONS.items():
         items = by_decision[key]
         if not runs:
             break
@@ -403,7 +405,7 @@ def _details(ledger: Ledger, r, res: dict) -> str:
     )
 
 
-def _card(ledger: Ledger, r, res: dict, p: Progress, later: list = ()) -> str:
+def _card(ledger: Ledger, r, res: dict, p: Progress, later: Sequence = ()) -> str:
     label, cls, _ = DECISIONS[r["outcome"]]
     inv = res.get("invoice") or {}
     vendor = (
@@ -457,10 +459,10 @@ def _read(inv: dict, res: dict) -> str:
         )
     cur = inv.get("currency")
     lines = "".join(
-        f"<tr><td>{e(l['description'])}</td><td class='num'>{e(l['quantity'])}</td><td "
-        f"class='num'>{money(l['unit_price'], cur)}</td>"
-        f"<td>{e(l.get('note'))}</td></tr>"
-        for l in inv["line_items"]
+        f"<tr><td>{e(li['description'])}</td><td class='num'>{e(li['quantity'])}</td><td "
+        f"class='num'>{money(li['unit_price'], cur)}</td>"
+        f"<td>{e(li.get('note'))}</td></tr>"
+        for li in inv["line_items"]
     )
     due = inv.get("due_date") or inv.get("unparsed", {}).get("due_date")
     facts = [

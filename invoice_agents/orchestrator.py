@@ -3,17 +3,20 @@ writing an audit event at every stage. Any failure ends in the human review queu
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import traceback
 import uuid
-from datetime import date
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 from pydantic import BaseModel, Field, computed_field
 
-from . import agents, normalize as norm
+from . import agents
+from . import normalize as norm
 from .domain import (
     OWNER,
     RETRYABLE,
@@ -68,10 +71,11 @@ class RunResult(BaseModel):
     notes: list[str] = []
     error: str | None = None
     decided_earlier: bool = Field(
-        False, description="These exact bytes under this file name were decided by an earlier run; nothing was redone"
+        default=False,
+        description="These exact bytes under this file name were decided by an earlier run; nothing was redone",
     )
 
-    @computed_field
+    @computed_field  # type: ignore[prop-decorator]  # the decorator order pydantic documents; mypy cannot see it
     @property
     def reason(self) -> str:
         return _sentences(self.reasons) + (" Also: " + _sentences(self.also_found) if self.also_found else "")
@@ -114,7 +118,7 @@ class Pipeline:
             sha256 = None  # unreadable: decided below like any other file, so it is held and the batch goes on
         try:
             doc = read_document(path)
-            invoices: list[Invoice | None] = parse(doc)
+            invoices: Sequence[Invoice | None] = parse(doc)
             problem: Exception | None = None
         except UnreadableDocument as e:
             doc, invoices, problem = None, [None], e
@@ -146,7 +150,10 @@ class Pipeline:
             return RunResult.model_validate_json(earlier["result_json"]).model_copy(update={"decided_earlier": True})
         trace_id = uuid.uuid4().hex[:12]
         self.notes = []
-        audit = lambda stage, actor, verdict, evidence: self.ledger.audit(trace_id, stage, actor, verdict, evidence)
+
+        def audit(stage, actor, verdict, evidence):
+            return self.ledger.audit(trace_id, stage, actor, verdict, evidence)
+
         self.ledger.start_run(trace_id, unit, sha256)
         try:
             if problem is not None and not isinstance(problem, UnreadableDocument):
@@ -179,10 +186,9 @@ class Pipeline:
 
     @staticmethod
     def _safe_audit(audit, *args) -> None:
-        try:
+        # the error path must not raise; the run row and review queue still record the failure
+        with contextlib.suppress(Exception):
             audit(*args)
-        except Exception:
-            pass  # the error path must not raise; the run row and review queue still record the failure
 
     def _run(
         self,
@@ -209,6 +215,7 @@ class Pipeline:
             )
             r.reasons, r.also_found, r.next_steps = explain(r)
             return r
+        assert doc is not None and inv is not None, "a file that read has its document and invoice"
         audit(
             "ingest",
             "reader",
@@ -218,7 +225,7 @@ class Pipeline:
         audit("extract", f"parser:{doc.kind}", "parsed", {"invoice": inv.model_dump(mode="json")})
         llm_flags: list[Flag] = []
         if self.llm is not None and doc.kind in ("text", "pdf") and inv.part is None:
-            inv, llm_flags = self._llm_extract(inv, doc.text, audit)
+            inv, llm_flags = self._llm_extract(self.llm, inv, doc.text, audit)
 
         if (
             self.ref.unavailable
@@ -355,9 +362,9 @@ class Pipeline:
         result.reasons, result.also_found, result.next_steps = explain(result)
         return result
 
-    def _llm_extract(self, det: Invoice, text: str, audit) -> tuple[Invoice, list[Flag]]:
+    def _llm_extract(self, llm: LLM, det: Invoice, text: str, audit) -> tuple[Invoice, list[Flag]]:
         try:
-            llm_inv, retries = agents.llm_extract(self.llm, text)
+            llm_inv, retries = agents.llm_extract(llm, text)
         except CassetteMiss as e:
             self.notes.append(
                 "LLM extraction skipped: no recorded response for this document (deterministic parse used)."
@@ -371,7 +378,7 @@ class Pipeline:
         merged, disagreements, ungrounded = agents.reconcile(det, llm_inv, text)
         audit(
             "extract",
-            self.llm.label,
+            llm.label,
             "reconciled",
             {
                 "invoice": merged.model_dump(mode="json"),
@@ -577,25 +584,27 @@ def explain(r: RunResult) -> tuple[list[str], list[str], list[Step]]:
     Built from the checks that decided the outcome; vendor and amount are shown alongside, not repeated here."""
     last = r.decisions[-1] if r.decisions else None
     if r.outcome is Outcome.PAID:
-        payee = (r.vendor_master_name or r.invoice.vendor_name).rstrip(".")
+        assert r.invoice is not None and last is not None, "a paid result has its invoice and its approval"
+        payee = (r.vendor_master_name or r.invoice.vendor_name or "").rstrip(".")
         if last.actor == "payment:earlier-attempt":
-            why = last.rationale
+            paid_why = last.rationale
         elif last.actor == "policy:auto-approve":
-            why = "Every check passed and the amount is under $5,000, so it was approved automatically."
+            paid_why = "Every check passed and the amount is under $5,000, so it was approved automatically."
         else:
+            assert r.tier is not None, "a paid result above the auto-approval limit has its tier"
             limits = "$5,000 to $25,000" if r.tier is Tier.VP else "over $25,000"
             if last.actor.endswith("-rules"):
-                why = (
+                paid_why = (
                     f"Every check passed. Amounts of {limits} need {r.tier.value.upper()} sign-off; in this demo "
                     "that sign-off "
                     "is automatic for an invoice that passes every check, and no person reviewed it."
                 )
             else:
-                why = (
+                paid_why = (
                     f"Every check passed. Amounts of {limits} need {r.tier.value.upper()} sign-off, and the AI "
                     f"reviewer standing in for the {r.tier.value.upper()} approved it."
                 )
-        return [why], [], [Step(who="No one", what=f"Nothing to do. The money was sent to {payee}.")]
+        return [paid_why], [], [Step(who="No one", what=f"Nothing to do. The money was sent to {payee}.")]
     uncertain = any(f.code in UNCERTAIN_EXTRACTION for f in r.flags)
     deciding = (
         {Severity.BLOCK}

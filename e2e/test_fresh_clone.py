@@ -154,7 +154,7 @@ def test_every_rule_and_edge_case_has_a_case():
     covered = {e.rule for c in CASES for e in c.expect.values() if e.rule}
     assert set(SEVERITY) - covered - set(UNREACHABLE_BY_RUN_SH) == set(), "rules with no e2e case"
     assert covered.isdisjoint(UNREACHABLE_BY_RUN_SH)
-    assert BRIEF_EDGE_CASES <= {name for c in CASES for name in c.covers}
+    assert {name for c in CASES for name in c.covers} >= BRIEF_EDGE_CASES
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c.name)

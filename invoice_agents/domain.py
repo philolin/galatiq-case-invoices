@@ -204,14 +204,14 @@ class LineItem(BaseModel):
     description: str
     sku: str
     quantity: Decimal = Field(description="Units, after converting packs ('2 boxes of 10' is 20)")
-    unit_price: Decimal | None = Field(None, description="Per unit, before any line discount")
+    unit_price: Decimal | None = Field(default=None, description="Per unit, before any line discount")
     amount: Decimal | None = None
     note: str | None = None
     kind: LineKind = LineKind.GOODS
-    discount: Decimal | None = Field(None, description="Money taken off this line, as a positive amount")
-    tax: Decimal | None = Field(None, description="Tax printed on this line, when tax is charged per line")
+    discount: Decimal | None = Field(default=None, description="Money taken off this line, as a positive amount")
+    tax: Decimal | None = Field(default=None, description="Tax printed on this line, when tax is charged per line")
     pack: int | None = Field(
-        None, description="Units per pack as printed ('box of 10'); quantity and unit_price are per unit"
+        default=None, description="Units per pack as printed ('box of 10'); quantity and unit_price are per unit"
     )
 
 
@@ -231,19 +231,19 @@ class Invoice(BaseModel):
     tax_rate: Decimal | None = None
     tax: Decimal | None = None
     shipping: Decimal | None = Field(
-        None, description="Shipping, freight and fees printed outside the line items, summed"
+        default=None, description="Shipping, freight and fees printed outside the line items, summed"
     )
     discount: Decimal | None = Field(
-        None, description="An invoice-level discount printed below the lines, as a positive amount"
+        default=None, description="An invoice-level discount printed below the lines, as a positive amount"
     )
     total: Decimal | None = None
     notes: str | None = None
-    document_type: str = Field("invoice", description="invoice or credit_memo")
-    amount_in_words: str | None = Field(None, description="The total as written out in words, as printed")
+    document_type: str = Field(default="invoice", description="invoice or credit_memo")
+    amount_in_words: str | None = Field(default=None, description="The total as written out in words, as printed")
     payee: str | None = Field(
-        None, description="Who the invoice asks us to pay, when it names someone ('payable to ...')"
+        default=None, description="Who the invoice asks us to pay, when it names someone ('payable to ...')"
     )
-    part: int | None = Field(None, description="Position in a file that holds several invoices, from 1")
+    part: int | None = Field(default=None, description="Position in a file that holds several invoices, from 1")
     unparsed: dict[str, str] = Field(
         default_factory=dict, description="Fields present on the document whose value could not be parsed"
     )
@@ -257,7 +257,7 @@ class Invoice(BaseModel):
 class Flag(BaseModel):
     code: FlagCode
     message: str = Field(description="What is wrong, in plain English")
-    action: str | None = Field(None, description="What a reviewer does about it")
+    action: str | None = Field(default=None, description="What a reviewer does about it")
     field: str | None = None
     evidence: dict[str, Any] = Field(default_factory=dict)
 

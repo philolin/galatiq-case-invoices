@@ -144,7 +144,7 @@ def test_an_indented_key_value_export_is_read_as_a_mapping(tmp_path):
         "credit_memo",
         Decimal("-500.00"),
     )
-    assert [(l.sku, l.quantity) for l in inv.line_items] == [("WidgetA", Decimal(2))]
+    assert [(li.sku, li.quantity) for li in inv.line_items] == [("WidgetA", Decimal(2))]
 
 
 def test_a_note_after_a_date_is_not_part_of_it_and_can_carry_the_terms(tmp_path):

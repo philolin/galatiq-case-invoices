@@ -4,10 +4,10 @@ The script stands in for the model's text only; every tool call runs real SQL ag
 import json
 
 import pytest
-
 from conftest import INVOICES
+
 from invoice_agents.domain import Outcome, Verdict
-from invoice_agents.llm import Cassette, CassetteMiss, Reply, ToolCall, run_tool_agent, structured, Tool
+from invoice_agents.llm import Cassette, CassetteMiss, Reply, Tool, ToolCall, run_tool_agent, structured
 from invoice_agents.orchestrator import Pipeline
 from invoice_agents.store import Reference
 

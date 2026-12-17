@@ -73,7 +73,7 @@ class FaultPlan:
     calls: int = 0
 
     @classmethod
-    def parse(cls, spec: str) -> "FaultPlan":
+    def parse(cls, spec: str) -> FaultPlan:
         kv = dict(part.split("=", 1) for part in spec.replace(" ", "").split(",") if part)
         return cls(
             fail=float(kv.get("fail", 0)),
