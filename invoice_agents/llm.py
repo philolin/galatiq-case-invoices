@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import os
 import time
 from dataclasses import dataclass, field
@@ -19,7 +20,7 @@ from typing import Any, Generic, Protocol, TypeVar
 from pydantic import BaseModel, ValidationError
 
 DEFAULT_MODEL = "grok-4.3"
-GEMINI_DEFAULT_MODEL = "gemini-flash-latest"
+GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite"  # its free-tier daily quota fits a full recording run; gemini-3.5-flash allows 20 requests a day
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 T = TypeVar("T", bound=BaseModel)
 CASSETTE_DIR = Path(__file__).resolve().parent.parent / "fixtures" / "llm"
@@ -29,6 +30,8 @@ class ToolCall(BaseModel):
     id: str
     name: str
     arguments: str
+    # Opaque provider data that must be sent back with the call, such as Gemini's thought signature.
+    extra: dict | None = None
 
 
 class Reply(BaseModel):
@@ -152,7 +155,8 @@ class GeminiLLM:
             data = self._post(body)
         msg = data["choices"][0]["message"]
         return Reply(content=msg.get("content") or "", model=data.get("model") or self.model, tool_calls=[
-            ToolCall(id=tc.get("id") or f"call_{i}", name=tc["function"]["name"], arguments=tc["function"].get("arguments") or "{}")
+            ToolCall(id=tc.get("id") or f"call_{i}", name=tc["function"]["name"], arguments=tc["function"].get("arguments") or "{}",
+                     extra=tc.get("extra_content"))
             for i, tc in enumerate(msg.get("tool_calls") or [])])
 
     def _post(self, body: dict, attempts: int = 5) -> dict:
@@ -171,8 +175,13 @@ class GeminiLLM:
                     raise _BadRequest(detail) from e
                 if e.code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
                     raise LLMError(f"HTTP {e.code}: {detail}") from e
-                # The free tier allows only a few requests a minute, so wait out a 429.
-                time.sleep(float(e.headers.get("Retry-After") or 0) or 5 * 2 ** attempt)
+                # The free tier allows only a few requests a minute, so wait out a 429. Gemini puts the wait in the body
+                # ("retryDelay": "17s"); a wait of hours means the daily quota is spent, so fail now instead.
+                m = re.search(r'"retryDelay":\s*"(\d+(?:\.\d+)?)s"', detail)
+                wait = float(m.group(1)) if m else float(e.headers.get("Retry-After") or 0) or 5 * 2 ** attempt
+                if wait > 300:
+                    raise LLMError(f"HTTP {e.code}: quota exhausted, retry in {wait:.0f}s: {detail}") from e
+                time.sleep(wait + 1)
             except (urllib.error.URLError, TimeoutError) as e:
                 if attempt == attempts - 1:
                     raise LLMError(f"network: {e}") from e
@@ -187,7 +196,8 @@ class _BadRequest(LLMError):
 def _to_openai(m: dict) -> dict:
     if m["role"] == "assistant" and m.get("tool_calls"):
         return {"role": "assistant", "content": m.get("content") or None, "tool_calls": [
-            {"id": tc["id"], "type": "function", "function": {"name": tc["name"], "arguments": tc["arguments"]}} for tc in m["tool_calls"]]}
+            {"id": tc["id"], "type": "function", "function": {"name": tc["name"], "arguments": tc["arguments"]},
+             **({"extra_content": tc["extra"]} if tc.get("extra") else {})} for tc in m["tool_calls"]]}
     if m["role"] == "tool":
         return {"role": "tool", "content": m["content"], "tool_call_id": m.get("tool_call_id")}
     return {"role": m["role"], "content": m.get("content") or ""}
@@ -208,12 +218,13 @@ class Cassette:
     def complete(self, messages: list[dict], tools: list[Tool] | None = None, schema: dict | None = None) -> Reply:
         key = request_key(messages, tools, schema)
         path = self.directory / f"{key}.json"
-        if self.inner is None:
-            if not path.exists():
-                self.misses.append(key)
-                raise CassetteMiss(key)
+        if path.exists():
+            # Record mode reuses what is already recorded, so an interrupted recording run resumes where it stopped.
             self.hits += 1
             return Reply.model_validate(json.loads(path.read_text())["reply"])
+        if self.inner is None:
+            self.misses.append(key)
+            raise CassetteMiss(key)
         reply = self.inner.complete(messages, tools, schema)
         self.directory.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"key": key, "model": reply.model, "request": {"messages": messages, "tools": [t.name for t in tools or []]},

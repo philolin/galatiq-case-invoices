@@ -145,4 +145,24 @@ Not fixed, by choice:
 
 **Why:** xAI's API needs paid credits, and the case allows other LLMs. Gemini's free tier needs no card, and its host was already reachable from the build environment, where `api.x.ai` was not. A request with an invalid key reached Google and came back as `400 Please pass a valid API key`, which shows that the transport works.
 
-**Tradeoffs:** the client uses the OpenAI-compatible endpoint through `urllib`, so it adds no dependency. That endpoint rejects some JSON Schema features, so a 400 on a schema request falls back to JSON mode with the schema in the prompt, and `structured()` still validates and retries. The free tier allows a few requests a minute, so 429s back off (honoring `Retry-After`) up to 5 tries. Google may use free-tier prompts to improve its products. That is acceptable for mock invoices and not for real vendor data, where a paid tier or Grok is the right choice. Recordings are keyed by the request, not the model, so replay works the same whichever provider recorded them.
+**Tradeoffs:** the client uses the OpenAI-compatible endpoint through `urllib`, so it adds no dependency. That endpoint rejects some JSON Schema features, so a 400 on a schema request falls back to JSON mode with the schema in the prompt, and `structured()` still validates and retries. The free tier allows a few requests a minute, so 429s wait for the delay Google returns (`retryDelay` in the body, else `Retry-After`) up to 5 tries; a delay over 5 minutes means the daily quota is spent and fails at once. The default model is `gemini-3.5-flash-lite`: on 2026-12-17 `gemini-flash-latest` returned 503 (overloaded) and `gemini-3.5-flash` allows only 20 free requests a day, which ran out after 2 invoices. Gemini 3 models also return a thought signature on each tool call that must be sent back on the next turn, or the endpoint answers 400; `ToolCall.extra` carries it. Google may use free-tier prompts to improve its products. That is acceptable for mock invoices and not for real vendor data, where a paid tier or Grok is the right choice. Recordings are keyed by the request, not the model, so replay works the same whichever provider recorded them.
+
+## 14. Recorded Gemini run, and a critique that changed a decision
+
+**What was recorded:** `python main.py --llm=record --reset --invoice_path=data/invoices` with `gemini-3.5-flash-lite` on the free tier, 2026-12-17. 36 responses in `fixtures/llm/`: 10 extraction calls (one per document that the extraction step sends to the LLM) and 26 tool-calling turns by the approver, critic and reflection for the 4 invoices that reach a VP (INV-1001, 1010, 1014, 1015). Replay produces the same outcomes offline (`scripts/offline.sh python -m eval.score --llm replay`).
+
+| path | fields | flags (P/R) | tier | decisions | wrong payments |
+|---|---|---|---|---|---|
+| rules only (`--llm off`) | 220/220 | 37/37 / 37/37 | 20/20 | 20/20 | 0 |
+| Gemini replay (`--llm replay`) | 216/220 | 37/37 / 37/37 | 20/20 | 18/20 | 0 |
+
+**The critique that changed a decision: INV-1015** (Reliable Components Inc., $6,500, VP tier).
+1. The VP approver called `lookup_vendor` (exact match, V011) and `vendor_history` (no prior invoices), then returned `needs_human`: "new vendor with no prior invoice history".
+2. The controller critic disagreed. It cited the same `lookup_vendor` result: the vendor is in the master as V011, the policy only requires a new vendor to reach VP review, which it already had, and every line matched stock and catalog price.
+3. The approver reflected and changed to `approve` (`changed_from: needs_human`). The invoice was paid. The gold label is paid.
+
+**The same loop going the other way: INV-1010** (Consolidated Materials Group, $7,185). The approver approved the 20% rush premium on WidgetA because the invoice discloses it. The critic objected that a 20% premium from a vendor with no history needs purchasing authorization, and the approver changed to `needs_human`. The gold label is paid, so this is one of the 2 decision misses. It is a defensible controller call and costs a human review, not money.
+
+**What the replay exposed:**
+- INV-1014 (EUR) went to review: both approver and critic declined to approve a non-USD invoice they could not price-check. Gold says paid.
+- On INV-1002, 1003, 1008 and 1011.pdf the document prints no subtotal, and the LLM extraction filled `subtotal` with the sum of the lines. The prompt says to use null for an absent field, and the merge accepts LLM values only for gaps, so an invented value got through exactly where the parser had nothing. It changed no decision here; a fix is to reject LLM-filled money fields that the document text does not contain.
