@@ -252,3 +252,14 @@ def test_json_line_items_named_by_product_name(tmp_path):
     )
     (inv,) = parse(read_document(path))
     assert items(inv) == [("GasketKit", 4, Decimal("12.50"))]
+
+
+@pytest.mark.parametrize(
+    ("line", "price"),
+    [("Gasket Kit (qty 4) .......... $50.00", None), ("Gasket Kit (4 @ $12.50) $50.00", Decimal("12.50"))],
+)
+def test_a_quantity_in_parentheses_after_the_item(line, price):
+    inv = parse_text(f"Invoice No: PQ-1\n\n{line}\n\nTotal: $50.00\n")
+    assert [(li.sku, li.quantity, li.unit_price, li.amount) for li in inv.line_items] == [
+        ("GasketKit", 4, price, Decimal("50.00"))
+    ]
