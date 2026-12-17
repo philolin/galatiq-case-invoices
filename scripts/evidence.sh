@@ -102,5 +102,11 @@ sel second-run    && record second-run    second_run
 sel second-run-before-fix && record second-run-before-fix second_run 9d40c95  # PR #2's head, before run.sh stopped resetting the ledger
 sel verify        && record verify        env VERIFY_WHEELS="$WHEELS" CHROMIUM_PATH="${CHROMIUM_PATH:-}" python .claude/skills/verify/scorecard.py --note "scripts/evidence.sh"
 sel replay-all    && record replay-all    replay_all
+sel guards        && record guards        offline python -m eval.guards
+sel realistic-score && record realistic-score offline python -m eval.score --gold eval/realistic/gold.json --invoices eval/realistic/invoices --title "realistic set (12, written blind), rules only"
+sel realistic-llm && record realistic-llm offline python -m eval.score --llm replay --gold eval/realistic/gold.json --invoices eval/realistic/invoices --title "realistic set (12, written blind), recorded Gemini responses"
+sel sealed-score  && record sealed-score  offline python -m eval.score --gold eval/sealed/gold.json --invoices eval/sealed/invoices --title "sealed set (24, written blind; no longer sealed), rules only"
+sel sealed-llm    && record sealed-llm    offline python -m eval.score --llm replay --gold eval/sealed/gold.json --invoices eval/sealed/invoices --title "sealed set (24), recorded Gemini responses"
+sel lint          && record lint          sh -c "ruff check . && ruff format --check . && mypy invoice_agents main.py dashboard.py eval"
 sel more-commands && record more-commands more_commands
 exit 0
