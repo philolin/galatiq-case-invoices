@@ -291,3 +291,10 @@ def test_header_fields_separated_by_slashes():
         "Net 30",
         date(2026, 11, 1),
     )
+
+
+def test_an_invoice_due_date_label_is_the_due_date_and_invoice_amount_the_total():
+    inv = parse_text(
+        "Invoice No: IA-1\nInvoice Date: 2026-09-15\nInvoice Due Date: 2026-10-15\nInvoice Amount: $5.00\n"
+    )
+    assert (inv.invoice_date, inv.due_date, inv.total) == (date(2026, 9, 15), date(2026, 10, 15), Decimal("5.00"))

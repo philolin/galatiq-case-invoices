@@ -343,8 +343,12 @@ def _label_name(label: str) -> str | None:
         return "shipping"
     if re.search(r"\b(?:payable to|remit)\b", key):
         return "payee"
-    if re.search(r"\b(?:total|balance|amount) (?:due|payable)\b|^grand total|^total\b", key):
+    if re.search(
+        r"\b(?:total|balance|amount) (?:due|payable)\b|^grand total|^total\b|^invoice (?:amount|total)\b", key
+    ):
         return "total"
+    if re.search(r"\bdue\b.*\bdate\b|\bdate due\b", key):  # 'Invoice Due Date' is not the invoice date
+        return "due_date"
     close = difflib.get_close_matches(key, _LABEL_INDEX, n=1, cutoff=0.85)
     return _LABEL_INDEX[close[0]] if close else None
 
