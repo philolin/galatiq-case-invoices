@@ -94,6 +94,8 @@ _KEYS = {
     "document_type": ["document_type", "doc_type", "type", "kind"],
     "amount_in_words": ["amount_in_words", "total_in_words", "in_words", "amount_words"],
     "payee": [
+        "payee",
+        "payee_name",
         "payable_to",
         "pay_to",
         "remit_to",
