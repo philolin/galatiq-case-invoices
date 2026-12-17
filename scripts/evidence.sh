@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Rerun every command whose result the README or PR quotes, and save each one's real output in docs/evidence/.
+# Each file starts with the command, the commit it ran on, the time, and the exit code, so a reader can rerun it.
+#
+#   scripts/evidence.sh            all of them (about 4 minutes; needs Chromium for the e2e step)
+#   scripts/evidence.sh dev-score  one of them
+#
+# Everything except the one pip download runs through scripts/offline.sh, inside a network namespace with no route out.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+OUT=docs/evidence
+mkdir -p "$OUT"
+WHEELS="${WHEELS:-/tmp/evidence-wheelhouse}"
+COMMIT="$(git rev-parse --short HEAD)"
+[ -z "$(git status --porcelain -- invoice_agents main.py dashboard.py run.sh e2e eval tests)" ] || { echo "commit first: evidence must match a commit" >&2; exit 1; }
+
+record() {  # record <name> <command...>
+  local name="$1"; shift
+  local file="$OUT/$name.txt"
+  { echo "\$ $*"; echo "# commit $COMMIT · $(date -u +%Y-%m-%dT%H:%M:%SZ) · run by scripts/evidence.sh"; echo; } > "$file"
+  ( "$@" ) >> "$file" 2>&1
+  local code=$?
+  printf '\n# exit code %s\n' "$code" >> "$file"
+  echo "$name: exit $code -> $file"
+}
+
+offline() { scripts/offline.sh "$@"; }
+
+fresh_clone_offline_run() {
+  local dir; dir="$(mktemp -d)"
+  git clone --quiet . "$dir/clone"
+  cd "$dir/clone"
+  echo "fresh clone of $COMMIT in $dir/clone; pip may use only the local wheel folder; no network route"
+  offline python -c "import socket
+try: socket.create_connection(('pypi.org', 443), timeout=5); print('NETWORK REACHABLE')
+except OSError as e: print('network check: no route out (' + type(e).__name__ + ')')"
+  offline env PIP_NO_INDEX=1 PIP_FIND_LINKS="$WHEELS" NO_OPEN=1 ./run.sh
+}
+
+second_run() {
+  local dir; dir="$(mktemp -d)"
+  git clone --quiet . "$dir/clone" && cd "$dir/clone"
+  transfers() { python -c "import sqlite3; c = sqlite3.connect('var/ap_state.db'); print(c.execute('select count(*) from runs').fetchone()[0], 'decisions;', c.execute('select count(*) from bank_transfers').fetchone()[0], 'bank transfers:', ' '.join(r[0] for r in c.execute('select transfer_id from bank_transfers order by transfer_id')))"; }
+  echo "== first ./run.sh"; offline env PIP_NO_INDEX=1 PIP_FIND_LINKS="$WHEELS" NO_OPEN=1 ./run.sh | tail -3; transfers
+  echo "== second ./run.sh on the same folder"; offline env NO_OPEN=1 ./run.sh | tail -3; transfers
+}
+
+replay_all() {
+  offline python main.py --reset --invoice_path=data/invoices --summary-only > /dev/null
+  local n=0
+  for t in $(python -c "import sqlite3; print(' '.join(r[0] for r in sqlite3.connect('var/ap_state.db').execute('select trace_id from runs order by started_at')))"); do
+    offline python main.py --replay "$t" | grep -E "Replay of trace|re-derived|MISMATCH" ; n=$((n + 1))
+  done
+  echo "replayed $n decisions"
+}
+
+ARGS=("$@")
+sel() { [ ${#ARGS[@]} -eq 0 ] || [[ " ${ARGS[*]} " == *" $1 "* ]]; }
+
+[ -d "$WHEELS" ] || pip download --quiet -r requirements.txt -d "$WHEELS"
+sel dev-score     && record dev-score     offline python -m eval.score --strict --title "dev set (data/invoices)"
+sel heldout-score && record heldout-score offline python -m eval.score --gold eval/heldout/gold.json --invoices eval/heldout/invoices --title "held-out (seed 31337)"
+sel llm-replay    && record llm-replay    offline python -m eval.score --strict --llm replay --title "dev set, recorded Gemini responses"
+sel unit-tests    && record unit-tests    offline python -m pytest -q -p no:cacheprovider
+sel e2e           && record e2e           offline env CHROMIUM_PATH="${CHROMIUM_PATH:-}" PIP_NO_INDEX=1 PIP_FIND_LINKS="$WHEELS" python -m pytest e2e -q -s -p no:cacheprovider
+sel offline-run   && record offline-run   fresh_clone_offline_run
+sel second-run    && record second-run    second_run
+sel replay-all    && record replay-all    replay_all
+exit 0
