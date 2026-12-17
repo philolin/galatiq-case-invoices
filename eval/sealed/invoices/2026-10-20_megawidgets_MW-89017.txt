@@ -1,0 +1,17 @@
+Subject: invoice MW-89017
+From: Kelly Brandt <kelly@megawidgets.example>
+To: ap@acmecorp.example
+
+Hi there,
+
+Here's the invoice for the October order. Invoice # MW-89017, dated Oct 20, 2026.
+
+* GadgetX, 5 pcs, $750 each -> $3,750.00
+* WidgetB, 2 pcs, $500 each -> $1,000.00
+* freight -> $175.00
+
+So $4,925.00 all in. As always payment is due within 30 days, so by November 19, 2026.
+
+Cheers,
+Kelly
+Megawidgets Corp.

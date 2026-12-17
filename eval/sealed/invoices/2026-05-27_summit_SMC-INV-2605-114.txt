@@ -1,0 +1,41 @@
+Summit Manufacturing Co.
+INVOICE
+Invoice No.
+SMC-INV-2605-114
+Invoice Date
+May 27, 2026
+Terms
+Net 60
+Due Date
+July 26, 2026
+Bill To
+Acme Corp
+200 Main St
+Springfield, IL 62701
+Item
+WidgetA
+WidgetB
+GadgetX
+Quantity
+9
+7
+3
+Unit Price
+$250.00
+$500.00
+$750.00
+Amount
+$2,250.00
+$3,500.00
+$2,250.00
+Subtotal
+$8,000.00
+Tax (5.5%)
+$440.00
+Total Due
+$8,440.00
+Remit To
+Summit Manufacturing Co.
+Lockbox 99021
+Pittsburgh, PA 15264-9021
+Page 1 of 1

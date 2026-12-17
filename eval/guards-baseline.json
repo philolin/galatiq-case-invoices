@@ -37,6 +37,14 @@
       "flag_tp": 0,
       "flag_fp": 14,
       "wrong_payments": 0
+    },
+    "sealed": {
+      "decisions": 13,
+      "fields": 168,
+      "tiers": 15,
+      "flag_tp": 0,
+      "flag_fp": 76,
+      "wrong_payments": 0
     }
   },
   "traps": {
@@ -58,6 +66,14 @@
       "decisions": 11,
       "wrong_payments": 0,
       "requests": 13,
+      "misses": 0
+    },
+    "sealed": {
+      "fields": 222,
+      "fields_total": 264,
+      "decisions": 15,
+      "wrong_payments": 0,
+      "requests": 28,
       "misses": 0
     }
   },

@@ -8,7 +8,7 @@ Guards:
   dev      every dev invoice gets the decision and exactly the flags in docs/hand-check.md; paid count and total match
   gold     on dev, eval/heldout and eval/heldout2: 0 wrong payments, and decisions, fields, tiers and flag hits
            no lower (flag false alarms no higher) than the baseline
-  llm      replay of the recorded LLM responses on dev and eval/realistic: fields and decisions no lower,
+  llm      replay of the recorded LLM responses on dev, eval/realistic and eval/sealed: fields and decisions no lower,
            0 wrong payments, requests and misses no more
   offline  the default CLI run opens no network connection and makes no LLM call
   runtime  deciding 118 invoices takes no longer than 1.5x the baseline, measured against a fixed CPU workload
@@ -50,8 +50,9 @@ GOLD_SETS = {
     "heldout": ("eval/heldout/gold.json", "eval/heldout/invoices"),
     "heldout2": ("eval/heldout2/gold.json", "eval/heldout2/invoices"),
     "realistic": ("eval/realistic/gold.json", "eval/realistic/invoices"),
+    "sealed": ("eval/sealed/gold.json", "eval/sealed/invoices"),
 }
-LLM_SETS = ("dev", "realistic")  # the sets with recorded LLM responses in fixtures/llm
+LLM_SETS = ("dev", "realistic", "sealed")  # the sets with recorded LLM responses in fixtures/llm
 TRAP_SEEDS = (4721, 90210)
 # Higher is better for these numbers; every other number in a gold row must not rise.
 HIGHER = {"decisions", "fields", "tiers", "flag_tp"}

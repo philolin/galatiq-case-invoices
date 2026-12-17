@@ -1,0 +1,6 @@
+Invoice #,Invoice Date,Terms,Due,Vendor,Line,Product Code,Product,Qty Shipped,Unit Price,Ext Price,Tax Rate
+40991,11/23/2026,Net 15,12/08/2026,Consolidated Materials Group,1,WA-100,WidgetA standard,15,250.00,3750.00,7%
+40991,11/23/2026,Net 15,12/08/2026,Consolidated Materials Group,2,GX-300,GadgetX,2,750.00,1500.00,7%
+,,,,,,,,,Subtotal,5250.00,
+,,,,,,,,,Sales Tax,367.50,
+,,,,,,,,,Invoice Total,5617.50,

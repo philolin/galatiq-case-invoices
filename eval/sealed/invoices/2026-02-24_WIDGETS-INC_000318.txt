@@ -1,0 +1,19 @@
+WIDGETS INC                                   INVOICE NO.  000318
+4410 INDUSTRIAL PKWY                          INV DATE     02/24/26
+CLEVELAND OH 44135                            TERMS        NET 30
+                                              DUE DATE     03/26/26
+SOLD TO:  ACME CORP                           CUST NO      AC0042
+          ACCOUNTS PAYABLE                    SLSP         07
+          200 MAIN ST                         PO NO        4489
+          SPRINGFIELD IL 62701
+
+CODE     DESCRIPTION              QTY    PRICE       EXTENSION
+-------- ----------------------- ----- ----------- ------------
+WA-100   WIDGET A                   10     250.000      2500.00
+WB-200   WIDGET B                    8     500.000      4000.00
+
+                                       MDSE TOTAL       6500.00
+                                       SALES TAX         576.88
+                                       INVOICE TOTAL    7076.88
+
+          *** THANK YOU FOR YOUR BUSINESS ***

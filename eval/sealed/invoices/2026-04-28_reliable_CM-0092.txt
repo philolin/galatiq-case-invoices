@@ -1,0 +1,16 @@
+RELIABLE COMPONENTS INC.
+CREDIT MEMO
+
+Credit Memo #: CM-0092
+Date: 2026-04-28
+Applies to invoice: RC-5498
+Customer: Acme Corp
+
+Reason: 2 units WidgetB returned damaged (RMA 7731)
+
+  Returned item   Qty   Unit price   Credit
+  WidgetB          2     500.00      (1,000.00)
+
+CREDIT TOTAL: ($1,000.00)
+
+This credit will be applied to your account. Do not pay this document.

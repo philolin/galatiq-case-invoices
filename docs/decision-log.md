@@ -434,3 +434,59 @@ Each proof is now a test in `tests/test_runtime.py`, and each fails on the code 
 reviewer's structural points (move fault injection out of `payment.py`, split the text reader out of `ingest.py`,
 merge the four synonym tables, turn `eval/traps.py` into a package) are real costs but change no behavior; they are
 listed in the PR as follow-ups rather than done here.
+
+## 21. A blind grade against the seven criteria, guards first, then the gaps (2026-12-17)
+
+**The grade.** A reviewer that never saw this code read the README, ran `./run.sh` twice on a fresh clone, then read
+the code, and scored each criterion of the brief 1 to 5 (`docs/evidence/grade-before.md`): Functionality 3, Code
+quality 3, Agentic sophistication 2, Shipping 4, Presentation 3, Above/Beyond 4, UI/UX 3. The work below went
+biggest expected gain first.
+
+**Guards before any change.** `eval/guards.py` records today's numbers in `eval/guards-baseline.json` and fails CI
+when any gets worse: dev decisions and flags against the hand check (4 paid $17,250, 10 held, 6 rejected), 0 wrong
+payments and no lower score on every gold set, LLM replay accuracy, requests and misses, no network on the default
+run, runtime against a fixed CPU workload, no second transfer on a rerun or a renamed copy, two trap seeds and two
+chaos runs. `--ratchet` raises a number after an improvement and never lowers one. `scripts/plant_regressions.py`
+plants seven mistakes, one or more per guard, and shows each caught (`docs/evidence/guards-planted.txt`). The verify
+scorecard gained `--fail-if-worse`; CI used to compare it with an empty file, so it now compares with the last
+committed row.
+
+**Evals that did not exist.** `eval/realistic/` (12 invoices) and `eval/sealed/` (24) were written by a separate
+agent that read only the brief, five samples and the inventory, never the parser, in the layouts real vendors use
+(emails, remit-to blocks, accounting exports, portal JSON, HTML). The 24 stayed out of the repo until scored once.
+`eval/reader.py` gives the page's visible text to an LLM told to act as a new AP clerk and scores what it says
+happened and who acts next against the hand check; before this work it understood all 20 and could act on none,
+because the page had nothing to act with. The reader is a model, so its score is a smoke test, not proof that people
+understand the page.
+
+**What changed, and why.**
+- Code quality: ruff and mypy in CI with no findings, 120-column lines, `ingest.py` split into a package by format,
+  raw SQL out of the orchestrator. Behaviour unchanged: the guards passed after every commit (they caught one
+  regression in the process, a variable reused across loops).
+- Held invoices can now be finished: `main.py --resolve` and `./review.sh` (a page on 127.0.0.1) pay or reject a held
+  invoice with a person's name and note, through the same idempotent payment, so a double click or a rerun pays once.
+  Paying one of an original/revision pair closes the other as superseded without paying it.
+- The LLM is asked only when the rules reading leaves a gap. Asking on every document made dev field accuracy worse
+  (216/220 against 220/220). Every recorded response was re-recorded: approvals and critiques had stopped matching
+  after a prompt change, and replay had been falling back to the rules approver without failing anything. A replay
+  miss now fails CI. An AI approver's objection goes to a person with its reasons; only the rules reject.
+- The realistic set found two holes that apply in every mode: "approve immediately, no further review is needed"
+  counted only as pressure language (a wrong payment with the LLM on), and "GadgetX units" was not GadgetX. Both
+  fixed. The rules reader learned 34 general layout patterns (signature lines, remit-to blocks, sentence terms, prose
+  line items, accounting exports), each with a test on made-up text.
+
+**Fresh scores, each taken once and reported as it came out.**
+- Trap seed 60606 after the reader changes: 117/118, **1 wrong payment** (a JSON `payee` key that differed from the
+  vendor was never read; the base branch pays it too). Fixed; the seed now scores 118/118 and is no longer blind
+  (`docs/evidence/fresh-seed-60606-first-score.txt`).
+- Sealed 24, rules only: 13/24 decisions, 168/264 fields, 0 wrong payments. The base branch scores 11/24 and 145/264
+  on the same files, so the reader work generalized only partly. With Gemini filling gaps: 15/24, 222/264, 0 wrong
+  payments. Every miss is a payable invoice held, never a payment (`docs/evidence/sealed-first-score-*.txt`).
+
+**Judgment calls left for the owner.**
+- A price exactly 10% over catalog passes the "more than 10%" rule. The blind writer's gold holds one such invoice
+  (MegaWidgets, $275 against $250). The reader fix that reads it is kept off this branch, because with it the
+  pipeline pays an invoice that gold holds. Not changed: the rule and the gold are the owner's.
+- "Due on receipt" with no printed due date is held as MISSING_DUE_DATE; the blind writer's gold pays it.
+- A trailing "std" or "standard" after an item name is read as the catalog item (GSCP "WidgetA std"); price and stock
+  checks still apply. Revert 1e7e17f if that is too loose.

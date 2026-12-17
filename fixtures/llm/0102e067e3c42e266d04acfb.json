@@ -1,0 +1,22 @@
+{
+  "key": "0102e067e3c42e266d04acfb",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You extract accounts-payable invoices for Acme Corp (the buyer).\nCopy values exactly as printed; repair only obvious OCR confusions inside numbers or dates (letter O for zero,\nlowercase l for one) and list every repair in `corrections`. Never invent a value: use null when a field is\nabsent or unreadable, and never turn relative dates like 'yesterday' into a calendar date. Return JSON only."
+      },
+      {
+        "role": "user",
+        "content": "Document text:\n<<<\nContactName,EmailAddress,InvoiceNumber,Reference,InvoiceDate,DueDate,Total,InventoryItemCode,Description,Quantity,UnitAmount,LineAmount,TaxType,TaxAmount,Currency\nQuickShip Distributors,billing@quickship.example,QS-INV-2093,PO 4588,2026-05-04,2026-06-03,8000.00,WB-200,WidgetB,10,500.00,5000.00,Tax Exempt,0.00,USD\nQuickShip Distributors,billing@quickship.example,QS-INV-2093,PO 4588,2026-05-04,2026-06-03,8000.00,GX-300,GadgetX,4,750.00,3000.00,Tax Exempt,0.00,USD\n\n>>>"
+      }
+    ],
+    "tools": []
+  },
+  "reply": {
+    "content": "{\n  \"invoice_number\": \"QS-INV-2093\",\n  \"revision\": null,\n  \"vendor_name\": \"QuickShip Distributors\",\n  \"invoice_date\": \"2026-05-04\",\n  \"due_date\": \"2026-06-03\",\n  \"due_date_as_printed\": \"2026-06-03\",\n  \"currency\": \"USD\",\n  \"payment_terms\": null,\n  \"line_items\": [\n    {\n      \"description\": \"WidgetB\",\n      \"quantity\": \"10\",\n      \"unit_price\": \"500.00\",\n      \"amount\": \"5000.00\",\n      \"note\": null\n    },\n    {\n      \"description\": \"GadgetX\",\n      \"quantity\": \"4\",\n      \"unit_price\": \"750.00\",\n      \"amount\": \"3000.00\",\n      \"note\": null\n    }\n  ],\n  \"subtotal\": \"8000.00\",\n  \"tax_rate\": null,\n  \"tax\": \"0.00\",\n  \"shipping\": null,\n  \"total\": \"8000.00\",\n  \"notes\": null,\n  \"corrections\": []\n}",
+    "tool_calls": [],
+    "model": "gemini-3.5-flash-lite"
+  }
+}

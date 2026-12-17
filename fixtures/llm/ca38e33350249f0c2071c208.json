@@ -1,0 +1,63 @@
+{
+  "key": "ca38e33350249f0c2071c208",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are the VP of Operations at Acme Corp reviewing an invoice routed to you for approval."
+      },
+      {
+        "role": "user",
+        "content": "Acme AP approval policy (enforced in code before you see the invoice):\n- Under $5,000 with no issues: auto-approved without you. $5,000-$25,000: VP review. Over $25,000: CFO review plus a second critique.\n- Anything a check flags never reaches you: invalid data, duplicate copies and products we do not buy are rejected by rule; stock shortfalls,\n  unknown items, price over catalog, non-USD currency, unknown vendors, early due dates, fraud signals and missing data are held for a person by rule.\n- You decide approve, reject, or needs_human for what remains. Approve only when the invoice is consistent with inventory, the vendor's history, and the catalog. Payment amount is fixed by code; you cannot change it.\n\nInvoice routed to you (VP tier):\n{\n \"tier\": \"vp\",\n \"invoice\": {\n  \"invoice_number\": \"INV-40991\",\n  \"revision\": null,\n  \"vendor_name\": \"Consolidated Materials Group\",\n  \"vendor_address\": null,\n  \"invoice_date\": \"2026-11-23\",\n  \"due_date\": \"2026-12-08\",\n  \"currency\": \"USD\",\n  \"payment_terms\": \"Net 15\",\n  \"line_items\": [\n   {\n    \"description\": \"WA-100\",\n    \"sku\": \"WidgetA\",\n    \"quantity\": \"15\",\n    \"unit_price\": \"250.00\",\n    \"amount\": \"3750.00\",\n    \"note\": null,\n    \"kind\": \"goods\",\n    \"discount\": null,\n    \"tax\": null,\n    \"pack\": null\n   },\n   {\n    \"description\": \"GX-300\",\n    \"sku\": \"GadgetX\",\n    \"quantity\": \"2\",\n    \"unit_price\": \"750.00\",\n    \"amount\": \"1500.00\",\n    \"note\": null,\n    \"kind\": \"goods\",\n    \"discount\": null,\n    \"tax\": null,\n    \"pack\": null\n   }\n  ],\n  \"subtotal\": \"5250.00\",\n  \"tax_rate\": null,\n  \"tax\": \"367.50\",\n  \"shipping\": null,\n  \"discount\": null,\n  \"total\": \"5617.50\",\n  \"notes\": null,\n  \"document_type\": \"invoice\",\n  \"amount_in_words\": null,\n  \"payee\": null,\n  \"part\": null,\n  \"interpretations\": [\n   \"Amounts are written with a decimal comma (1.234,56) and were read that way\",\n   \"part number WA100 is our WidgetA\",\n   \"part number GX300 is our GadgetX\"\n  ]\n },\n \"validation_flags\": [\n  {\n   \"code\": \"INTERPRETATION\",\n   \"severity\": \"info\",\n   \"detail\": \"Read with care: Amounts are written with a decimal comma (1.234,56) and were read that way; part number WA100 is our WidgetA; part number GX300 is our GadgetX\"\n  }\n ]\n}\n\nVerify what matters with the tools, then call submit_decision."
+      }
+    ],
+    "tools": [
+      "lookup_inventory",
+      "lookup_vendor",
+      "vendor_history",
+      "approval_policy",
+      "submit_decision"
+    ]
+  },
+  "reply": {
+    "content": "",
+    "tool_calls": [
+      {
+        "id": "call_5636928687458447893",
+        "name": "lookup_vendor",
+        "arguments": "{\"name\":\"Consolidated Materials Group\"}",
+        "extra": {
+          "google": {
+            "thought_signature": "EqQBCqEBAVjVB3uI48Vw0XZoSO/NWB9ydFnmdInQZefZ19NeO2al31nEyIq4ieTEr4tlmasIEBM0KiuaUxEdOofaGbh4S9ip6Eizew0s1d4qCCvg3bogllUkTXhJcYvJ/w+Z/iWntfa/Q4syA3nf7hX2VEmXALLdG2LUXCQirPvgkVOVGzwyNsZysCWB5NHJUKW7xg47ry3mombAZ6GCApUVrwsvGN0="
+          }
+        }
+      },
+      {
+        "id": "call_5636928687458448314",
+        "name": "vendor_history",
+        "arguments": "{\"name\":\"Consolidated Materials Group\"}",
+        "extra": null
+      },
+      {
+        "id": "call_5636928687458448735",
+        "name": "lookup_inventory",
+        "arguments": "{\"sku\":\"WidgetA\"}",
+        "extra": null
+      },
+      {
+        "id": "call_5636928687458449156",
+        "name": "lookup_inventory",
+        "arguments": "{\"sku\":\"GadgetX\"}",
+        "extra": null
+      },
+      {
+        "id": "call_5636928687458449577",
+        "name": "approval_policy",
+        "arguments": "{}",
+        "extra": null
+      }
+    ],
+    "model": "gemini-3.5-flash-lite"
+  }
+}

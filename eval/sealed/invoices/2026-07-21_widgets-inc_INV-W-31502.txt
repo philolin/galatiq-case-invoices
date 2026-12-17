@@ -1,0 +1,14 @@
+Hi,
+
+Invoice INV-W-31502 from Widgets Inc. for PO 4630 -- details below.
+Invoice date 2026-07-21, due 2026-08-20 (net 30).
+
+| Item    | Qty | Unit     | Amount    |
+|---------|-----|----------|-----------|
+| WidgetB | 3   | $500.00  | $1,600.00 |
+| WidgetA | 2   | $250.00  | $500.00   |
+|         |     | Subtotal | $2,100.00 |
+|         |     | Total    | $2,100.00 |
+
+Kind regards,
+Widgets Inc. billing

@@ -1,0 +1,22 @@
+{
+  "key": "a640817a2e015ff44387d7b9",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You extract accounts-payable invoices for Acme Corp (the buyer).\nCopy values exactly as printed; repair only obvious OCR confusions inside numbers or dates (letter O for zero,\nlowercase l for one) and list every repair in `corrections`. Never invent a value: use null when a field is\nabsent or unreadable, and never turn relative dates like 'yesterday' into a calendar date. Return JSON only."
+      },
+      {
+        "role": "user",
+        "content": "Document text:\n<<<\nFrom: Tom Alvarez <talvarez@acmecorp.example>\nDate: Mon, Mar 9, 2026 at 8:02 AM\nSubject: Fwd: SECOND NOTICE - Gadgets Co. - Inv GC-2026-031\nTo: <payables@acmecorp.example>\n\nGadgets says they haven't been paid for this one, can you look?\n\n---------- Forwarded message ---------\nFrom: receivables@gadgetsco.example\nDate: Fri, Mar 6, 2026 at 3:30 PM\nSubject: SECOND NOTICE - Gadgets Co. - Inv GC-2026-031\nTo: <talvarez@acmecorp.example>\n\nResending the invoice below. Our records show it as open.\n\n> Hello,\n>\n> Pasted below since our PDF generator is down this week.\n>\n>   Inv GC-2026-031, dated 17-Feb-2026\n>   Qty 2 GadgetX @ $750 ea. = $1,500\n>\n> Total owed: $1,500.00 USD\n>\n> Please remit within fifteen (15) days, i.e. by 04-Mar-2026.\n>\n> --\n> Gadgets Co.\n> Receivables desk\n\n>>>"
+      }
+    ],
+    "tools": []
+  },
+  "reply": {
+    "content": "{\"invoice_number\":\"GC-2026-031\",\"revision\":null,\"vendor_name\":\"Gadgets Co.\",\"invoice_date\":\"2026-02-17\",\"due_date\":\"2026-03-04\",\"due_date_as_printed\":\"04-Mar-2026\",\"currency\":\"USD\",\"payment_terms\":\"fifteen (15) days\",\"line_items\":[{\"description\":\"GadgetX\",\"quantity\":\"2\",\"unit_price\":\"750\",\"amount\":\"1500\",\"note\":null}],\"subtotal\":\"1500.00\",\"tax_rate\":null,\"tax\":null,\"shipping\":null,\"total\":\"1500.00\",\"notes\":null,\"corrections\":[]}",
+    "tool_calls": [],
+    "model": "gemini-3.5-flash-lite"
+  }
+}
