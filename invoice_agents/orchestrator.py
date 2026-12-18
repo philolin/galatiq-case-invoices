@@ -364,7 +364,7 @@ class Pipeline:
             result.outcome = gated
         else:
             assert tier is not None, "no check holds an invoice without a readable total"
-            verdict = self._approve(result, inv, flags, tier, unit, trace_id, audit)
+            verdict = self._approve(result, inv, flags, tier, unit, trace_id, audit, doc.text)
             result.outcome = VERDICT_OUTCOME[verdict]
 
         if result.outcome is Outcome.PAID:
@@ -406,7 +406,15 @@ class Pipeline:
         return merged, ungrounded
 
     def _approve(
-        self, result: RunResult, inv: Invoice, flags: list[Flag], tier: Tier, file: str, trace_id: str, audit
+        self,
+        result: RunResult,
+        inv: Invoice,
+        flags: list[Flag],
+        tier: Tier,
+        file: str,
+        trace_id: str,
+        audit,
+        text: str,
     ) -> Verdict:
         if tier is Tier.AUTO:
             d = Decision(
@@ -420,7 +428,7 @@ class Pipeline:
             result.decisions = [d]
             audit("approve", d.actor, d.verdict, {"rationale": d.rationale})
             return d.verdict
-        ctx = agents.ApprovalContext(inv, flags, tier, file, self.ref, self.ledger, trace_id)
+        ctx = agents.ApprovalContext(inv, flags, tier, file, self.ref, self.ledger, trace_id, text)
 
         def record(decision: Decision, evidence: dict) -> None:
             result.decisions.append(decision)
@@ -448,18 +456,13 @@ class Pipeline:
                 record(d, {})
                 return d.verdict
             return verdict
-        except CassetteMiss as e:
-            self.notes.append("LLM approval skipped: no recorded response for this request; rules approver used.")
-            audit("approve", "llm", "skipped", {"reason": "cassette miss", "key": str(e)})
-            result.decisions = []
-            d = agents.rules_approver(ctx)
-            record(d, {})
-            return d.verdict
-        except (StructuredOutputError, LLMError) as e:
+        except (CassetteMiss, StructuredOutputError, LLMError) as e:
+            # A replay with no recorded answer is a failure like any other: no approval happened, so a person decides.
+            what = "had no recorded answer" if isinstance(e, CassetteMiss) else f"failed ({type(e).__name__})"
             d = Decision(
                 actor="policy:llm-failure",
                 verdict=Verdict.NEEDS_HUMAN,
-                rationale=f"The approval agent failed ({type(e).__name__}); fail safe to a human.",
+                rationale=f"The approval agent {what}; fail safe to a human.",
             )
             record(d, {"error": repr(e)})
             return d.verdict
