@@ -196,3 +196,12 @@ scripts/evidence.sh     reruns every quoted command into docs/evidence/
 docs/                   hand check, decision log, PROOF.md, case brief, evidence, screenshots
 ```
 
+
+## Development history
+
+This repository is the case's original commits plus one commit that adds the whole solution. The solution was built
+in about 120 commits across 9 pull requests, then squashed into that one commit for submission. Commit hashes, pull request
+numbers and branch names in `docs/decision-log.md`, `docs/hand-check.md`, `docs/evidence/` and the `eval/*/gold.json`
+notes come from that history. It is kept at the tag `dev-history`, which `git clone` fetches, so `git show <hash>`
+still works for any of them. `docs/evidence/second-run-before-fix.txt` was recorded from one of those old commits and
+is not rerun by `scripts/evidence.sh`.

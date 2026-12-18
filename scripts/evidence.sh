@@ -111,7 +111,6 @@ sel unit-tests    && record unit-tests    offline python -m pytest -q -p no:cach
 sel e2e           && record e2e           offline env CHROMIUM_PATH="${CHROMIUM_PATH:-}" PIP_NO_INDEX=1 PIP_FIND_LINKS="$WHEELS" python -m pytest e2e -q -s -p no:cacheprovider
 sel offline-run   && record offline-run   fresh_clone_offline_run
 sel second-run    && record second-run    second_run
-sel second-run-before-fix && record second-run-before-fix second_run 9d40c95  # PR #2's head, before run.sh stopped resetting the ledger
 sel verify        && record verify        env VERIFY_WHEELS="$WHEELS" CHROMIUM_PATH="${CHROMIUM_PATH:-}" python .claude/skills/verify/scorecard.py --note "scripts/evidence.sh"
 sel replay-all    && record replay-all    replay_all
 sel guards        && record guards        offline python -m eval.guards
