@@ -52,7 +52,7 @@ if(frame&&!frame.src)frame.src=blob(doc)+'#navpanes=0&view=FitH';
 window.scrollTo(0,0)}
 function go(step){
 if(!current)return;var list=order(),i=list.indexOf(row(current))+step;
-if(i>=0&&i<list.length)location.hash=card(list[i]).id}
+if(i>=0&&i<list.length){location.hash=card(list[i]).id;route()}}
 body.addEventListener('click',function(ev){var tr=ev.target.closest('tr[data-file]');
 if(tr&&!ev.target.closest('a'))location.hash=card(tr).id});
 reader.querySelectorAll('[data-go]').forEach(function(b){b.addEventListener('click',function(){go(+b.dataset.go)})});
