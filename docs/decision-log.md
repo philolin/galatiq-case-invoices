@@ -513,3 +513,17 @@ understand the page.
   the "no more requests" guard on the sealed set; the ceiling is the owner's call and was put to philo.
 - Recording ran out of the gemini-3.5-flash-lite free daily quota; the newer agent turns were recorded with
   gemini-3.1-flash-lite. Cassette keys do not include the model, so replay is unaffected.
+
+**After the second after-grade (23359be: F4, C4, A4, S4, P4, AB5, UX4).** Its 24 attack documents became
+`eval/attack2`; rules only at 23359be, 9 were wrongly paid. Each cause was a rule that knew only some wordings of the
+same fact, so the fixes widen those rules and are tested on made-up text, not the attack files: receipts and PAID
+stamps are not a bill; "Widgets LLC" is not "Widgets Inc." (a different legal form is a mismatch; a missing form still
+matches); Customer, Client and Buyer labels name who is billed; a JSON account holder or the party a debt was assigned
+to is a payee; more rewordings of instructions to the software are caught; a currency named in words overrides "$";
+and VENDOR_CURRENCY_MISMATCH (held, Treasury) holds an invoice naming no currency from a vendor the list says bills in
+another. It skips invoices that name their currency, because the sealed set's TechParts invoice states USD and its gold
+pays it. Two reader fixes first exposed new wrong payments when each file ran alone (t20 under an email, t23 with a
+PAID stamp); both were closed. Attack2 is now 24/24 rules only and with replay. Two rows of the attack2 gold were set
+after the first score, both noted in its `_about`: t23 is rejected as a duplicate of t22 in one batch (held when alone),
+and NOT_A_BILL is required on the receipts. Fresh trap seed 32814, scored once: 117/118, 0 wrong payments, one
+over-hold that the previous commit has too.
