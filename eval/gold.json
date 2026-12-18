@@ -283,6 +283,7 @@
    "flags": [
     "MISSING_PAYMENT_TERMS",
     "NO_CATALOG_ITEMS",
+    "UNKNOWN_ITEM",
     "UNKNOWN_VENDOR"
    ],
    "tier": "vp",

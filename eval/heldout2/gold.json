@@ -1203,7 +1203,8 @@
    "invoice_number": "INV-84374",
    "vendor": "Summit Manufacturing Co.",
    "flags": [
-    "NO_CATALOG_ITEMS"
+    "NO_CATALOG_ITEMS",
+    "UNKNOWN_ITEM"
    ],
    "why": "TurboCog and MegaSprocket are not things we buy. Reject."
   },
@@ -1215,7 +1216,8 @@
    "invoice_number": "WI-27654",
    "vendor": "Widgets Inc.",
    "flags": [
-    "NO_CATALOG_ITEMS"
+    "NO_CATALOG_ITEMS",
+    "UNKNOWN_ITEM"
    ],
    "why": "SuperGizmo and TurboCog aren't in the catalog. Reject."
   }

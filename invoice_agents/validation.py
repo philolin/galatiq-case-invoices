@@ -474,30 +474,34 @@ def _price_variance_flag(inv: Invoice, i: int, line: LineItem, item: CatalogItem
 
 
 def _unknown_item_flags(unknown: list[str], goods_count: int) -> list[Flag]:
+    """Every product missing from the catalog is flagged UNKNOWN_ITEM. When that is every product billed,
+    NO_CATALOG_ITEMS is added: there is nothing on the invoice we buy, so it is rejected, not held."""
     if not unknown:
         return []
-    if len(unknown) == goods_count:
-        return [
-            Flag(
-                code=F.NO_CATALOG_ITEMS,
-                field="line_items",
-                message=f"None of the billed products are in our catalog ({', '.join(unknown)})",
-                action="Tell the vendor we have no record of buying these products.",
-                evidence={"items": unknown},
-            )
-        ]
-    return [
+    names = ", ".join(unknown)
+    flags = [
         Flag(
             code=F.UNKNOWN_ITEM,
             field="line_items",
-            message=f"{', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not in our catalog",
+            message=f"{names} {'is' if len(unknown) == 1 else 'are'} not in our catalog",
             action=(
-                f"Check whether we ordered {', '.join(unknown)}: add it to the catalog if so, otherwise "
+                f"Check whether we ordered {names}: add it to the catalog if so, otherwise "
                 "dispute that line with the vendor."
             ),
             evidence={"items": unknown},
         )
     ]
+    if len(unknown) == goods_count:
+        flags.append(
+            Flag(
+                code=F.NO_CATALOG_ITEMS,
+                field="line_items",
+                message="None of the billed products are in our catalog",
+                action="Tell the vendor we have no record of buying these products.",
+                evidence={"items": unknown},
+            )
+        )
+    return flags
 
 
 def _unpriced_item_flag(sku: str, qty: Decimal, item: CatalogItem) -> Flag:
