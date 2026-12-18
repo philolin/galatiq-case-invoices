@@ -346,6 +346,8 @@ def _label_name(label: str) -> str | None:
         return None
     if key in _LABEL_INDEX:
         return _LABEL_INDEX[key]
+    if (bare := key.removeprefix("please ")) in _LABEL_INDEX:  # 'Please pay by' is 'pay by', not 'please pay'
+        return _LABEL_INDEX[bare]
     if re.match(r"(?:sales |state |local )?(?:tax|vat|gst|hst|mwst)\b", key):
         return "tax"
     if re.search(r"\bdiscount\b|\brabatt\b", key):

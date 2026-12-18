@@ -89,6 +89,9 @@ _NOT_A_BILL = re.compile(
     r"|amount owing)\s*[:=]?\s*(?:USD|US\$|\$)?\s*0+(?:[.,]0+)?(?![\d.,]*[1-9])\b",
     re.I,
 )
+# A payment reminder, and the invoice numbers a document cites: a reminder for another number is not a new bill.
+_REMINDER = re.compile(r"\b(?:payment )?reminder\b|\bpast[- ]due\b|\boverdue\b|\bfinal notice\b|\bdunning\b", re.I)
+_CITED_NUMBER = re.compile(r"\binvoice\s+(?:no\.?\s*|number\s+|#\s*)?([A-Z]{1,5}[-\s]?\d[\w-]*|\d{3,}[\w-]*)", re.I)
 # A 'PAID' stamp: the word alone on its line, or with a date or 'thank you' after it. 'Paid to date: $0' is a label.
 _PAID_STAMP = re.compile(r"(?m)^\W*PAID(?:\s+(?:ON\s+)?\d[\d/.\-]{5,9}|\s+IN FULL\b.*|\s*[-–—]\s*\S.*)?\W*$")
 # Labels that name who the invoice is addressed to. 'Customer:' needs its colon: 'Customer No. 4471' is not a name.
@@ -185,6 +188,11 @@ def match_catalog(inv: Invoice, ref: Reference) -> Invoice:
     return out
 
 
+def due_date_missing(inv: Invoice) -> bool:
+    """No due date, and none in the terms: 'due on receipt' is a due date, an unreadable date has its own flag."""
+    return inv.due_date is None and "due_date" not in inv.unparsed and inv.payment_terms != "Immediate"
+
+
 def _required_fields(inv: Invoice, today: date) -> list[Flag]:
     out = []
     if not inv.vendor_name:
@@ -240,7 +248,7 @@ def _required_fields(inv: Invoice, today: date) -> list[Flag]:
                     evidence={"raw": inv.unparsed[name]},
                 )
             )
-    if inv.due_date is None and "due_date" not in inv.unparsed:
+    if due_date_missing(inv):
         out.append(
             Flag(
                 code=F.MISSING_DUE_DATE,
@@ -840,6 +848,20 @@ def _not_payable(inv: Invoice, text: str) -> list[Flag]:
                 evidence={"text": m.group(0)},
             )
         )
+    own = norm.invoice_number(inv.invoice_number)
+    if own and (reminder := _REMINDER.search(text)):
+        cited = {n for m in _CITED_NUMBER.finditer(text) if (n := norm.invoice_number(m.group(1))) and n != own}
+        if cited:
+            others = ", ".join(sorted(cited))
+            out.append(
+                Flag(
+                    code=F.NOT_A_BILL,
+                    field="document",
+                    message=f"This is a payment reminder ('{reminder.group(0)}') for {others}, not a new bill",
+                    action=f"Find {others} and pay it once, if it is still unpaid; file this reminder with it.",
+                    evidence={"text": reminder.group(0), "cited": sorted(cited)},
+                )
+            )
     for m in _BILL_TO.finditer(text):
         rest = m.group(1)
         after = [ln for ln in text[m.end() :].splitlines() if ln.strip(" |*-\t")][:1]
@@ -972,16 +994,20 @@ def _duplicates(inv: Invoice, vendor: VendorMatch, ledger: Ledger, trace_id: str
                 evidence=evidence,
             )
         ]
-    if p["invoice_number"] != inv.invoice_number:
+    number, earlier = inv.invoice_number or "", p["invoice_number"] or ""
+    extends = len(number) > len(earlier) and number.startswith(earlier) and not number[len(earlier)].isdigit()
+    if number != earlier and (same_content or not extends):
         what = "the same items and total" if same_content else "the same date and total"
+        under = (
+            f"under {number}, which is that number with a suffix (a copy, reminder or revision)"
+            if extends
+            else "under a different invoice number"
+        )
         return [
             Flag(
                 code=F.POSSIBLE_DUPLICATE,
                 field="invoice_number",
-                message=(
-                    f"Same vendor and {what} as {p['file']} ({p['invoice_number']}, {status}) under a "
-                    "different invoice number"
-                ),
+                message=f"Same vendor and {what} as {p['file']} ({earlier}, {status}) {under}",
                 action=(
                     f"Confirm with whoever placed the order that this is a separate order from "
                     f"{p['invoice_number']}; if it is not, do not pay it."
@@ -1005,11 +1031,11 @@ def _duplicates(inv: Invoice, vendor: VendorMatch, ledger: Ledger, trace_id: str
             code=F.REVISED_INVOICE,
             field="invoice_number",
             message=(
-                f"This revises {p['file']} ({inv.invoice_number}), which was {status}{change}. Paying it in "
+                f"This revises {p['file']} ({earlier}), which was {status}{change}. Paying it in "
                 "full would pay the original amount twice"
             )
             if paid
-            else f"This revises {p['file']} ({inv.invoice_number}), which was {status}{change}",
+            else f"This revises {p['file']} ({earlier}), which was {status}{change}",
             action=f"Confirm the change with whoever placed the order, then {pay_delta}.",
             evidence={**evidence, "delta": str(delta) if delta is not None else None},
         )

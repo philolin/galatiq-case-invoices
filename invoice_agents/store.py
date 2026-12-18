@@ -24,7 +24,7 @@ from . import normalize as norm
 from .normalize import vendor_key
 
 # Same vendor, goods and total within this many days is treated as a resubmission; further apart it is
-# more likely a recurring order. See docs/decision-log.md.
+# more likely a recurring order, unless the earlier one was paid. See docs/decision-log.md.
 RESUBMISSION_WINDOW_DAYS = 21
 
 
@@ -258,7 +258,9 @@ class Ledger:
         currency: str | None = None,
     ) -> list[sqlite3.Row]:
         """Earlier runs that look like the same obligation: same file bytes, same vendor+number,
-        same vendor+date+total, or same vendor+line items+total within RESUBMISSION_WINDOW_DAYS.
+        same vendor+date+total, same vendor+line items+total within RESUBMISSION_WINDOW_DAYS (at any distance
+        when the earlier one was paid), or a vendor+number that this number extends with a suffix
+        ("INV-1001-R", "INV-1001 reminder").
         An earlier run whose vendor could not be read matches on line items and total alone, so a copy of a
         half-read invoice is not paid while the original waits in the review queue.
         Which runs count at all is _COMPARABLE."""
@@ -270,7 +272,11 @@ class Ledger:
 r.currency IS :currency)
                  OR (r.vendor_key = :vkey AND :vkey != '' AND r.lines_sig = :lines AND r.total = :total AND r.currency \
 IS :currency
-                     AND abs(julianday(r.invoice_date) - julianday(:date)) <= :window)
+                     AND (p.status IS NOT NULL OR abs(julianday(r.invoice_date) - julianday(:date)) <= :window))
+                 OR (r.vendor_key = :vkey AND :vkey != '' AND r.invoice_number GLOB '*[0-9]*'
+                     AND length(:number) > length(r.invoice_number)
+                     AND substr(:number, 1, length(r.invoice_number)) = r.invoice_number
+                     AND substr(:number, length(r.invoice_number) + 1, 1) NOT GLOB '[0-9]')
                  OR (r.vendor_key = '' AND r.lines_sig = :lines AND r.total = :total AND r.currency IS :currency))
                ORDER BY r.started_at""",
             {

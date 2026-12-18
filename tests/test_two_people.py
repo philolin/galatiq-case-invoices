@@ -29,8 +29,8 @@ def test_one_name_cannot_pay_an_invoice_over_25000(big, ledger):
     assert transfers(ledger) == 0 and ledger.resolution(big.trace_id) is None
 
 
-@pytest.mark.parametrize("second", ["INTERN", "  in tern ", "intern"])
-def test_the_same_name_twice_is_refused_ignoring_case_and_spaces(big, ledger, second):
+@pytest.mark.parametrize("second", ["INTERN", "  in tern ", "intern", "Intern.", "intern!", "'Intern'"])
+def test_the_same_name_twice_is_refused_ignoring_case_spaces_and_punctuation(big, ledger, second):
     with pytest.raises(ResolveRefused, match="different person"):
         resolve(ledger, big.file, Action.PAY, "Intern", "ok", second)
     assert transfers(ledger) == 0

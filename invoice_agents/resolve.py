@@ -8,6 +8,7 @@ stays "held"; the answer is stored beside it (the `resolutions` table), in the a
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -35,7 +36,8 @@ def second_approver_reason(result: RunResult) -> str | None:
 
 
 def same_person(a: str, b: str) -> bool:
-    return "".join(a.casefold().split()) == "".join(b.casefold().split())
+    """Case, spaces and punctuation aside: 'Pat', ' pat ' and 'Pat.' are one person."""
+    return "".join(re.findall(r"\w+", a.casefold())) == "".join(re.findall(r"\w+", b.casefold()))
 
 
 def approvers(result: RunResult, by: str, second: str | None) -> str | None:

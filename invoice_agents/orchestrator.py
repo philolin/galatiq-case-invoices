@@ -39,7 +39,7 @@ from .ingest import Document, UnreadableDocument, parse, read_document
 from .llm import LLM, CassetteMiss, LLMError, StructuredOutputError
 from .payment import PaymentNotConfirmed, PaymentRefused, PaymentResult, pay, settle_pending
 from .store import Ledger, Reference, VendorMatch
-from .validation import lines_signature, validate
+from .validation import due_date_missing, lines_signature, validate
 
 
 class Step(BaseModel):
@@ -706,7 +706,7 @@ def reading_gaps(inv: Invoice) -> list[str]:
     gaps = [f for f in needed if getattr(inv, f) is None and f not in inv.unparsed]
     if not inv.line_items:
         gaps.append("line_items")
-    if inv.due_date is None and inv.payment_terms is None:
+    if due_date_missing(inv):  # MISSING_DUE_DATE would hold the invoice
         gaps.append("due_date")
     return gaps
 

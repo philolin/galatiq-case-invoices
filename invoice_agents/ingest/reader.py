@@ -19,6 +19,7 @@ class _Reader:
     pending_fields: list[str | None] | None = None
     pending_item: dict[str, str] | None = None  # a table row with a description and no numbers yet
     pending_block: str | None = None
+    prose_carry: str = ""  # a sentence that ends 'payable only to', its name on the next line
     table_charges: list[tuple[str, str]] = field(
         default_factory=list
     )  # (label word, amount) read inside the table  # 'Remit To:' alone on its line: the name is on the next line
@@ -107,8 +108,16 @@ class _Reader:
                 continue
             label = cells[i]
             name = _label_name(label.rstrip(":"))
-            j, values = i + 1, []
+            j, values = i + 1, list[str]()
             while j < len(cells) and not (cells[j].endswith(":") and _label_name(cells[j].rstrip(":"))):
+                if (  # 'TERMS   Net 30   DUE DATE   04/09/2026': labels with no colons, side by side
+                    values
+                    and not label.endswith(":")
+                    and j + 1 < len(cells)
+                    and not re.search(r"\d", cells[j])
+                    and _label_name(cells[j]) not in (None, "ignore")
+                ):
+                    break
                 if cells[j]:
                     values.append(cells[j])
                 j += 1
@@ -195,9 +204,12 @@ class _Reader:
             if re.search(r"credit", value, re.I):
                 b.inv.document_type = "credit_memo"
         elif name == "payee":
-            if re.match(r"^\d", value):
+            if re.match(r"(?:[A-Z]{3}\s?|US\$\s?)?[$€£]\s?\d|\d[\d,]*\.\d\d\b", value):
+                self.assign("total", value, label)  # 'Please remit: $4,500.00' asks for an amount, not a payee
+                return
+            if not re.match(r"[^\W\d_]", value):
                 return  # a street address, not a name
-            b.text(name, re.split(r",\s*\d|\s{2,}", value)[0])
+            b.text(name, re.split(r",\s*(?:\d|P\.?\s?O\.?\s+Box\b)|\s{2,}", value, flags=re.I)[0])
         elif name == "vendor_name":
             b.text(name, _ROLE_WORDS.sub("", re.sub(r"<[^>]*>", "", value)).strip(" ,-"))
         else:
@@ -328,6 +340,9 @@ class _Reader:
             self.assign("due_date", m.group(1), "")
 
     def _prose_fields(self, line: str) -> None:
+        carry, self.prose_carry = self.prose_carry, line if _PAYEE_LEAD_AT_END.search(line) else ""
+        if carry:
+            line = carry + " " + line.strip()
         if "invoice_number" not in self.seen and (
             m := re.search(
                 r"\b(?:invoice|inv)\.?\s+(?:number\s+|no\.?\s*|#\s*)?(?=[A-Z0-9/-]*\d)([A-Z0-9][A-Z0-9/\-]{2,})\b",
@@ -345,8 +360,7 @@ class _Reader:
             "payee" not in self.seen
             and (
                 m := re.search(
-                    r"\b(?:payable to|remit (?:payment )?to|pay to the order of)\s+([A-Z][\w&.,' "
-                    r"-]{2,60}?)(?:[.;]|\s+at\b|\s+using\b|$)",
+                    _PAYEE_LEAD + r"\s+([A-Z][\w&.,' -]{2,60}?)(?:[.;]|\s+at\b|\s+using\b|$)",
                     line,
                     re.I,
                 )
@@ -369,12 +383,19 @@ class _Reader:
             self.assign("amount_in_words", m.group(1), "")
 
 
+# Words that put a party to be paid after them: 'payable to', 'payable only to', 'remit all payments to'.
+_PAYEE_LEAD = (
+    r"\b(?:payable\s+(?:only\s+|solely\s+|exclusively\s+|directly\s+)?to"
+    r"|remit\s+(?:all\s+)?(?:payments?\s+|funds\s+)?(?:only\s+)?to|pay\s+to\s+the\s+order\s+of)"
+)
+_PAYEE_LEAD_AT_END = re.compile(_PAYEE_LEAD + r"\s*:?\s*$", re.I)
+
 _AMOUNT_THEN_WORDS = re.compile(r"^((?:[A-Z]{3}\s?|US\$\s?)?[$€£]?\s?\(?-?\d[\d.,]*\d\)?)[,;.]\s+[A-Za-z]")
 
 
 _DUE_SENTENCE = re.compile(
-    rf"\b(?:due|pay|payment|payable)\b(?:[^;\n]{{0,60}}?\b(?:by|on or before|before|no later than)|\s+(?:on|date is))?"
-    rf"\s+({_DATE_TEXT})",
+    rf"\b(?:due|pay|payment|payable)\b(?:[^;\n]{{0,60}}?\b(?:by|on or before|before|no later than)|\s+(?:on|date is)"
+    rf"|\s+within\s+\d{{1,3}}\s+days)?:?\s+\(?({_DATE_TEXT})",
     re.I,
 )
 
