@@ -129,7 +129,9 @@ class Pipeline:
         decisions and redoes nothing, so a second batch run converges on the first one's ledger and pays nothing new.
         superseded maps an invoice (by unit name) to the file of its revision in the same batch."""
         try:
-            sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+            data = path.read_bytes()
+            sha256 = hashlib.sha256(data).hexdigest()
+            self.ledger.keep_document(sha256, path.name, data)
         except OSError:
             sha256 = None  # unreadable: decided below like any other file, so it is held and the batch goes on
         try:

@@ -75,10 +75,20 @@ def open_page(browser, clone: Path) -> Page:
     return page
 
 
-def check_card(page: Page, file: str, decision: str, rule=None, no_rules=False) -> str:
-    """What a reader sees on one invoice's card: the decision, a reason, a next step, and the check behind it."""
+def open_card(page: Page, file: str):
+    """Open one invoice the way a reader does, by its row's link: it shows alone, beside the file it came from."""
     card = page.locator(f".inv[data-file='{file}']")
     expect(card).to_have_count(1)
+    page.evaluate("id => { location.hash = id }", card.get_attribute("id"))
+    expect(card).to_be_visible()
+    expect(page.get_by_test_id("queue")).to_be_hidden()
+    expect(card.get_by_test_id("original")).to_be_visible()
+    return card
+
+
+def check_card(page: Page, file: str, decision: str, rule=None, no_rules=False) -> str:
+    """What a reader sees on one invoice's card: the decision, a reason, a next step, and the check behind it."""
+    card = open_card(page, file)
     expect(card.get_by_test_id("decision")).to_have_text(LABEL[decision])
     reason = card.get_by_test_id("reason").inner_text().strip()
     step = card.get_by_test_id("next").locator("li").first.inner_text().strip()
@@ -202,6 +212,26 @@ def test_case(case: Case, tmp_path, browser):
     page.close()
 
 
+def check_reader(page: Page, clone: Path, gold: list) -> None:
+    """One invoice at a time: the original file sits beside the decision, and Next, Previous and Esc move through
+    the table in its current order."""
+    order = page.get_by_test_id("queue").locator("tr[data-file]").evaluate_all("rs => rs.map(r => r.dataset.file)")
+    assert sorted(order) == sorted(g["file"] for g in gold)
+    i = order.index("invoice_1005.json")
+    expect(page.get_by_test_id("reader-pos")).to_contain_text(f"Invoice {i + 1} of {len(order)}")
+    original = page.locator(".inv[data-file='invoice_1005.json']").get_by_test_id("original")
+    assert original.locator("pre").inner_text() == (clone / "data/invoices/invoice_1005.json").read_text()
+    page.get_by_test_id("reader-next").click()
+    assert page.evaluate("location.hash") == f"#card-{order[i + 1]}"
+    page.keyboard.press("ArrowLeft")
+    assert page.evaluate("location.hash") == "#card-invoice_1005.json"
+    pdf = open_card(page, "invoice_1012.pdf").get_by_test_id("original").locator("iframe")
+    assert pdf.get_attribute("src").startswith("blob:")
+    page.keyboard.press("Escape")
+    expect(page.get_by_test_id("queue")).to_be_visible()
+    expect(page.locator(".inv[data-file='invoice_1012.pdf']")).to_be_hidden()
+
+
 def test_sample_invoices_match_the_hand_checked_gold(tmp_path, browser):
     clone = fresh_clone(tmp_path)
     print("\n" + run_sh(clone)[-600:])
@@ -220,8 +250,10 @@ def test_sample_invoices_match_the_hand_checked_gold(tmp_path, browser):
     queue = page.get_by_test_id("queue")
     expect(queue.locator("tr[data-file]")).to_have_count(len(gold))
     expect(queue.locator("tr[data-file='invoice_1005.json']")).to_contain_text("Quantity over stock")
+    page.get_by_test_id("reader-back").click()
     queue.locator("tr[data-file='invoice_1005.json'] a").click()
     assert page.evaluate("location.hash") == "#card-invoice_1005.json"
+    check_reader(page, clone, gold)
 
     if os.environ.get("E2E_ARTIFACTS"):
         out = Path(os.environ["E2E_ARTIFACTS"])
@@ -236,7 +268,6 @@ def test_sample_invoices_match_the_hand_checked_gold(tmp_path, browser):
             ("paid", "invoice_1015.csv"),
             ("held", "invoice_1012.pdf"),
         ):
-            card = page.locator(f".inv[data-file='{file}']")
-            card.locator("summary").first.click()
-            card.screenshot(path=out / f"dashboard_{name}_card.png")
+            open_card(page, file)
+            page.screenshot(path=out / f"dashboard_{name}_card.png")
     page.close()

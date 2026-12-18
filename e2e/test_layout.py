@@ -43,6 +43,9 @@ def test_the_page_is_exactly_as_wide_as_the_screen(page_html, tmp_path, width, f
             " const m = document.querySelector('main'); const c = getComputedStyle(m);"
             " return [q.right, m.getBoundingClientRect().right - parseFloat(c.paddingRight)];})()"
         )
+        page.evaluate("location.hash = document.querySelector('.inv[data-file=\"invoice_1013.json\"]').id")
+        reading = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
         browser.close()
     assert scroll == client == width
+    assert reading == [width, width]  # one invoice beside its original file fits too
     assert table[0] <= table[1] + 1  # the table also stays inside the page's own column

@@ -163,6 +163,8 @@ CREATE TABLE IF NOT EXISTS resolutions (
     trace_id TEXT PRIMARY KEY, decision TEXT NOT NULL, by_name TEXT NOT NULL, note TEXT NOT NULL, at TEXT NOT NULL,
     amount TEXT, currency TEXT, payee TEXT, transfer_id TEXT, related_trace TEXT, second_by TEXT);
   -- decision: paid | rejected | superseded. A person's answer to a held run; the run's own decision never changes.
+CREATE TABLE IF NOT EXISTS documents (
+    sha256 TEXT PRIMARY KEY, name TEXT NOT NULL, bytes BLOB NOT NULL);  -- each invoice file exactly as received
 CREATE TABLE IF NOT EXISTS bank_transfers (
     idempotency_key TEXT PRIMARY KEY, payee TEXT NOT NULL, amount TEXT NOT NULL, currency TEXT NOT NULL,
     transfer_id TEXT NOT NULL, executed_at TEXT NOT NULL);
@@ -232,6 +234,13 @@ class Ledger:
                 yield
             finally:
                 fcntl.flock(lock, fcntl.LOCK_UN)
+
+    # documents -----------------------------------------------------------------------------
+    def keep_document(self, sha256: str, name: str, data: bytes) -> None:
+        self.conn.execute("INSERT OR IGNORE INTO documents VALUES (?, ?, ?)", (sha256, name, data))
+
+    def document(self, sha256: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM documents WHERE sha256 = ?", (sha256,)).fetchone()
 
     # runs ----------------------------------------------------------------------------------
     def start_run(self, trace_id: str, file: str, sha256: str | None) -> None:

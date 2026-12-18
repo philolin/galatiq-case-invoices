@@ -9,10 +9,12 @@ and what a person does next. It reads the ledger only, needs no server, and load
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
 import os
 import secrets
+import sqlite3
 import threading
 import webbrowser
 from collections import defaultdict
@@ -89,7 +91,7 @@ ICON = {StepState.DONE: "✓", StepState.STOPPED: "✕", StepState.NOT_REACHED: 
 
 TEMPLATES = ROOT / "templates"
 CSS = (TEMPLATES / "results.css").read_text(encoding="utf-8")
-FILTER_JS = (TEMPLATES / "filters.js").read_text(encoding="utf-8")
+PAGE_JS = (TEMPLATES / "results.js").read_text(encoding="utf-8")
 
 
 def e(s) -> str:
@@ -202,6 +204,7 @@ def _groups(
     steps: dict,
     later: dict[str, list],
     answers: dict,
+    originals: dict,
     live: Live | None,
     today: date,
 ) -> list[str]:
@@ -217,11 +220,11 @@ def _groups(
         if not items:
             out.append("<p>None.</p>")
         for r, res in items:
-            p = steps[r["trace_id"]]
+            p, doc = steps[r["trace_id"]], _original_pane(originals[r["trace_id"]])
             out.append(
-                _copy_card(ledger, r, res, p, answers)
+                _copy_card(ledger, r, res, p, answers, doc)
                 if _copy_of(res)
-                else _card(ledger, r, res, p, later.get(r["file"], []), answers, live, today)
+                else _card(ledger, r, res, p, later.get(r["file"], []), answers, doc, live, today)
             )
     return out
 
@@ -236,7 +239,7 @@ def _footer(run_log: str | None, has_runs: bool) -> str:
         f"<footer><b>For the people who run this system.</b> The page shows the decisions recorded in <span "
         f"class='mono'>var/ap_state.db</span>; see {source}. "
         "Each card's Technical details hold the codes, the audit trail and how to recheck the decision."
-        f"</footer></main>{f'<script>{FILTER_JS}</script>' if has_runs else ''}</body></html>"
+        f"</footer></main>{f'<script>{PAGE_JS}</script>' if has_runs else ''}</body></html>"
     )
 
 
@@ -263,6 +266,7 @@ def render(
     for r, res in runs:
         by_decision[_view(r, answers)].append((r, res))
     later = _later_files(runs, answers)
+    originals = {r["trace_id"]: _original(ledger, r) for r, _ in runs}
     count = {k: len(by_decision[k]) for k in DECISIONS}
     n_copies = sum(_copy_of(res) is not None for _, res in runs)
     flash = _flash(answers.get(live.flash)) if live and live.flash else ""
@@ -285,7 +289,8 @@ def render(
                 today,
             )
         )
-        out += _groups(ledger, by_decision, steps, later, answers, live, today)
+        out.append(READER)
+        out += _groups(ledger, by_decision, steps, later, answers, originals, live, today)
     else:
         out.append(
             "<p data-testid='empty'>No invoice files were found, so nothing was checked and nothing was paid. "
@@ -603,6 +608,7 @@ def _card(
     p: Progress,
     later: Sequence,
     answers: dict,
+    doc: str,
     live: Live | None,
     today: date,
 ) -> str:
@@ -622,7 +628,7 @@ def _card(
     return (
         f"<article class='inv {cls} {r['outcome']}' id='{_anchor(r['file'])}' data-file='{e(r['file'])}' "
         f"data-decision='{e(r['outcome'])}' data-answer='{e(answer['decision'] if answer else '')}' "
-        f"{_tags(r, res, answers)}>"
+        f"{_tags(r, res, answers)}><div class='decision'>"
         f"<div class='top'><span class='badge {cls}' data-testid='decision'>{e(label)}</span><h3>{vendor} · "
         f"{e(number)}</h3>"
         f"<span class='amt'>{money(r['total'], r['currency'])}</span></div>{_pipeline(res, p, answer)}"
@@ -635,7 +641,45 @@ def _card(
         + (f"<dt>Good to know</dt><dd>{e(' '.join(notes))}</dd>" if notes else "")
         + "".join(f"<dt>See also</dt><dd>{e(f)} is {kind} of this invoice and is {o}.</dd>" for f, kind, o in later)
         + f"</dl>{_actions(r, res, live) if r['outcome'] == 'held' and not answer else ''}"
-        f"<div class='file'>File {e(r['file'])}</div>{_details(ledger, r, res)}</article>"
+        f"<div class='file'>File {e(r['file'])}</div>{_details(ledger, r, res)}</div>{doc}</article>"
+    )
+
+
+READER = (
+    "<nav class='reader' id='reader' data-testid='reader' hidden><a class='btn plain' href='#queue' "
+    "data-testid='reader-back'>← All invoices</a><span class='pos' data-testid='reader-pos'></span>"
+    "<span class='keys'>← → to move, Esc to go back</span><button type='button' class='btn plain' "
+    "data-testid='reader-prev' data-go='-1'>‹ Previous</button><button type='button' class='btn' "
+    "data-testid='reader-next' data-go='1'>Next ›</button></nav>"
+)
+
+
+def _original(ledger: Ledger, r) -> sqlite3.Row | None:
+    """The file this run decided, exactly as received, found by the hash the read step recorded."""
+    ingest = next((ev for ev in ledger.audit_trail(r["trace_id"]) if ev["stage"] == "ingest"), None)
+    sha = json.loads(ingest["evidence_json"]).get("sha256") if ingest else r["sha256"]
+    return ledger.document(sha) if sha else None
+
+
+def _original_pane(doc: sqlite3.Row | None) -> str:
+    """The invoice beside its decision. A PDF is shown by the browser's own viewer; any other file as plain text,
+    never as a page, so markup in an invoice cannot run here."""
+    if doc is None:
+        return (
+            "<aside class='doc' data-testid='original'><h4>The invoice as received</h4>"
+            "<p>This ledger did not keep the original file.</p></aside>"
+        )
+    data, pdf = bytes(doc["bytes"]), doc["name"].lower().endswith(".pdf")
+    body = (
+        f"<iframe class='pdf' title='{e(doc['name'])}'></iframe>"
+        if pdf
+        else f"<pre>{html.escape(data.decode('utf-8', 'replace'))}</pre>"
+    )
+    return (
+        f"<aside class='doc' data-testid='original' data-type='{'application/pdf' if pdf else 'text/plain'}' "
+        f"data-b64='{base64.b64encode(data).decode()}'><div class='dochead'><h4>The invoice as received</h4>"
+        f"<span class='f'>{e(doc['name'])}</span><a href='#' class='open' data-testid='open-original'>Open in a "
+        f"new tab</a></div>{body}</aside>"
     )
 
 
@@ -646,18 +690,18 @@ def _suggestion(res: dict) -> str:
     return f"<dt>AI suggestion</dt><dd data-testid='suggestion'>{e(words)}</dd>"
 
 
-def _copy_card(ledger: Ledger, r, res: dict, p: Progress, answers: dict) -> str:
+def _copy_card(ledger: Ledger, r, res: dict, p: Progress, answers: dict, doc: str) -> str:
     label, cls, _ = DECISIONS[r["outcome"]]
     return (
         f"<section class='inv copy {cls} {r['outcome']}' id='{_anchor(r['file'])}' data-file='{e(r['file'])}' "
-        f"data-decision='{e(r['outcome'])}' {_tags(r, res, answers)}>"
+        f"data-decision='{e(r['outcome'])}' {_tags(r, res, answers)}><div class='decision'>"
         f"<div class='top'><span class='badge {cls}' data-testid='decision'>{e(label)}</span><h3>Duplicate copy of "
         f"{e(_copy_of(res))}</h3></div>{_pipeline(res, p)}"
         f"<dl class='facts'><dt>Money</dt><dd data-testid='money'>{_money_line(res)}</dd>"
         f"<dt>Why</dt><dd><ul "
         f"data-testid='reason'>{''.join(f'<li>{e(x)}</li>' for x in res.get('reasons', []))}</ul></dd>"
         f"<dt>Next step</dt><dd><ol data-testid='next'>{_steps(res)}</ol></dd></dl><div class='file'>File "
-        f"{e(r['file'])}</div>{_details(ledger, r, res)}</section>"
+        f"{e(r['file'])}</div>{_details(ledger, r, res)}</div>{doc}</section>"
     )
 
 

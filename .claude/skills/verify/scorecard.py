@@ -318,7 +318,12 @@ def check_page(
             if c.count() != 1:
                 fail("one card per file", "1 card", f"{c.count()} cards")
                 continue
-            c.scroll_into_view_if_needed()
+            page.evaluate("id => { location.hash = id }", c.get_attribute("id"))  # one invoice at a time
+            if not c.is_visible():
+                fail("opens from its row", "the invoice shown beside its original", "hidden")
+                continue
+            if c.get_by_test_id("original").count() != 1:
+                fail("original file beside the decision", "the invoice as received", "missing")
             c.screenshot(path=shots / f"{f}.png")
             badge = c.get_by_test_id("decision").first.inner_text().strip()
             money = c.get_by_test_id("money").first.inner_text().strip()
