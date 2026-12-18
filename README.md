@@ -4,7 +4,7 @@ Acme loses about $2M a year to manual invoice processing, with a 30% error rate 
 This system reads each invoice in any of the formats in the brief, checks it against inventory and the vendor list,
 and ends it in one of three states: **paid** once, **held** for a named team with one specific step, or **rejected**.
 On the 20 sample invoices it matches a hand check 20 of 20 and pays nothing it should not. A clerk still answers the
-held ones, on a review page that pays or rejects each with their name and a note. One command runs it:
+held ones, on a review page that pays or rejects each with their name and a note. One command runs it (needs Python 3.11 or newer; the first run installs into `.venv` and needs the internet once, for pip):
 
 ```bash
 ./run.sh          # install on first run, decide every invoice in data/invoices, open the results page
@@ -19,7 +19,7 @@ held ones, on a review page that pays or rejects each with their name and a note
 |---|---|---|
 | 30% error rate | 0 wrong payments today on every set: no invoice paid that the answers do not pay, no wrong amount. A fresh trap seed scored once found one (a changed payee in a JSON field the reader skipped); it is fixed and guarded | [PROOF.md](docs/PROOF.md): 20 samples, 36 realistic invoices written by someone who never saw the code, 28 attack invoices written by a grader, 413 generated invoices |
 | Manual handling of every invoice | 10 of the 20 samples are decided with no person (4 paid, 6 rejected); each of the other 10 names the team and the one step it takes | [dev score](docs/evidence/dev-score.txt) |
-| 5-day delays | the 20 samples are read, checked and paid in 0.54 s (median of 5 runs of `main.py` on a fresh ledger, on the build container); a held invoice is answered on the review page in one click once the team has checked it | [timing](docs/evidence/timing.txt) |
+| 5-day delays | the 20 samples are read, checked and paid in about half a second (median of 5 runs of `main.py` on a fresh ledger, on the build container); a held invoice is answered on the review page in one click once the team has checked it | [timing](docs/evidence/timing.txt) |
 | Fraud and double payments | look-alike vendors, a changed payee, text telling the system to approve, copies and renumbered copies are held or rejected; bank faults and a killed run never pay twice | [chaos run](docs/evidence/chaos.txt), [traps](eval/traps.py) |
 
 **What it does not claim.** The samples are small, and the brief gives no handling times, so no dollar saving is
@@ -75,6 +75,8 @@ flowchart LR
     RJ --> LD
     LD --> D[Results page]
 ```
+
+The agents run in a plain Python state machine, [`orchestrator.py`](invoice_agents/orchestrator.py), not LangGraph: the flow has one branch and one bounded loop, and LangGraph added 40 dependencies to an offline install ([decision log](docs/decision-log.md#2-orchestration-a-plain-state-machine-not-langgraph)).
 
 1. **Read.** One reader handles every format and layout in the samples and the common real-world ones (emails,
    remit-to blocks, accounting exports, portal JSON, HTML tables).

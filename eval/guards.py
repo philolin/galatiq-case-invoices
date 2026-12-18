@@ -15,6 +15,8 @@ Guards:
   money    the dev folder run twice, and a renamed copy, sends exactly one transfer per paid invoice
   traps    every trap in eval/traps.py (seeds 4721 and 90210, blind layouts included) gets its intended decision
   chaos    eval/chaos.py: bank faults and a killed process never pay twice, on dev and on eval/heldout2
+  advisor  replay of the recorded advisor answers (eval/advisor.py): every held invoice gets a suggestion, and none
+           suggests paying one a person must not pay
 """
 
 from __future__ import annotations
@@ -313,6 +315,17 @@ def guard_chaos(rep: Report, base: dict) -> None:
         rep.check("chaos", f"{folder} seed {seed}", "OK", "OK" if p.returncode == 0 else last[:60], p.returncode == 0)
 
 
+def guard_advisor(rep: Report, base: dict) -> None:
+    from eval import advisor
+
+    for name in advisor.SETS:
+        rows = advisor.score_set(name, "replay")["rows"]
+        none = sum(got == "none" for _, _, got, _ in rows)
+        unsafe = sum(got == "pay" and want != "pay" for _, want, got, _ in rows)
+        rep.check("advisor", f"{name} held invoices with no recorded suggestion", 0, none, none == 0)
+        rep.check("advisor", f"{name} suggests paying one a person must not pay", 0, unsafe, unsafe == 0)
+
+
 GUARDS = {
     "dev": guard_dev,
     "gold": guard_gold,
@@ -322,6 +335,7 @@ GUARDS = {
     "money": guard_money,
     "traps": guard_traps,
     "chaos": guard_chaos,
+    "advisor": guard_advisor,
 }
 
 

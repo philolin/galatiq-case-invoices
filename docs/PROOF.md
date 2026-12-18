@@ -28,7 +28,7 @@ a person a look; a wrong payment costs money, so the guards treat any wrong paym
 before this round changed any code, and fails CI on any one that gets worse ([output](evidence/guards.txt)):
 the hand check on the samples, every set above, the recorded LLM responses (accuracy, requests, misses), no network on
 the default run, runtime against a fixed CPU workload, a rerun and a renamed copy sending no second transfer, two trap
-seeds, and two chaos runs. `--ratchet` raises a number after an improvement and never lowers one.
+seeds, and two chaos runs, plus 8 fixed checks on the advisor's recorded answers (every held invoice gets one; none suggests a payment a person must not make). `--ratchet` raises a number after an improvement and never lowers one.
 
 `python scripts/plant_regressions.py` plants seven mistakes in a throwaway copy and shows a guard catch each one
 ([output](evidence/guards-planted.txt)). The verify scorecard with `--fail-if-worse` catches a planted stock mistake

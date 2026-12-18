@@ -44,7 +44,7 @@ jobs:
           scripts/offline.sh env PIP_NO_INDEX=1 PIP_FIND_LINKS="$RUNNER_TEMP/wheelhouse" E2E_ARTIFACTS="$PWD/e2e-artifacts" \
             python -m pytest e2e -s -q -p no:cacheprovider
 
-      - name: Regression guards (hand check, every gold set, LLM replay, offline, runtime, money, traps, chaos)
+      - name: Regression guards (hand check, every gold set, LLM replay, offline, runtime, money, traps, chaos, advisor)
         run: scripts/offline.sh python -m eval.guards
 
       - name: Verify scorecard, no worse than the last committed row (fresh clone, ./run.sh twice offline, results page in Chromium)
