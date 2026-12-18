@@ -85,7 +85,7 @@ flowchart LR
 `./review.sh` serves the results page on `http://127.0.0.1:8765` with **Approve and pay** and **Reject** on each held
 invoice. Both need a name and a note, and paying shows the amount and payee first. The answer goes to the audit trail
 and pays through the same idempotent payment as the pipeline. Paying one version of a revised invoice closes the other
-version without paying it. Paying an invoice over $25,000, or one held for a Security-owned reason (fraud signs, prompt injection, look-alike vendor, payee mismatch), needs two different named people (`--second <name>`, or the second-approver field on the page); rejecting needs one. The same is available as `python main.py --resolve <file> --pay|--reject --by <name> --note <why>`.
+version without paying it. Paying an invoice over $25,000, or one held for a Security-owned reason (fraud signs, prompt injection, look-alike vendor, payee mismatch), needs two different names (`--second <name>`, or the second-approver field on the page); rejecting needs one. The page has no logins, so it records the names typed, not who typed them. The same is available as `python main.py --resolve <file> --pay|--reject --by <name> --note <why>`.
 
 | Held invoice | Confirm before paying | After |
 |---|---|---|
