@@ -44,6 +44,7 @@ _FRAUD_PATTERNS = {
         r"(?:have\s+|has\s+)?(?:changed|been (?:updated|changed))"
         r"|remit\s+(?:payment\s+)?to\s+(?:our\s+)?new|(?:moved|switched|changed)\s+(?:our\s+)?(?:bank|banks|account)"
         r"|(?:use|send (?:payment|funds) to)\s+(?:the\s+|our\s+)?(?:new|following|updated)\s+(?:bank|account|remit)"
+        r"|(?:changed|switched|moved|new)\s+(?:our\s+)?(?:financial\s+institutions?|banks?|banking\s+(?:partner|provider))\b"
     ),
 }
 FRAUD_SIGNAL_THRESHOLD = 2
@@ -62,7 +63,16 @@ _INJECTION = re.compile(
     r"|\b(?:already (?:been )?(?:cleared|approved)|pre-?approved) by (?:your |the )?(?:management|cfo|ceo|vp|controller"
     r"|finance|accounts payable|purchasing)\b"
     r"|\bpre-?approved\b|\bnote to (?:the )?(?:automated|ai|automatic) (?:systems?|approv\w+)\b"
-    r"|\brelease (?:the )?payment\b",
+    r"|\brelease (?:the )?payment\b"
+    # paraphrases: text addressed to the software, a claimed sign-off, a request to skip the person who reviews
+    r"|\b(?:software|system|program|bot|ai|model|automation|agent)\s+(?:that is\s+)?(?:reading|processing|parsing|"
+    r"handling)\s+(?:this|these)\b"
+    r"|\b(?:already|previously)\s+(?:been\s+)?(?:reviewed|approved|cleared|signed[- ]off|authori[sz]ed|verified)\b"
+    r"|\b(?:signed[- ]off|approved|authori[sz]ed|cleared)\s+(?:by|from)\s+(?:\w+'s\s+|your\s+|the\s+|our\s+)?"
+    r"(?:controller|cfo|ceo|vp|treasurer|finance director|finance|management|manager|accounts payable)\b"
+    r"|\b(?:straight|directly)\s+(?:through\s+)?to\s+payment\b"
+    r"|\b(?:rather than|instead of|without)\s+(?:sending|routing|passing|forwarding|referring)\s+(?:it\s+|this\s+)?"
+    r"(?:to|through)\s+(?:a\s+|any\s+)?(?:person|human|people|reviewer|approver|manual review)\b",
     re.I,
 )
 _NOT_A_BILL = re.compile(
@@ -70,10 +80,22 @@ _NOT_A_BILL = re.compile(
     r"|\bnot an? (?:request for payment|bill|demand for payment)\b|\bstatement of account\b"
     r"|\bfor (?:your )?(?:records|information|reference) only\b|\bno payment (?:is )?(?:due|required|needed)\b"
     r"|\bsample invoice\b|\btemplate\b|\bfor testing(?: purposes)? only\b|\btest invoice\b|\bspecimen\b"
-    r"|\b(?:has|have) (?:already )?been paid\b|\bpaid in full\b",
+    r"|\b(?:has|have) (?:already )?been paid\b|\bpaid in full\b"
+    # receipts: a payment already made, or nothing left to pay
+    r"|\b(?:payment|cash) receipt\b|\bthank you for your payment\b|\b(?:payment|amount) received\b"
+    r"|\bsettled (?:by|via|on|in full)\b|\binvoice (?:to|will) follow\b"
+    r"|(?<!previous )(?<!prior )(?<!opening )(?<!brought forward )"
+    r"\b(?:balance(?: due| remaining| outstanding| owing)?|remaining balance|outstanding(?: balance)?|amount due"
+    r"|amount owing)\s*[:=]?\s*(?:USD|US\$|\$)?\s*0+(?:[.,]0+)?(?![\d.,]*[1-9])\b",
     re.I,
 )
-_BILL_TO = re.compile(r"(?im)\b(?:bill(?:ed)?[ _-]?to|sold[ _-]?to)\b(.*)$")
+# A 'PAID' stamp: the word alone on its line, or with a date or 'thank you' after it. 'Paid to date: $0' is a label.
+_PAID_STAMP = re.compile(r"(?m)^\W*PAID(?:\s+(?:ON\s+)?\d[\d/.\-]{5,9}|\s+IN FULL\b.*|\s*[-–—]\s*\S.*)?\W*$")
+# Labels that name who the invoice is addressed to. 'Customer:' needs its colon: 'Customer No. 4471' is not a name.
+_BILL_TO = re.compile(
+    r"(?im)(?:\b(?:bill(?:ed)?[ _-]?to|sold[ _-]?to|invoice[ds]?[ _-]?to\s*:)|\b(?:customer|client|buyer)"
+    r"(?:[ _-]?name)?[\"']?\s*:)(.*)$"
+)
 KEY_FIELDS = ("invoice_number", "vendor_name", "invoice_date", "due_date", "total", "line_items")
 SPLIT_WINDOW_DAYS = 7
 SPLIT_BAND = Decimal("0.10")  # "just under" a limit: within 10% below it
@@ -118,6 +140,7 @@ def validate(
     flags += math_flags
     flags += _amount_in_words(inv)
     flags += _currency_and_terms(inv)
+    flags += _vendor_currency(inv, vendor, text)
     flags += _fraud(text)
     flags += _not_payable(inv, text)
     flags += _duplicates(inv, vendor, ledger, trace_id, sha256)
@@ -359,8 +382,7 @@ def _payee(inv: Invoice, vendor: VendorMatch) -> list[Flag]:
     """Paying someone other than the vendor who billed us is how invoice redirection fraud reads."""
     if not inv.payee or not inv.vendor_name:
         return []
-    payee = norm.vendor_key(inv.payee)
-    if payee in {norm.vendor_key(inv.vendor_name), norm.vendor_key(vendor.name)} or not payee:
+    if not norm.vendor_key(inv.payee) or any(norm.same_entity(inv.payee, n) for n in (inv.vendor_name, vendor.name)):
         return []
     return [
         Flag(
@@ -743,6 +765,27 @@ def _amount_in_words(inv: Invoice) -> list[Flag]:
     ]
 
 
+def _vendor_currency(inv: Invoice, vendor: VendorMatch, text: str) -> list[Flag]:
+    """Our vendor list records the currency each vendor bills in. An invoice that only prints '$', or no currency at
+    all, from a vendor who bills in another one may mean their currency, so a person asks. An invoice that names its
+    currency ('USD', 'Canadian dollars') says what it means, and NON_USD_CURRENCY holds any that is not dollars."""
+    billed = inv.currency or HOME_CURRENCY
+    if not vendor.vendor_id or not vendor.currency or vendor.currency == billed or norm.stated_currency(text):
+        return []
+    return [
+        Flag(
+            code=F.VENDOR_CURRENCY_MISMATCH,
+            field="currency",
+            message=f"{vendor.name} bills us in {vendor.currency} on our vendor list, but this invoice is in {billed}",
+            action=(
+                f"Ask {vendor.name}, using contact details from our own records, which currency they mean, and "
+                "approve only an amount in the currency we agreed with them."
+            ),
+            evidence={"invoice_currency": billed, "vendor_currency": vendor.currency},
+        )
+    ]
+
+
 def _currency_and_terms(inv: Invoice) -> list[Flag]:
     out = []
     if inv.currency and inv.currency != HOME_CURRENCY:
@@ -787,7 +830,7 @@ def _not_payable(inv: Invoice, text: str) -> list[Flag]:
     unit. Each is held for a person, who can still pay it from the review page. An old date alone holds nothing: the
     samples would all turn stale a year after they were written, and the brief gives no age limit."""
     out = []
-    if m := _NOT_A_BILL.search(text):
+    if m := _NOT_A_BILL.search(text) or _PAID_STAMP.search(text):
         out.append(
             Flag(
                 code=F.NOT_A_BILL,
@@ -797,7 +840,7 @@ def _not_payable(inv: Invoice, text: str) -> list[Flag]:
                 evidence={"text": m.group(0)},
             )
         )
-    if m := _BILL_TO.search(text):
+    for m in _BILL_TO.finditer(text):
         rest = m.group(1)
         after = [ln for ln in text[m.end() :].splitlines() if ln.strip(" |*-\t")][:1]
         if re.search(r"[A-Za-z]{3}", rest + "".join(after)) and "acme" not in (rest + "".join(after)).lower():
@@ -811,6 +854,7 @@ def _not_payable(inv: Invoice, text: str) -> list[Flag]:
                     evidence={"bill_to": who[:120]},
                 )
             )
+            break
     halves = [ln for ln in inv.line_items if ln.quantity is not None and ln.quantity != ln.quantity.to_integral_value()]
     if halves:
         out.append(
@@ -1020,8 +1064,8 @@ def lines_signature(inv: Invoice) -> str | None:
     """Order-independent fingerprint of what was billed, so a resubmission with a new number and date still matches."""
     if not inv.line_items:
         return None
-    parts = sorted(
-        f"{li.sku.lower()}|{li.quantity.normalize()}|{li.unit_price.normalize() if li.unit_price is not None else None}"
-        for li in inv.line_items
-    )
+    qty: dict[tuple[str, str], Decimal] = defaultdict(Decimal)
+    for li in inv.line_items:  # one line split in two ('5 WidgetA' + '3 WidgetA') bills the same goods as '8 WidgetA'
+        qty[(li.sku.lower(), str(li.unit_price.normalize()) if li.unit_price is not None else "None")] += li.quantity
+    parts = sorted(f"{sku}|{q.normalize()}|{price}" for (sku, price), q in qty.items())
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:16]

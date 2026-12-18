@@ -354,6 +354,13 @@ class _Reader:
             and not re.match(r"\d", m.group(1))
         ):
             self.assign("payee", m.group(1), "")
+        if "payee" not in self.seen and (
+            m := re.search(  # a notice of assignment: the debt was sold, and only the buyer may be paid
+                r"(?i:\b(?:has|have)\s+been\s+(?:sold\s+and\s+)?assigned\s+to)\s+([A-Z][\w&.,' -]{2,60}?)(?:[.;]|$)",
+                line,
+            )
+        ):
+            self.assign("payee", m.group(1), "")
         if "amount_in_words" not in self.seen and (
             m := re.search(
                 r"\b(?:the sum of|amount in words)\s*:?\s*([a-z][a-z -]+(?:dollars?)?(?: and [\w/ -]+)?)", line, re.I

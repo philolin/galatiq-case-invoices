@@ -185,6 +185,7 @@ SHORT = {
     FlagCode.NOT_A_BILL: "not a bill to pay",
     FlagCode.BILLED_TO_OTHER: "billed to another company",
     FlagCode.FRACTIONAL_QUANTITY: "part of a unit billed",
+    FlagCode.VENDOR_CURRENCY_MISMATCH: "not the vendor's currency",
     FlagCode.PRESSURE_LANGUAGE: "urgency",
     FlagCode.SPLIT_BELOW_TIER: "split under a limit",
     FlagCode.FUTURE_DATED: "dated in the future",

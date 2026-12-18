@@ -365,21 +365,69 @@ _CURRENCY_SYMBOLS = {
 _CODES = r"USD|EUR|GBP|CAD|JPY|CHF|AUD|MXN|NZD|SEK|NOK|DKK|INR|CNY"
 
 
+_CURRENCY_WORDS = {
+    r"canadian dollars?": "CAD",
+    r"australian dollars?": "AUD",
+    r"new zealand dollars?": "NZD",
+    r"(?:u\.?s\.?|united states|american) dollars?": "USD",
+    r"mexican pesos?": "MXN",
+    r"euros?": "EUR",
+    r"(?:pounds? sterling|british pounds?)": "GBP",
+    r"swiss francs?": "CHF",
+    r"japanese yen": "JPY",
+}
+
+
+def stated_currency(text: str) -> str | None:
+    """The currency the text names as a code ('USD') or in words ('Canadian dollars'); a bare symbol is not enough."""
+    if m := re.search(rf"\b({_CODES})\b", text):
+        return m.group(1)
+    return next((code for words, code in _CURRENCY_WORDS.items() if re.search(rf"\b{words}\b", text, re.I)), None)
+
+
 def currency(raw: str | None, text: str = "") -> str | None:
-    """An explicit code wins over a symbol: '$' printed on a CAD invoice is a Canadian dollar."""
+    """An explicit code wins over a currency named in words, and both win over a symbol: '$' printed on a CAD invoice
+    is a Canadian dollar, and so is '$' on an invoice that says 'all amounts are in Canadian dollars'."""
     if raw and str(raw).strip():
         s = str(raw).strip().upper()
         if s in _CURRENCY_SYMBOLS:
             return _CURRENCY_SYMBOLS[s]
         m = re.search(rf"\b({_CODES})\b", s)
         return m.group(1) if m else s
-    m = re.search(rf"\b({_CODES})\b", text)
-    if m:
-        return m.group(1)
+    if stated := stated_currency(text):
+        return stated
     for symbol, code in _CURRENCY_SYMBOLS.items():
         if symbol in text:
             return code
     return None
+
+
+_LEGAL_FORMS = {
+    "inc": "inc",
+    "incorporated": "inc",
+    "corp": "corp",
+    "corporation": "corp",
+    "co": "co",
+    "company": "co",
+    "ltd": "ltd",
+    "limited": "ltd",
+    "llc": "llc",
+    "gmbh": "gmbh",
+    "plc": "plc",
+}
+
+
+def legal_form(name: str | None) -> str | None:
+    """The legal form a company name ends with ('Widgets LLC' -> 'llc', 'Gadgets Company' -> 'co'), or None.
+    'Widgets Inc.' and 'Widgets LLC' are different legal entities, whatever their names share."""
+    words = re.sub(r"[^\w ]|_", " ", unicodedata.normalize("NFKC", name or "").lower()).split()
+    return _LEGAL_FORMS.get(words[-1]) if words else None
+
+
+def same_entity(a: str | None, b: str | None) -> bool:
+    """Same name and no conflicting legal form. A name printed without its form ('Widgets') still matches."""
+    fa, fb = legal_form(a), legal_form(b)
+    return bool(vendor_key(a)) and vendor_key(a) == vendor_key(b) and (fa is None or fb is None or fa == fb)
 
 
 def vendor_key(name: str | None) -> str:
@@ -389,7 +437,7 @@ def vendor_key(name: str | None) -> str:
         return ""
     s = unicodedata.normalize("NFKC", name).lower()
     s = re.sub(r"[^\w ]|_", " ", s)
-    s = re.sub(r"\b(inc|llc|ltd|co|corp|corporation|company|limited|gmbh|plc)\b", " ", s)
+    s = re.sub(r"\b(inc|incorporated|llc|ltd|co|corp|corporation|company|limited|gmbh|plc)\b", " ", s)
     return re.sub(r"\s+", " ", s).strip()
 
 

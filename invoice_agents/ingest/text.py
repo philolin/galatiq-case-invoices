@@ -92,6 +92,9 @@ def parse_text(text: str) -> Invoice:
         if _SIGN_OFF.match(line.strip()):
             signing_off = True
             continue
+        if signing_off and re.fullmatch(r"\s*[-=_*~]{3,}\s*", line):
+            signing_off = False  # a rule under the sign-off: the invoice itself follows the covering note
+            continue
         if signing_off:
             if (
                 not _ROLE_WORDS.fullmatch(line.strip())
@@ -126,7 +129,7 @@ def _is_letterhead(line: str) -> bool:
 def _finish_text(reader: _Reader, text: str) -> Invoice:
     reader.flush_item()
     b, c = reader.b, reader.candidates
-    first = next((ln.strip().strip('"') for ln in text.split("\n") if ln.strip()), "")
+    first = next((ln.strip().strip('"') for ln in text.split("\n") if re.search(r"\w", ln)), "")  # past a banner rule
     if _is_letterhead(first):  # the name printed at the top of the page
         c.setdefault("vendor_top", first)
     if b.inv.vendor_name is None:

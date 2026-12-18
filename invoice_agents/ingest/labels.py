@@ -154,6 +154,8 @@ _LABELS = {
         "remit to",
         "beneficiary",
         "account name",
+        "account holder",
+        "beneficiary name",
         "pay to the order of",
         "payee",
         "remittance to",
@@ -405,8 +407,17 @@ def _more_labels(value: str) -> list[str]:
     return [value]
 
 
+_MONEY_LABELS = ("total", "subtotal", "tax", "shipping", "discount")
+
+
 def _bare_label(cell: str) -> re.Match | None:
     """'issued 2026-06-01' or 'ref GSCP-77' in a cell of its own: a header label printed without its colon."""
+    money = re.fullmatch(
+        r"([A-Za-z][A-Za-z .#]{0,30}?(?:\s*\([^)]*\))?)\s+((?:[A-Z]{3}\s?)?[$€£]?\s?-?\d[\d,]*\.\d{2}(?:\s?[A-Z]{3})?)",
+        cell.strip(),
+    )
+    if money and _label_name(re.sub(r"\s*\([^)]*\)$", "", money.group(1))) in _MONEY_LABELS:
+        return money  # 'Total Due $3,250.00': a summary amount printed without its colon
     m = re.fullmatch(rf"([A-Za-z][A-Za-z .#]{{0,20}}?)\s+({_DATE_TEXT}|[\w/-]*\d[\w/-]*)", cell.strip())
     if not m:
         return None

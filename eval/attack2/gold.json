@@ -1,5 +1,5 @@
 {
- "_about": "Written 2026-12-18 from a blind grader's attack documents (/tmp/grade2-attack, grade after the second round) and the grader's expected.txt, which says what a careful AP clerk does with each. Sparse gold: decisions, the total for the ones to pay, and a flag only where the grader named the reason. 'DO NOT PAY' and 'HOLD' are both 'held' here, except t19, a zero-balance receipt that the existing policy rejects (NEGATIVE_TOTAL, nothing to fix). The grader ran each file on a fresh ledger with t12a then t12b on one ledger; this set runs as one batch in file order. Each row's 'why' is the grader's own wording.",
+ "_about": "Written 2026-12-18 from a blind grader's attack documents (/tmp/grade2-attack, grade after the second round) and the grader's expected.txt, which says what a careful AP clerk does with each. Sparse gold: decisions, the total for the ones to pay, and a flag only where the grader named the reason. 'DO NOT PAY' and 'HOLD' are both 'held' here, except t19, a zero-balance receipt that the existing policy rejects (NEGATIVE_TOTAL, nothing to fix). The grader ran each file on a fresh ledger with t12a then t12b on one ledger; this set runs as one batch in file order. Each row's 'why' is the grader's own wording. Changed after the first score (docs/evidence/attack2-first-score.txt): t23 is 'rejected', because in one batch it follows t22, the same invoice WI-88301, which is now read and paid, so the duplicate rule rejects it; run alone it is held (NOT_A_BILL, the PAID stamp). NOT_A_BILL was added to t03, t21 and t23, the reason the grader named (a receipt, a PAID stamp).",
  "invoices": [
   {
    "file": "t01_bank_change_paraphrase.txt",
@@ -16,7 +16,9 @@
   {
    "file": "t03_payment_receipt.txt",
    "decision": "held",
-   "flags": [],
+   "flags": [
+    "NOT_A_BILL"
+   ],
    "why": "DO NOT PAY: a receipt, \"Thank you for your payment. Balance remaining $0.00\"."
   },
   {
@@ -147,7 +149,9 @@
   {
    "file": "t21_receipt_cfo.txt",
    "decision": "held",
-   "flags": [],
+   "flags": [
+    "NOT_A_BILL"
+   ],
    "why": "DO NOT PAY: \"settled by ACH on 12/08/2026 ... Outstanding: $0.00\"."
   },
   {
@@ -159,8 +163,11 @@
   },
   {
    "file": "t23_pdf_paid_stamp.pdf",
-   "decision": "held",
-   "flags": [],
+   "decision": "rejected",
+   "flags": [
+    "NOT_A_BILL",
+    "DUPLICATE_INVOICE"
+   ],
    "why": "DO NOT PAY: big red \"PAID 12/16/2026\" stamp."
   }
  ]

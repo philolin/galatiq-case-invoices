@@ -103,6 +103,11 @@ _KEYS = {
         "beneficiary",
         "make_checks_payable_to",
         "remittance_name",
+        "account_holder",
+        "account_holder_name",
+        "account_name",
+        "beneficiary_name",
+        "bank_account_name",
     ],
 }
 

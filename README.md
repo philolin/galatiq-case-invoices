@@ -65,7 +65,7 @@ flowchart LR
 2. **Fill gaps with an LLM, only when needed.** If the rules reader leaves a needed field empty, the LLM reads the
    document. A value it returns that is not printed on the invoice is thrown out and the invoice held. A complete
    reading costs no call. With no key the invoice is held and says what is missing.
-3. **Check.** 43 checks, each mapped in one table to "note", "needs a person" or "stops payment", and each with the
+3. **Check.** 47 checks, each mapped in one table to "note", "needs a person" or "stops payment", and each with the
    team that acts on it.
 4. **Approve.** Under $5,000 is approved automatically. With `--llm=live`, an approver agent with tools (inventory,
    vendor list, vendor history) reviews each VP or CFO tier invoice that no check flagged. It and one or two critic
@@ -109,7 +109,7 @@ Before writing any code I read all 20 files by hand and wrote down the expected 
 
 ## The policy
 
-One table, `SEVERITY` in [`invoice_agents/domain.py`](invoice_agents/domain.py), maps each of the 43 checks to "note", "needs a person" (held) or "stops payment" (rejected). `OWNER` in the same file names the team that acts on each. [`e2e/cases.py`](e2e/cases.py) holds one end-to-end case per check, and [the e2e output](docs/evidence/e2e.txt) shows each check's invoice getting the expected decision on the page.
+One table, `SEVERITY` in [`invoice_agents/domain.py`](invoice_agents/domain.py), maps each of the 47 checks to "note", "needs a person" (held) or "stops payment" (rejected). `OWNER` in the same file names the team that acts on each. [`e2e/cases.py`](e2e/cases.py) holds one end-to-end case per check, and [the e2e output](docs/evidence/e2e.txt) shows each check's invoice getting the expected decision on the page.
 
 - **Held** when a person can fix or confirm something: more units billed than we stock, an unknown item, a price more than 10% over catalog, a foreign currency, a due date earlier than the terms allow, letters printed where digits belong (such as `2O26`), an invoice dated in the future, an unknown vendor, a vendor name that does not exactly match the vendor list (look-alike letters included), fraud warning signs, a payee other than the vendor, text telling the system to approve, a credit memo, an amount in words that disagrees with the digits, a revision of an invoice already handled, an original whose revision is in the same batch (the batch is grouped by vendor and invoice number before anything is decided), the same goods and total under a new invoice number, a second invoice from one vendor in a week just under an approval limit, an unreadable file, or a bank that has not confirmed a payment (the next run retries it).
 - **Rejected** when there is nothing to fix: a negative quantity or total, no product we buy, a product listed with no price, or an exact copy of an invoice already handled.

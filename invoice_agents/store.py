@@ -95,8 +95,10 @@ class Reference:
         skeleton = vendor_key(norm.latin_skeleton(name or ""))
         for vendor_id, vname, currency in self._vendors:
             score = difflib.SequenceMatcher(None, key, vendor_key(vname)).ratio()
-            if score == 1.0:
+            if score == 1.0 and norm.same_entity(name, vname):
                 return VendorMatch(vendor_id, vname, "exact", 1.0, currency)
+            if score == 1.0:  # same name, another legal form: 'Widgets LLC' is not 'Widgets Inc.'
+                return VendorMatch(vendor_id, vname, "fuzzy", 0.99, currency)
             if skeleton == vendor_key(vname):  # spelled with Cyrillic or Greek letters that look Latin
                 return VendorMatch(vendor_id, vname, "lookalike", score, currency)
             if score > best.score:

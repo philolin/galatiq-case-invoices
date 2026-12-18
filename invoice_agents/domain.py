@@ -74,6 +74,7 @@ class FlagCode(StrEnum):
     BILLED_TO_OTHER = "BILLED_TO_OTHER"
     FRACTIONAL_QUANTITY = "FRACTIONAL_QUANTITY"
     PAYMENT_NOT_CONFIRMED = "PAYMENT_NOT_CONFIRMED"
+    VENDOR_CURRENCY_MISMATCH = "VENDOR_CURRENCY_MISMATCH"
 
 
 S = Severity
@@ -128,6 +129,7 @@ SEVERITY: dict[FlagCode, Severity] = {
     FlagCode.NOT_A_BILL: S.REVIEW,  # void, pro forma, quotation, statement, sample: says itself it is not to be paid
     FlagCode.BILLED_TO_OTHER: S.REVIEW,  # addressed to another company
     FlagCode.FRACTIONAL_QUANTITY: S.REVIEW,  # half a widget: a typo or a different unit
+    FlagCode.VENDOR_CURRENCY_MISMATCH: S.REVIEW,  # not the currency our vendor list says this vendor bills in
 }
 
 
@@ -156,6 +158,7 @@ OWNER: dict[FlagCode, Team] = {
     FlagCode.SPLIT_BELOW_TIER: Team.PURCHASING,
     FlagCode.PAYMENT_NOT_CONFIRMED: Team.TREASURY,
     FlagCode.FRACTIONAL_QUANTITY: Team.PURCHASING,
+    FlagCode.VENDOR_CURRENCY_MISMATCH: Team.TREASURY,
 }
 # Holds caused by our own infrastructure rather than the invoice. Such a decision is not final: a later run
 # over the same file decides it again instead of returning the earlier hold.

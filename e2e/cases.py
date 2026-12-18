@@ -289,6 +289,11 @@ CASES = [
         {"a.json": Expect("held", F.FRACTIONAL_QUANTITY)},
     ),
     Case(
+        "rule_vendor_currency_mismatch",
+        {"a.json": invoice(vendor={"name": "TechParts International"}, currency=None)},
+        {"a.json": Expect("held", F.VENDOR_CURRENCY_MISMATCH)},
+    ),
+    Case(
         "rule_split_below_tier",
         {
             "a.json": invoice(line_items=lines(("WidgetB", 9, 500.00)), subtotal=4500.00, total=4500.00),
