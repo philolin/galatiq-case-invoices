@@ -1,7 +1,7 @@
 $ fresh_clone_offline_run
-# commit 450e9eb · 2026-12-18T06:14:06Z · run by scripts/evidence.sh
+# commit a1fbe8c · 2026-12-18T17:31:47Z · run by scripts/evidence.sh
 
-fresh clone of 450e9eb in /tmp/tmp.TlOzqcsEFz/clone; pip may use only the local wheel folder; no network route
+fresh clone of a1fbe8c in /tmp/tmp.DEUSvFGBia/clone; pip may use only the local wheel folder; no network route
 network check: no route out (gaierror)
 Setting up (first run only)…
 Acme AP pipeline · 20 invoice(s) · LLM: off (rules only: deterministic extraction and approval) · ledger: var/ap_state.db
@@ -43,6 +43,6 @@ Acme AP pipeline · 20 invoice(s) · LLM: off (rules only: deterministic extract
 4 paid ($17,250.00) · 6 rejected · 10 held for review
 Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
 
-Results page: /tmp/tmp.TlOzqcsEFz/clone/var/dashboard.html
+Results page: /tmp/tmp.DEUSvFGBia/clone/var/dashboard.html
 
 # exit code 0

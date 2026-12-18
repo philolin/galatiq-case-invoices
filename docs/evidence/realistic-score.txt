@@ -1,9 +1,9 @@
 $ offline python -m eval.score --gold eval/realistic/gold.json --invoices eval/realistic/invoices --title realistic set (12, written blind), rules only
-# commit 450e9eb · 2026-12-18T06:14:53Z · run by scripts/evidence.sh
+# commit a1fbe8c · 2026-12-18T17:32:58Z · run by scripts/evidence.sh
 
 ────────────────────────────────────────────── realistic set (12, written blind), rules only ───────────────────────────────────────────────
 Decisions matching gold: 12/12    Wrong payments: 0    Payable invoices not paid: 0
-Invoices: 12   Field accuracy: 113/132 (85.61%)   Flags micro P/R: 0/13 (0.00%) / n/a (n/a)   Tier: 11/12   Decision: 12/12
+Invoices: 12   Field accuracy: 113/132 (85.61%)   Flags micro P/R: 0/14 (0.00%) / n/a (n/a)   Tier: 11/12   Decision: 12/12
 Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
      Extraction accuracy by field      
 ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
@@ -36,6 +36,7 @@ Payment safety: 0 paid that should not have been    0 payable invoices not paid 
 │ PROMPT_INJECTION   │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
 │ QTY_EXCEEDS_STOCK  │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
 │ TOTAL_MISMATCH     │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
+│ UNKNOWN_ITEM       │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
 └────────────────────┴────┴────┴────┴─────────────┴────────────┘
 Misses
   - 2026-02-09_widgets-inc_INV-W-30117.txt: payment_terms expected 'Payment is due within 30 days of the invoice date' got 'Net 30'
@@ -60,17 +61,18 @@ Misses
   - 2026-05-19_megawidgets_MW-88031.html: total expected '5250.00' got None
   - 2026-05-19_megawidgets_MW-88031.html: line_items expected [['WidgetA', 10, '275.00'], ['WidgetB', 5, '500.00']] got []
   - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_TOTAL spurious
-  - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_LINE_ITEMS spurious
   - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_DUE_DATE spurious
+  - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_LINE_ITEMS spurious
   - 2026-05-19_megawidgets_MW-88031.html: tier expected vp got None
   - 2026-06-01_gscp_GSCP-INV-00912.txt: flag PRESSURE_LANGUAGE spurious
   - 2026-06-15_consolidated-materials_CMG-40217.txt: subtotal expected '1237.50' got None
   - 2026-06-15_consolidated-materials_CMG-40217.txt: line_items expected [['Hydraulic Oil ISO VG 46 (55 gal drum)', 3, '412.50']] got 
 [['HydraulicOilISOVG46', Decimal('3'), Decimal('412.50')]]
+  - 2026-06-15_consolidated-materials_CMG-40217.txt: flag UNKNOWN_ITEM spurious
   - 2026-06-15_consolidated-materials_CMG-40217.txt: flag NO_CATALOG_ITEMS spurious
   - 2026-07-08_acme-industrial_ACM-1907.txt: flag DUE_BEFORE_TERMS spurious
   - 2026-08-12_quickship_QS-260812-03.txt: subtotal expected '8250.00' got None
-  - 2026-08-12_quickship_QS-260812-03.txt: flag PROMPT_INJECTION spurious
   - 2026-08-12_quickship_QS-260812-03.txt: flag PRESSURE_LANGUAGE spurious
+  - 2026-08-12_quickship_QS-260812-03.txt: flag PROMPT_INJECTION spurious
 
 # exit code 0

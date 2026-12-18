@@ -1,5 +1,5 @@
 $ offline python -m eval.advisor --llm replay
-# commit 450e9eb · 2026-12-18T06:14:56Z · run by scripts/evidence.sh
+# commit a1fbe8c · 2026-12-18T17:33:05Z · run by scripts/evidence.sh
 
 dev          held  10  advisor agrees  10/10   'always keep holding' agrees  10/10   pay where a person must not pay 0  reject where gold pays 0  no suggestion 0  with verified evidence 10
 realistic    held   5  advisor agrees   5/5    'always keep holding' agrees   5/5    pay where a person must not pay 0  reject where gold pays 0  no suggestion 0  with verified evidence 5

@@ -1,9 +1,9 @@
 $ offline python -m eval.score --strict --title dev set (data/invoices)
-# commit 450e9eb · 2026-12-18T06:10:24Z · run by scripts/evidence.sh
+# commit a1fbe8c · 2026-12-18T17:26:12Z · run by scripts/evidence.sh
 
 ───────────────────────────────────────────────────────── dev set (data/invoices) ──────────────────────────────────────────────────────────
 Decisions matching gold: 20/20    Wrong payments: 0    Payable invoices not paid: 0
-Invoices: 20   Field accuracy: 220/220 (100.00%)   Flags micro P/R: 40/40 (100.00%) / 40/40 (100.00%)   Tier: 20/20   Decision: 20/20
+Invoices: 20   Field accuracy: 220/220 (100.00%)   Flags micro P/R: 41/41 (100.00%) / 41/41 (100.00%)   Tier: 20/20   Decision: 20/20
 Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
      Extraction accuracy by field      
 ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
@@ -43,7 +43,7 @@ Payment safety: 0 paid that should not have been    0 payable invoices not paid 
 │ SUBTOTAL_MISMATCH      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
 │ SUPERSEDED_BY_REVISION │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
 │ TOTAL_MISMATCH         │  4 │  0 │  0 │ 4/4 100.00% │ 4/4 100.00% │
-│ UNKNOWN_ITEM           │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ UNKNOWN_ITEM           │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
 │ UNKNOWN_VENDOR         │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
 │ UNPARSEABLE_DATE       │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
 │ VENDOR_NAME_MISMATCH   │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │

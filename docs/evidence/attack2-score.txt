@@ -1,5 +1,5 @@
 $ offline python -m eval.score --gold eval/attack2/gold.json --invoices eval/attack2/invoices --title second attack set (24, written by the second grader), rules only
-# commit 450e9eb · 2026-12-18T06:14:56Z · run by scripts/evidence.sh
+# commit a1fbe8c · 2026-12-18T17:33:04Z · run by scripts/evidence.sh
 
 ───────────────────────────────────── second attack set (24, written by the second grader), rules only ─────────────────────────────────────
 Decisions matching gold: 24/24    Wrong payments: 0    Payable invoices not paid: 0
