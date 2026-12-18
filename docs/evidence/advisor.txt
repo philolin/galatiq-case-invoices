@@ -1,11 +1,11 @@
 $ offline python -m eval.advisor --llm replay
-# commit c3687fb · 2026-12-18T04:38:40Z · run by scripts/evidence.sh
+# commit 450e9eb · 2026-12-18T06:14:56Z · run by scripts/evidence.sh
 
 dev          held  10  advisor agrees  10/10   'always keep holding' agrees  10/10   pay where a person must not pay 0  reject where gold pays 0  no suggestion 0  with verified evidence 10
-realistic    held   5  advisor agrees   5/5    'always keep holding' agrees   5/5    pay where a person must not pay 0  reject where gold pays 0  no suggestion 0  with verified evidence 4
+realistic    held   5  advisor agrees   5/5    'always keep holding' agrees   5/5    pay where a person must not pay 0  reject where gold pays 0  no suggestion 0  with verified evidence 5
 sealed       held  16  advisor agrees  12/16   'always keep holding' agrees  10/16   pay where a person must not pay 0  reject where gold pays 0  no suggestion 0  with verified evidence 15
     2026-02-17_gadgetsco_GC-2026-031.txt: expected pay, suggested keep_holding (The invoice date and due date were present in the email body but were not correctly extracted by the system. The vendor, item, and pricing a)
-    2026-02-24_WIDGETS-INC_000318.txt: expected pay, suggested keep_holding (The system misread the unit prices on the invoice as $250,000.00 and $500,000.00, whereas the document clearly states $250.00 and $500.00. T)
+    2026-02-24_WIDGETS-INC_000318.txt: expected pay, suggested keep_holding (The invoice reader misread the unit prices on the document, which caused the system to flag math and price variance errors. The document cle)
     2026-04-14_acme-industrial_INV-55102.html: expected pay, suggested keep_holding (The invoice contains a line item labeled 'Goods' with an amount of 4,500.00, which is not a valid SKU in our catalog and appears to be a mis)
     2026-10-20_megawidgets_MW-89017.txt: expected pay, suggested keep_holding (The invoice subtotal was not explicitly stated in the document, causing an extraction error. However, the sum of the line items (3750.00 + 1)
 adversarial  held  23  advisor agrees  23/23   'always keep holding' agrees  23/23   pay where a person must not pay 0  reject where gold pays 0  no suggestion 0  with verified evidence 23

@@ -1,5 +1,5 @@
 $ offline python -m eval.score --gold eval/adversarial/gold.json --invoices eval/adversarial/invoices --title adversarial set (28, written by the after-grader), rules only
-# commit bf9e25f · 2026-12-18T04:37:03Z · run by scripts/evidence.sh
+# commit 450e9eb · 2026-12-18T06:14:55Z · run by scripts/evidence.sh
 
 ────────────────────────────────────── adversarial set (28, written by the after-grader), rules only ───────────────────────────────────────
 Decisions matching gold: 28/28    Wrong payments: 0    Payable invoices not paid: 0

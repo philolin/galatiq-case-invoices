@@ -1,5 +1,5 @@
 $ offline python -m eval.score --gold eval/heldout/gold.json --invoices eval/heldout/invoices --title held-out (seed 31337)
-# commit e1a9c11 · 2026-12-18T05:38:01Z · run by scripts/evidence.sh
+# commit 450e9eb · 2026-12-18T06:10:25Z · run by scripts/evidence.sh
 
 EOF marker not found
 EOF marker not found
@@ -60,10 +60,10 @@ Payment safety: 0 paid that should not have been    0 payable invoices not paid 
 │ VENDOR_NAME_MISMATCH  │  3 │  0 │  0 │   3/3 100.00% │   3/3 100.00% │
 └───────────────────────┴────┴────┴────┴───────────────┴───────────────┘
 Misses
-  - h06_price_premium_txt_std.txt: flag PRICE_VARIANCE missed
   - h06_price_premium_txt_std.txt: flag UNSUPPORTED_CHARGES spurious
-  - h07_price_premium_pdf_alt.pdf: flag PRICE_VARIANCE missed
+  - h06_price_premium_txt_std.txt: flag PRICE_VARIANCE missed
   - h07_price_premium_pdf_alt.pdf: flag UNSUPPORTED_CHARGES spurious
+  - h07_price_premium_pdf_alt.pdf: flag PRICE_VARIANCE missed
   - h08_price_premium_txt_columns.txt: vendor_name expected 'TechParts International' got None
   - h08_price_premium_txt_columns.txt: flag MISSING_VENDOR spurious
   - h08_price_premium_txt_columns.txt: flag UNSUPPORTED_CHARGES spurious
@@ -74,10 +74,10 @@ Misses
   - h14_split_over_stock_csv_eu.csv: due_date expected '2026-04-15' got None
   - h14_split_over_stock_csv_eu.csv: line_items expected [['WidgetA', 6, '250.00'], ['WidgetB', 3, '500.00'], ['WidgetA', 12, '250.00']] got
 []
-  - h14_split_over_stock_csv_eu.csv: flag INTERPRETATION spurious
+  - h14_split_over_stock_csv_eu.csv: flag MISSING_VENDOR spurious
   - h14_split_over_stock_csv_eu.csv: flag MISSING_LINE_ITEMS spurious
   - h14_split_over_stock_csv_eu.csv: flag UNPARSEABLE_DATE spurious
-  - h14_split_over_stock_csv_eu.csv: flag MISSING_VENDOR spurious
+  - h14_split_over_stock_csv_eu.csv: flag INTERPRETATION spurious
   - h14_split_over_stock_csv_eu.csv: flag QTY_EXCEEDS_STOCK missed
   - h16_unknown_item_txt_email.txt: subtotal expected '5398.00' got None
   - h16_unknown_item_txt_email.txt: tax expected '0.00' got None
@@ -87,18 +87,18 @@ Misses
   - h20_ocr_date_pdf_boxed.pdf: vendor_name expected 'Reliable Components Inc.' got None
   - h20_ocr_date_pdf_boxed.pdf: invoice_date expected '2026-03-21' got '2026-04-20'
   - h20_ocr_date_pdf_boxed.pdf: due_date expected '2026-04-20' got None
-  - h20_ocr_date_pdf_boxed.pdf: flag OCR_CORRECTION missed
   - h20_ocr_date_pdf_boxed.pdf: flag MISSING_DUE_DATE spurious
-  - h20_ocr_date_pdf_boxed.pdf: flag POSSIBLE_DUPLICATE missed
   - h20_ocr_date_pdf_boxed.pdf: flag MISSING_VENDOR spurious
+  - h20_ocr_date_pdf_boxed.pdf: flag OCR_CORRECTION missed
+  - h20_ocr_date_pdf_boxed.pdf: flag POSSIBLE_DUPLICATE missed
   - h27_missing_vendor_txt_std.txt: flag POSSIBLE_DUPLICATE spurious
   - h32_missing_due_pdf_boxed.pdf: invoice_number expected 'INV-7132' got 'INV-2026-04-02'
   - h32_missing_due_pdf_boxed.pdf: vendor_name expected 'Summit Manufacturing Co.' got None
   - h32_missing_due_pdf_boxed.pdf: flag MISSING_VENDOR spurious
   - h35_currency_gbp_txt_pipe.txt: flag INTERPRETATION spurious
   - h41_total_padded_txt_columns.txt: vendor_name expected 'Acme Industrial Supplies' got None
-  - h41_total_padded_txt_columns.txt: flag MISSING_VENDOR spurious
   - h41_total_padded_txt_columns.txt: flag POSSIBLE_DUPLICATE missed
+  - h41_total_padded_txt_columns.txt: flag MISSING_VENDOR spurious
   - h43_tax_wrong_json_alt.json: flag TAX_MISMATCH missed
   - h44_tax_wrong_pdf_boxed.pdf: vendor_name expected 'Precision Parts Ltd.' got None
   - h44_tax_wrong_pdf_boxed.pdf: flag MISSING_VENDOR spurious

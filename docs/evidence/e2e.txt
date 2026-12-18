@@ -1,50 +1,50 @@
-$ offline env CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome PIP_NO_INDEX=1 PIP_FIND_LINKS=/tmp/wh python -m pytest e2e -q -s -p no:cacheprovider
-# commit bf9e25f · 2026-12-18T04:32:19Z · run by scripts/evidence.sh
+$ offline env CHROMIUM_PATH=/opt/pw-browsers/chromium PIP_NO_INDEX=1 PIP_FIND_LINKS=/tmp/evidence-wheelhouse python -m pytest e2e -q -s -p no:cacheprovider
+# commit 450e9eb · 2026-12-18T06:11:00Z · run by scripts/evidence.sh
 
-Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca0/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca1/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca2/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca3/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca4/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca5/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca6/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca7/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca8/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca9/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca10/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca11/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca12/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca13/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca14/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca15/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca16/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca17/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca18/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca19/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca20/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca21/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca22/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca23/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca24/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca25/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca26/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca27/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca28/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca29/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca30/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca31/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca32/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca33/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca34/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca35/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca36/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca37/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca38/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca39/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca40/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca41/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca42/inventory.db: 4 inventory items, 12 vendors
-.Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca43/inventory.db: 4 inventory items, 12 vendors
+Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca0/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca1/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca2/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca3/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca4/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca5/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca6/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca7/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca8/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca9/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca10/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca11/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca12/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca13/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca14/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca15/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca16/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca17/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca18/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca19/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca20/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca21/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca22/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca23/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca24/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca25/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca26/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca27/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca28/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca29/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca30/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca31/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca32/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca33/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca34/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca35/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca36/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca37/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca38/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca39/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca40/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca41/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca42/inventory.db: 4 inventory items, 12 vendors
+.Seeded /tmp/pytest-of-root/pytest-4/test_the_rule_named_by_each_ca43/inventory.db: 4 inventory items, 12 vendors
 ..
 [outcome_paid]
   a.json               Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
@@ -53,7 +53,7 @@ Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca0/inventory.
   a.json               Paid             rule=-                      why: Every check passed. Amounts of $5,000 to $25,000 need VP sign-off; in  | next: No oneNothing to do. The money was sent to Widgets Inc.
 .
 [outcome_held]
-  a.json               Held for review  rule=PRICE_VARIANCE         why: WidgetA is billed at $300.00 a unit, 20% above our catalog price of $2 | next: PurchasingConfirm the higher price with whoever placed the o
+  a.json               Held for review  rule=PRICE_VARIANCE         why: WidgetA is billed at $300.00 a unit, 20% above our catalog price of $2 | next: PurchasingConfirm the price with whoever placed the order, o
 .
 [outcome_rejected]
   a.json               Rejected         rule=NONPOSITIVE_QUANTITY   why: WidgetA is billed with a quantity of -2, which is not a real order. | next: Accounts payableAsk the sender to resend a normal invoice; r
@@ -119,7 +119,7 @@ Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca0/inventory.
   a.json               Rejected         rule=NEGATIVE_TOTAL         why: The total is -$500.00, which is not an amount we can pay. | next: Accounts payableAsk the sender to resend a normal invoice; r
 .
 [rule_price_variance]
-  a.json               Held for review  rule=PRICE_VARIANCE         why: WidgetA is billed at $300.00 a unit, 20% above our catalog price of $2 | next: PurchasingConfirm the higher price with whoever placed the o
+  a.json               Held for review  rule=PRICE_VARIANCE         why: WidgetA is billed at $300.00 a unit, 20% above our catalog price of $2 | next: PurchasingConfirm the price with whoever placed the order, o
 .
 [rule_non_usd_currency]
   a.json               Held for review  rule=NON_USD_CURRENCY       why: Billed in EUR, not dollars, so its prices could not be compared with o | next: TreasuryConvert 500.00 EUR to dollars at today's rate and ch
@@ -216,13 +216,13 @@ Seeded /tmp/pytest-of-root/pytest-136/test_the_rule_named_by_each_ca0/inventory.
 [edge_second_folder_shows_only_its_own_invoices]
   b.json               Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Widgets Inc.
 .
-            │ approved by vp-rules        │
+ID            │ approved by vp-rules        │
 │ invoice_1016.json         │ INV-1016 │ Widgets Inc.                │    $3,233.00 │ AUTO │ HELD FOR REVIEW │ item not in catalog         │
 └───────────────────────────┴──────────┴─────────────────────────────┴──────────────┴──────┴─────────────────┴─────────────────────────────┘
 4 paid ($17,250.00) · 6 rejected · 10 held for review
 Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
 
-Results page: /tmp/pytest-of-root/pytest-136/test_sample_invoices_match_the0/clone/var/dashboard.html
+Results page: /tmp/pytest-of-root/pytest-4/test_sample_invoices_match_the0/clone/var/dashboard.html
 
   invoice_1001.txt     Paid             rule=-                      why: Every check passed. Amounts of $5,000 to $25,000 need VP sign-off; in  | next: No oneNothing to do. The money was sent to Widgets Inc.
   invoice_1002.txt     Held for review  rule=-                      why: More units are billed than our inventory records hold: 20 GadgetX agai | next: PurchasingCheck the GadgetX quantity against the purchase or
@@ -235,12 +235,12 @@ Results page: /tmp/pytest-of-root/pytest-136/test_sample_invoices_match_the0/clo
   invoice_1008.txt     Rejected         rule=-                      why: None of the billed products are in our catalog (SuperGizmo, MegaSprock | next: Accounts payableTell the vendor we have no record of buying 
   invoice_1009.json    Rejected         rule=-                      why: WidgetA is billed with a quantity of -5, which is not a real order.
 Th | next: Accounts payableFind out who sent it (check the email or the
-  invoice_1010.txt     Held for review  rule=-                      why: WidgetA (rush order) is billed at $300.00 a unit, 20% above our catalo | next: PurchasingConfirm the higher price with whoever placed the o
+  invoice_1010.txt     Held for review  rule=-                      why: WidgetA (rush order) is billed at $300.00 a unit, 20% above our catalo | next: PurchasingConfirm the price with whoever placed the order, o
   invoice_1011.pdf     Paid             rule=-                      why: Every check passed and the amount is under $5,000, so it was approved  | next: No oneNothing to do. The money was sent to Summit Manufactur
   invoice_1011.txt     Rejected         rule=-                      why: This is another copy of invoice_1011.pdf, which was already paid. | next: Accounts payableNothing to pay. File it with invoice_1011.pd
   invoice_1012.pdf     Held for review  rule=-                      why: Some characters were printed as letters where digits belong: '26-Jan-2 | next: SecurityBefore paying, confirm with QuickShip Distributors t
   invoice_1012.txt     Rejected         rule=-                      why: This is another copy of invoice_1012.pdf, which was already held for r | next: Accounts payableNothing to pay. File it with invoice_1012.pd
-  invoice_1013.json    Held for review  rule=-                      why: More units are billed than our inventory records hold: 22 WidgetA (lin | next: PurchasingCheck the WidgetA, WidgetB and GadgetX quantities 
+  invoice_1013.json    Held for review  rule=-                      why: WidgetA is billed at $240.00 a unit, 4% below our catalog price of $25 | next: PurchasingConfirm the price with whoever placed the order, o
   invoice_1013.pdf     Rejected         rule=-                      why: This is another copy of invoice_1013.json, which was already held for  | next: Accounts payableNothing to pay. File it with invoice_1013.js
   invoice_1014.xml     Held for review  rule=-                      why: Billed in EUR, not dollars, so its prices could not be compared with o | next: TreasuryConvert 4,125.00 EUR to dollars at today's rate and 
   invoice_1015.csv     Paid             rule=-                      why: Every check passed. Amounts of $5,000 to $25,000 need VP sign-off; in  | next: No oneNothing to do. The money was sent to Reliable Componen
@@ -248,8 +248,8 @@ Th | next: Accounts payableFind out who sent it (check the email or the
   steps invoice_1015.csv     read=done extract=done validate=done approve=done pay=done | next: No one
   steps invoice_1005.json    read=done extract=done validate=stopped approve=not_reached pay=not_reached | next: Purchasing
   steps invoice_1003.txt     read=done extract=done validate=stopped approve=not_reached pay=not_reached | next: Security
-.Seeded /tmp/pytest-of-root/pytest-136/layout0/inventory.db: 4 inventory items, 12 vendors
-....
-104 passed in 226.57s (0:03:46)
+.Seeded /tmp/pytest-of-root/pytest-4/layout0/inventory.db: 4 inventory items, 12 vendors
+........
+108 passed in 186.28s (0:03:06)
 
 # exit code 0

@@ -1,7 +1,7 @@
 $ fresh_clone_offline_run
-# commit bf9e25f · 2026-12-18T04:36:06Z · run by scripts/evidence.sh
+# commit 450e9eb · 2026-12-18T06:14:06Z · run by scripts/evidence.sh
 
-fresh clone of bf9e25f in /tmp/tmp.fe1rT1kg8K/clone; pip may use only the local wheel folder; no network route
+fresh clone of 450e9eb in /tmp/tmp.TlOzqcsEFz/clone; pip may use only the local wheel folder; no network route
 network check: no route out (gaierror)
 Setting up (first run only)…
 Acme AP pipeline · 20 invoice(s) · LLM: off (rules only: deterministic extraction and approval) · ledger: var/ap_state.db
@@ -32,7 +32,8 @@ Acme AP pipeline · 20 invoice(s) · LLM: off (rules only: deterministic extract
 │                           │          │                             │              │      │                 │ belong, vendor name         │
 │                           │          │                             │              │      │                 │ mismatch                    │
 │ invoice_1012.txt          │ INV-1012 │ QuickShip Distributers      │    $9,975.00 │  VP  │ REJECTED        │ duplicate copy              │
-│ invoice_1013.json         │ INV-1013 │ Atlas Industrial Supply     │   $22,562.80 │  VP  │ HELD FOR REVIEW │ quantity over stock, total  │
+│ invoice_1013.json         │ INV-1013 │ Atlas Industrial Supply     │   $22,562.80 │  VP  │ HELD FOR REVIEW │ price over catalog,         │
+│                           │          │                             │              │      │                 │ quantity over stock, total  │
 │                           │          │                             │              │      │                 │ doesn't add up              │
 │ invoice_1013.pdf          │ INV-1013 │ Atlas Industrial Supply     │   $22,562.80 │  VP  │ REJECTED        │ duplicate copy              │
 │ invoice_1014.xml          │ INV-1014 │ TechParts International     │ 4,125.00 EUR │ AUTO │ HELD FOR REVIEW │ non-USD                     │
@@ -42,6 +43,6 @@ Acme AP pipeline · 20 invoice(s) · LLM: off (rules only: deterministic extract
 4 paid ($17,250.00) · 6 rejected · 10 held for review
 Audit trail: python main.py --replay <trace>   Review queue: python main.py --queue   Dashboard: python dashboard.py
 
-Results page: /tmp/tmp.fe1rT1kg8K/clone/var/dashboard.html
+Results page: /tmp/tmp.TlOzqcsEFz/clone/var/dashboard.html
 
 # exit code 0
