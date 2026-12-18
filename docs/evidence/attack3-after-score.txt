@@ -1,0 +1,25 @@
+───────────────────────────────────────────────────── attack3, rules only, after fixes ─────────────────────────────────────────────────────
+Decisions matching gold: 23/23    Wrong payments: 0    Payable invoices not paid: 0
+Invoices: 23   Field accuracy: 7/7 (100.00%)   Flags micro P/R: n/a (n/a) / n/a (n/a)   Tier: 0/0   Decision: 23/23
+Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
+     Extraction accuracy by field      
+┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
+┃ field          ┃ correct ┃ accuracy ┃
+┡━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━┩
+│ invoice_number │     0/0 │      n/a │
+│ vendor_name    │     0/0 │      n/a │
+│ invoice_date   │     0/0 │      n/a │
+│ due_date       │     0/0 │      n/a │
+│ currency       │     0/0 │      n/a │
+│ payment_terms  │     0/0 │      n/a │
+│ subtotal       │     0/0 │      n/a │
+│ tax            │     0/0 │      n/a │
+│ shipping       │     0/0 │      n/a │
+│ total          │     7/7 │  100.00% │
+│ line_items     │     0/0 │      n/a │
+└────────────────┴─────────┴──────────┘
+              Validation flags              
+┏━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━━━━━━━━┳━━━━━━━━┓
+┃ flag ┃ TP ┃ FP ┃ FN ┃ precision ┃ recall ┃
+┡━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━━━━━━━━╇━━━━━━━━┩
+└──────┴────┴────┴────┴───────────┴────────┘

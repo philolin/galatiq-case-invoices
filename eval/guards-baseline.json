@@ -31,19 +31,19 @@
       "wrong_payments": 0
     },
     "realistic": {
-      "decisions": 11,
+      "decisions": 12,
       "fields": 113,
       "tiers": 11,
       "flag_tp": 0,
-      "flag_fp": 14,
+      "flag_fp": 13,
       "wrong_payments": 0
     },
     "sealed": {
       "decisions": 13,
-      "fields": 169,
+      "fields": 171,
       "tiers": 16,
       "flag_tp": 0,
-      "flag_fp": 76,
+      "flag_fp": 75,
       "wrong_payments": 0
     },
     "adversarial": {
@@ -59,6 +59,14 @@
       "fields": 4,
       "tiers": 0,
       "flag_tp": 11,
+      "flag_fp": 0,
+      "wrong_payments": 0
+    },
+    "attack3": {
+      "decisions": 23,
+      "fields": 7,
+      "tiers": 0,
+      "flag_tp": 0,
       "flag_fp": 0,
       "wrong_payments": 0
     }
@@ -79,13 +87,13 @@
     "realistic": {
       "fields": 118,
       "fields_total": 132,
-      "decisions": 11,
+      "decisions": 12,
       "wrong_payments": 0,
       "requests": 13,
       "misses": 0
     },
     "sealed": {
-      "fields": 230,
+      "fields": 231,
       "fields_total": 264,
       "decisions": 17,
       "wrong_payments": 0,

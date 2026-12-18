@@ -53,6 +53,7 @@ GOLD_SETS = {
     "sealed": ("eval/sealed/gold.json", "eval/sealed/invoices"),
     "adversarial": ("eval/adversarial/gold.json", "eval/adversarial/invoices"),
     "attack2": ("eval/attack2/gold.json", "eval/attack2/invoices"),
+    "attack3": ("eval/attack3/gold.json", "eval/attack3/invoices"),
 }
 FLAGLESS = {"realistic", "sealed"}  # gold written without our flag codes
 LLM_SETS = ("dev", "realistic", "sealed")  # the sets with recorded LLM responses in fixtures/llm
