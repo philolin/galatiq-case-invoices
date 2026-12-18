@@ -1,0 +1,15 @@
+   RELIABLE COMPONENTS INC
+   ----------------------
+   INVOICE      RC-5788
+   DATE      07/09/2026
+   DUE       07/09/2026
+   TERMS  DUE UPON RECEIPT
+   ----------------------
+   GADGETX
+     1 @ 750.00   750.00
+   WIDGETA
+     2 @ 250.00   500.00
+   ----------------------
+   TOTAL        1,250.00
+   ----------------------
+   ACME CORP  ACCT 5512

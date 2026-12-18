@@ -1,0 +1,29 @@
+{
+  "header": {
+    "invoiceId": "PPL-INV-4471",
+    "seller": "Precision Parts Ltd",
+    "buyer": "ACME CORP",
+    "invoiceDate": "2026-03-11",
+    "paymentTerms": {
+      "description": "Net 30",
+      "netDays": 30,
+      "dueDate": "2026-04-10"
+    }
+  },
+  "detail": [
+    {
+      "line": "001",
+      "partNumber": "WB-200",
+      "description": "WidgetB, zinc plated",
+      "qtyShipped": 5,
+      "uom": "EA",
+      "price": "USD 500.00",
+      "lineTotal": "USD 2,500.00"
+    }
+  ],
+  "summary": {
+    "merchandise": "USD 2,500.00",
+    "tax": "USD 0.00",
+    "totalAmount": "USD 2,500.00"
+  }
+}

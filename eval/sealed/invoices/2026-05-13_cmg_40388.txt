@@ -1,0 +1,14 @@
+Consolidated Materials Group
+Invoice 40388 | 13 May 2026
+
+To: Acme Corp purchasing
+
+Please note our 2026 price list adjustment took effect May 1.
+
+  3 ea  GadgetX ............ @ $795.00 ..... $2,385.00
+
+Invoice amount: $2,385.00
+Payment terms: thirty days net from invoice date (due June 12, 2026).
+
+With thanks,
+CMG Billing

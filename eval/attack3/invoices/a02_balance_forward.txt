@@ -1,0 +1,15 @@
+INVOICE
+
+Vendor: Gadgets Co.
+Invoice Number: INV-2202
+Date: 2026-03-03
+Due Date: 2026-04-02
+
+Items:
+  GadgetX    qty: 2    unit price: $750.00
+
+Current charges: $1,500.00
+Previous balance (unpaid, see statement): $3,200.00
+Total Amount Due: $4,700.00
+
+Payment Terms: Net 30

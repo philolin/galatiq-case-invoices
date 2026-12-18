@@ -1,0 +1,32 @@
+PRECISION PARTS LTD.
+ 1180 Foundry Road
+Unit 4    Rockford, IL 61109                          INVOICE
+  Tel 815-555-0143
+
+   Invoice #        Date            Customer ID
+PP-2026-0388     03/03/2026        ACME-01
+
+Bill To:                          Ship To:
+Acme Corp                          Acme Corp - Plant 2
+Accounts Payable                  Receiving Dock B
+ 200 Main St                       14 Mill Lane
+Springfield, IL 62701             Springfield, IL 62703
+
+ Part No.   Description                    Qty    Unit Price      Amount
+GX-300    GadgetX assembly, std
+                                          4      750.00         3,000.00
+WB-200   WidgetB
+ (zinc plated)                             6        500.00       3,000.00
+
+                                       Subtotal                6,000.00
+                     Sales Tax 7.25%                  435.00
+                                    Invoice Total        $6,435.00
+
+Terms: Net 45      Due Date: 04/17/2026
+
+Remit To:
+Precision Parts Ltd.
+PO Box 77120
+Chicago, IL 60677-7120
+
+                                                            Page 1 of 1

@@ -1,0 +1,25 @@
+From: "Gadgets Co Billing" <billing@gadgetsco.example>
+To: Accounts Payable <ap@acme-corp.example>
+Subject: Invoice INV-92863
+Date: Fri, 17 Apr 2026 09:19:00 -0500
+Message-ID: <466f30dccee5@gadgetsco.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Hello,
+
+Please find below our invoice INV-92863 dated April 17, 2026 for your recent order.
+
+  - 4 x WidgetA at $250.00 each = $1,000.00
+
+Merchandise Total: $1,000.00
+Sales Tax (0%): $0.00
+Amount Due: $1,000.00
+
+Payment terms are Net 30, so payment is due by May 17, 2026. All amounts are in USD.
+
+Thanks,
+Gadgets Co
+Accounts Receivable
+88 Gearbox Lane, Akron, OH 44308

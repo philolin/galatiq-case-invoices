@@ -1,0 +1,49 @@
+{
+  "document": {
+    "type": "invoice",
+    "id": "AI86984",
+    "issued": "2026-03-18",
+    "due": "2026-04-17",
+    "terms": "Net 30"
+  },
+  "parties": {
+    "seller": {
+      "name": "Acme Industrial Supplies",
+      "address": "15 Foundry Rd, Pittsburgh, PA 15201"
+    },
+    "buyer": {
+      "name": "Acme Corp"
+    }
+  },
+  "order": {
+    "currency": "USD",
+    "items": [
+      {
+        "desc": "GadgetX",
+        "qty": 3,
+        "price": 750.0,
+        "net": 2250.0
+      },
+      {
+        "desc": "WidgetA",
+        "qty": 5,
+        "price": 250.0,
+        "net": 1250.0
+      },
+      {
+        "desc": "WidgetB",
+        "qty": 2,
+        "price": 500.0,
+        "net": 1000.0
+      }
+    ]
+  },
+  "amounts": {
+    "net": 4500.0,
+    "tax": {
+      "rate_percent": 5.0,
+      "amount": 225.0
+    },
+    "gross": 4725.0
+  }
+}

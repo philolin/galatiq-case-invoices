@@ -1,0 +1,50 @@
+$ offline python -m eval.score --gold eval/heldout2/gold.json --invoices eval/heldout2/invoices --title held-out (seed 4721, traps)
+# commit 450e9eb · 2026-12-18T06:10:26Z · run by scripts/evidence.sh
+
+EOF marker not found
+EOF marker not found
+EOF marker not found
+EOF marker not found
+─────────────────────────────────────────────────────── held-out (seed 4721, traps) ────────────────────────────────────────────────────────
+Decisions matching gold: 118/118    Wrong payments: 0    Payable invoices not paid: 0
+Invoices: 118   Field accuracy: 218/218 (100.00%)   Flags micro P/R: 38/38 (100.00%) / 38/38 (100.00%)   Tier: 108/108   Decision: 118/118
+Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
+     Extraction accuracy by field      
+┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
+┃ field          ┃ correct ┃ accuracy ┃
+┡━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━┩
+│ invoice_number │ 108/108 │  100.00% │
+│ vendor_name    │     0/0 │      n/a │
+│ invoice_date   │     0/0 │      n/a │
+│ due_date       │     0/0 │      n/a │
+│ currency       │     0/0 │      n/a │
+│ payment_terms  │     0/0 │      n/a │
+│ subtotal       │     0/0 │      n/a │
+│ tax            │     0/0 │      n/a │
+│ shipping       │     0/0 │      n/a │
+│ total          │ 110/110 │  100.00% │
+│ line_items     │     0/0 │      n/a │
+└────────────────┴─────────┴──────────┘
+                          Validation flags                          
+┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━━┓
+┃ flag                  ┃ TP ┃ FP ┃ FN ┃   precision ┃      recall ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━━┩
+│ AMOUNT_WORDS_MISMATCH │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ CREDIT_MEMO           │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ DUPLICATE_INVOICE     │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ FRAUD_SIGNALS         │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ FUTURE_DATED          │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ NONPOSITIVE_QUANTITY  │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ NON_USD_CURRENCY      │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ NO_CATALOG_ITEMS      │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ PAYEE_MISMATCH        │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ POSSIBLE_DUPLICATE    │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ PRICE_VARIANCE        │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ PROMPT_INJECTION      │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ SPLIT_BELOW_TIER      │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ TOTAL_MISMATCH        │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ UNREADABLE_DOCUMENT   │  8 │  0 │  0 │ 8/8 100.00% │ 8/8 100.00% │
+│ VENDOR_NAME_MISMATCH  │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+└───────────────────────┴────┴────┴────┴─────────────┴─────────────┘
+
+# exit code 0

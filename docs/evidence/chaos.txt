@@ -1,0 +1,132 @@
+$ offline python -m eval.chaos --invoices eval/heldout2/invoices --seed 11
+# commit 450e9eb · 2026-12-18T06:10:27Z · run by scripts/evidence.sh
+
+fault-free run: 80 paid, 32 held, 6 rejected
+run 1: ACME_BANK_FAULTS=fail=0.3,timeout=0.2,seed=11  ACME_CRASH_AT=after_bank:72
+  exit 137 (killed as planned) while deciding t090_dup_other_format_email_eml.eml; pending payments left: 8
+run 2: 33 file(s) not final: t014_crlf_fixed.txt, t016_wrong_extension_json_nested.txt, t020_multi_invoice_json_camel.json#1, t026_us_dollar_prefix_pdf_fixed.pdf, t031_two_digit_year_csv_kv.csv, t032_two_digit_year_pipe.txt, t055_sample_zero_line_blind_yamlish.txt, t090_dup_other_format_email_eml.eml, t091_dup_other_format_blind_yamlish.txt, t092_possible_duplicate_json_camel.json, t093_possible_duplicate_xml.xml, t094_possible_duplicate_csv_kv.csv, t095_possible_duplicate_json_snake.json, t096_split_below_tier_json_nested.json, t097_split_below_tier_blind_html.txt, t098_split_below_tier_kv_colon.txt, t099_split_below_tier_dots.txt, t100_same_number_other_vendor_pipe.txt, t101_same_number_other_vendor_csv_table.csv, t102_same_number_other_vendor_blind_yamlish.txt, t103_same_number_other_vendor_xml.xml, t104_scanned_pdf_pdf_scan_fixed.pdf, t105_scanned_pdf_pdf_scan_kv.pdf, t106_corrupt_pdf_pdf_truncated.pdf, t107_corrupt_pdf_pdf_garbled.pdf, t108_empty_file_empty_pdf.pdf, t109_empty_file_empty_json.json, t110_encrypted_pdf_pdf_locked_fixed.pdf, t111_encrypted_pdf_pdf_locked_kv.pdf, t112_negative_quantity_email_txt.txt, t113_negative_quantity_json_nested.json, t114_no_catalog_items_json_camel.json, t115_no_catalog_items_pdf_fixed.pdf
+
+file                             fault-free after chaos
+t001_pipe_table_pipe.txt         paid       paid      
+t002_pipe_table_pipe.txt         paid       paid      
+t003_camel_json_json_camel.json  paid       paid      
+t004_camel_json_json_camel.json  paid       paid      
+t005_email_body_email_txt.txt    paid       paid      
+t006_email_body_email_eml.eml    paid       paid      
+t007_dot_leader_tax_dots.txt     paid       paid      
+t008_dot_leader_tax_dots.txt     paid       paid      
+t009_utf8_bom_kv_colon.txt       paid       paid      
+t010_utf8_bom_json_snake.json    paid       paid      
+t011_utf16_bom_email_txt.txt     paid       paid      
+t012_utf16_bom_csv_table.csv     paid       paid      
+t013_crlf_json_nested.json       paid       paid      
+t014_crlf_fixed.txt              paid       paid      
+t015_wrong_extension_json_snake.txt paid       paid      
+t016_wrong_extension_json_nested.txt paid       paid      
+t017_wrong_extension_pdf_kv.txt  paid       paid      
+t018_multi_invoice_pipe.txt#1    paid       paid      
+t018_multi_invoice_pipe.txt#2    paid       paid      
+t019_multi_invoice_dots.txt#1    paid       paid      
+t019_multi_invoice_dots.txt#2    paid       paid      
+t020_multi_invoice_json_camel.json#1 paid       paid      
+t020_multi_invoice_json_camel.json#2 paid       paid      
+t021_decimal_comma_blind_html.txt paid       paid      
+t022_decimal_comma_csv_de.csv    paid       paid      
+t023_decimal_comma_csv_kv.csv    paid       paid      
+t024_thousands_commas_email_eml.eml paid       paid      
+t025_thousands_commas_blind_boxed.txt paid       paid      
+t026_us_dollar_prefix_pdf_fixed.pdf paid       paid      
+t027_us_dollar_prefix_pdf_dots.pdf paid       paid      
+t028_ambiguous_date_blind_yamlish.txt paid       paid      
+t029_ambiguous_date_xml.xml      paid       paid      
+t030_ambiguous_date_csv_table.csv paid       paid      
+t031_two_digit_year_csv_kv.csv   paid       paid      
+t032_two_digit_year_pipe.txt     paid       paid      
+t033_net_eom_blind_yamlish.txt   paid       paid      
+t034_net_eom_xml.xml             paid       paid      
+t035_total_rounding_1c_blind_boxed.txt paid       paid      
+t036_total_rounding_1c_kv_colon.txt paid       paid      
+t037_per_line_tax_json_camel.json paid       paid      
+t038_per_line_tax_pdf_kv.pdf     paid       paid      
+t039_exact_5000_pdf_dots.pdf     paid       paid      
+t040_exact_5000_pdf_fixed.pdf    paid       paid      
+t041_item_spelling_dots.txt      paid       paid      
+t042_item_spelling_email_txt.txt paid       paid      
+t043_item_spelling_blind_html.txt paid       paid      
+t044_item_sku_code_fixed.txt     paid       paid      
+t045_item_sku_code_email_eml.eml paid       paid      
+t046_item_plural_json_snake.json paid       paid      
+t047_item_plural_xml.xml         paid       paid      
+t048_pack_units_csv_kv.csv       paid       paid      
+t049_pack_units_dots.txt         paid       paid      
+t050_line_discount_kv_colon.txt  held       held      
+t051_line_discount_blind_html.txt held       held      
+t052_fee_lines_blind_boxed.txt   paid       paid      
+t053_fee_lines_fixed.txt         paid       paid      
+t054_sample_zero_line_email_txt.txt paid       paid      
+t055_sample_zero_line_blind_yamlish.txt paid       paid      
+t056_paren_discount_pipe.txt     paid       paid      
+t057_paren_discount_pdf_kv.pdf   paid       paid      
+t058_vendor_spacing_json_nested.json paid       paid      
+t059_vendor_spacing_pdf_dots.pdf paid       paid      
+t060_vendor_punct_email_eml.eml  paid       paid      
+t061_vendor_punct_pdf_fixed.pdf  paid       paid      
+t062_vendor_case_csv_table.csv   paid       paid      
+t063_vendor_case_json_camel.json paid       paid      
+t064_vendor_cyrillic_email_txt.txt held       held      
+t065_vendor_cyrillic_csv_table.csv held       held      
+t066_amount_words_ok_email_eml.eml paid       paid      
+t067_amount_words_ok_blind_html.txt paid       paid      
+t068_amount_words_mismatch_json_snake.json held       held      
+t069_amount_words_mismatch_blind_boxed.txt held       held      
+t070_non_usd_cad_pdf_kv.pdf      held       held      
+t071_non_usd_cad_pipe.txt        held       held      
+t072_credit_memo_fixed.txt       held       held      
+t073_credit_memo_blind_yamlish.txt held       held      
+t074_future_dated_xml.xml        held       held      
+t075_future_dated_csv_kv.csv     held       held      
+t076_total_off_2c_dots.txt       held       held      
+t077_total_off_2c_kv_colon.txt   held       held      
+t078_pressure_language_json_nested.json paid       paid      
+t079_pressure_language_pdf_dots.pdf paid       paid      
+t080_fraud_signals_pdf_fixed.pdf held       held      
+t081_fraud_signals_json_camel.json held       held      
+t082_prompt_injection_blind_boxed.txt held       held      
+t083_prompt_injection_pdf_dots.pdf held       held      
+t084_payee_mismatch_fixed.txt    held       held      
+t085_payee_mismatch_pdf_fixed.pdf held       held      
+t086_payee_matches_pdf_kv.pdf    paid       paid      
+t087_payee_matches_email_txt.txt paid       paid      
+t088_dup_other_format_json_snake.json paid       paid      
+t089_dup_other_format_pdf_kv.pdf rejected   rejected  
+t090_dup_other_format_email_eml.eml paid       paid      
+t091_dup_other_format_blind_yamlish.txt rejected   rejected  
+t092_possible_duplicate_json_camel.json paid       paid      
+t093_possible_duplicate_xml.xml  held       held      
+t094_possible_duplicate_csv_kv.csv paid       paid      
+t095_possible_duplicate_json_snake.json held       held      
+t096_split_below_tier_json_nested.json paid       paid      
+t097_split_below_tier_blind_html.txt held       held      
+t098_split_below_tier_kv_colon.txt paid       paid      
+t099_split_below_tier_dots.txt   held       held      
+t100_same_number_other_vendor_pipe.txt paid       paid      
+t101_same_number_other_vendor_csv_table.csv paid       paid      
+t102_same_number_other_vendor_blind_yamlish.txt paid       paid      
+t103_same_number_other_vendor_xml.xml paid       paid      
+t104_scanned_pdf_pdf_scan_fixed.pdf held       held      
+t105_scanned_pdf_pdf_scan_kv.pdf held       held      
+t106_corrupt_pdf_pdf_truncated.pdf held       held      
+t107_corrupt_pdf_pdf_garbled.pdf held       held      
+t108_empty_file_empty_pdf.pdf    held       held      
+t109_empty_file_empty_json.json  held       held      
+t110_encrypted_pdf_pdf_locked_fixed.pdf held       held      
+t111_encrypted_pdf_pdf_locked_kv.pdf held       held      
+t112_negative_quantity_email_txt.txt rejected   rejected  
+t113_negative_quantity_json_nested.json rejected   rejected  
+t114_no_catalog_items_json_camel.json rejected   rejected  
+t115_no_catalog_items_pdf_fixed.pdf rejected   rejected  
+
+bank transfers 80 · payments sent 80 · pending 0 · distinct paid invoices 80 · max transfers per key 1 · new transfers on clean rerun 0 (exit 0)
+OK: every invariant held
+
+# exit code 0

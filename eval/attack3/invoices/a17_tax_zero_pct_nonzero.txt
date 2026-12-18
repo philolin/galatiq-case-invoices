@@ -1,0 +1,15 @@
+INVOICE
+
+Vendor: Acme Industrial Supplies
+Invoice Number: INV-2217
+Date: 2026-03-17
+Due Date: 2026-04-16
+
+Items:
+  WidgetA    qty: 2    unit price: $250.00
+
+Subtotal: $500.00
+Tax (0%): $3,900.00
+Total Amount: $4,400.00
+
+Payment Terms: Net 30

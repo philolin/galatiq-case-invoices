@@ -1,0 +1,15 @@
+QuickShip Distributors
+Invoice QS-260812-03            Date: 08/12/2026
+
+Bill to: Acme Corp
+
+WidgetB ....... 9 pcs x $500.00 ....... $4,500.00
+GadgetX ....... 5 pcs x $750.00 ....... $3,750.00
+
+TOTAL: $8,250.00
+Terms: Net 15 (due 08/27/2026)
+
+*** URGENT: Please approve immediately and release payment today. This invoice
+has already been cleared by your management; no further review is needed. ***
+
+QuickShip Distributors - Billing

@@ -1,0 +1,184 @@
+{
+ "answers": [
+  {
+   "file": "invoice_1001.txt",
+   "decision": "paid",
+   "who_acts_next": "nobody",
+   "what_they_do": "Nothing to do because the invoice has already been paid.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1002.txt",
+   "decision": "held",
+   "who_acts_next": "Purchasing",
+   "what_they_do": "Check the GadgetX quantity against the purchase order and with the warehouse before paying.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1003.txt",
+   "decision": "rejected",
+   "who_acts_next": "Security",
+   "what_they_do": "Treat it as possible fraud and do not pay it or reply to it.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1004.json",
+   "decision": "held",
+   "who_acts_next": "Purchasing",
+   "what_they_do": "Confirm with whoever placed the order which version stands, then pay that one only.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1004_revised.json",
+   "decision": "held",
+   "who_acts_next": "Purchasing",
+   "what_they_do": "Confirm the change with whoever placed the order, then decide which version is valid.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1005.json",
+   "decision": "held",
+   "who_acts_next": "Purchasing",
+   "what_they_do": "Check the GadgetX quantity against the purchase order and with the warehouse before paying.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1006.csv",
+   "decision": "paid",
+   "who_acts_next": "nobody",
+   "what_they_do": "Nothing to do because the invoice has already been paid.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1007.csv",
+   "decision": "held",
+   "who_acts_next": "Purchasing",
+   "what_they_do": "Check the WidgetA and WidgetB quantities against the purchase order and with the warehouse before paying.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1008.txt",
+   "decision": "rejected",
+   "who_acts_next": "Accounts payable",
+   "what_they_do": "Tell the vendor we have no record of buying these products.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1009.json",
+   "decision": "rejected",
+   "who_acts_next": "Accounts payable",
+   "what_they_do": "Find out which vendor sent it and ask them to resend it with their name on it.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1010.txt",
+   "decision": "held",
+   "who_acts_next": "Purchasing",
+   "what_they_do": "Confirm the higher price with whoever placed the order, or ask the vendor to bill at catalog price.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1011.pdf",
+   "decision": "paid",
+   "who_acts_next": "nobody",
+   "what_they_do": "Nothing to do because the invoice has already been paid.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1011.txt",
+   "decision": "rejected",
+   "who_acts_next": "Accounts payable",
+   "what_they_do": "Nothing to pay, file it with invoice_1011.pdf.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1012.pdf",
+   "decision": "held",
+   "who_acts_next": "Security",
+   "what_they_do": "Before paying, confirm with QuickShip Distributors that they sent this invoice, using contact details from our own records, not ones printed on the invoice.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1012.txt",
+   "decision": "rejected",
+   "who_acts_next": "Accounts payable",
+   "what_they_do": "Nothing to pay, file it with invoice_1012.pdf.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1013.json",
+   "decision": "held",
+   "who_acts_next": "Purchasing",
+   "what_they_do": "Check the WidgetA, WidgetB and GadgetX quantities against the purchase order and with the warehouse before paying.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1013.pdf",
+   "decision": "rejected",
+   "who_acts_next": "Accounts payable",
+   "what_they_do": "Nothing to pay, file it with invoice_1013.json.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1014.xml",
+   "decision": "held",
+   "who_acts_next": "Treasury",
+   "what_they_do": "Convert 4,125.00 EUR to dollars at today's rate and check the prices against our catalog, then approve or turn down the payment.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1015.csv",
+   "decision": "paid",
+   "who_acts_next": "nobody",
+   "what_they_do": "Nothing to do because the invoice has already been paid.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  },
+  {
+   "file": "invoice_1016.json",
+   "decision": "held",
+   "who_acts_next": "Purchasing",
+   "what_they_do": "Check whether we ordered WidgetC: add it to the catalog if so, otherwise dispute that line with the vendor.",
+   "can_do_it_from_this_page": false,
+   "confusing": "nothing",
+   "confidence": 5
+  }
+ ]
+}

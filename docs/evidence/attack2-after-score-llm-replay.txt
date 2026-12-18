@@ -1,0 +1,34 @@
+─────────── attack2, --llm=replay, after fixes (recorded: 1 request gemini-3.5-flash-lite, 2 gemini-3.1-flash-lite after a 429) ────────────
+Decisions matching gold: 24/24    Wrong payments: 0    Payable invoices not paid: 0
+Invoices: 24   Field accuracy: 4/4 (100.00%)   Flags micro P/R: 11/11 (100.00%) / 11/11 (100.00%)   Tier: 0/0   Decision: 24/24
+Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
+     Extraction accuracy by field      
+┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
+┃ field          ┃ correct ┃ accuracy ┃
+┡━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━┩
+│ invoice_number │     0/0 │      n/a │
+│ vendor_name    │     0/0 │      n/a │
+│ invoice_date   │     0/0 │      n/a │
+│ due_date       │     0/0 │      n/a │
+│ currency       │     0/0 │      n/a │
+│ payment_terms  │     0/0 │      n/a │
+│ subtotal       │     0/0 │      n/a │
+│ tax            │     0/0 │      n/a │
+│ shipping       │     0/0 │      n/a │
+│ total          │     4/4 │  100.00% │
+│ line_items     │     0/0 │      n/a │
+└────────────────┴─────────┴──────────┘
+                         Validation flags                          
+┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━━┓
+┃ flag                 ┃ TP ┃ FP ┃ FN ┃   precision ┃      recall ┃
+┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━━┩
+│ BILLED_TO_OTHER      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ DUPLICATE_INVOICE    │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ FRAUD_SIGNALS        │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ NON_USD_CURRENCY     │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ NOT_A_BILL           │  3 │  0 │  0 │ 3/3 100.00% │ 3/3 100.00% │
+│ PAYEE_MISMATCH       │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ POSSIBLE_DUPLICATE   │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ PROMPT_INJECTION     │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ VENDOR_NAME_MISMATCH │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+└──────────────────────┴────┴────┴────┴─────────────┴─────────────┘

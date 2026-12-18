@@ -1,0 +1,3 @@
+invoice_number,vendor,date,due_date,item,unit_price,quantity,line_total
+INV-2212,Global Supply Chain Partners,2026-03-12,2026-04-11,WidgetA,3,250.00,750.00
+INV-2212,Global Supply Chain Partners,2026-03-12,2026-04-11,WidgetB,2,500.00,1000.00

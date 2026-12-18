@@ -1,0 +1,13 @@
+Summit Manufacturing Co.
+Invoice SMC-INV-2609-031
+September 15, 2026
+
+Acme Corp - Accounts Payable
+
+  Qty   Item                          Unit      Amount
+   4    WidgetB                     500.00    2,000.00
+  -3    WidgetA (return, RMA 8120)  250.00     -750.00
+
+  Net amount due                              1,250.00
+
+Payment due within 30 days (October 15, 2026).

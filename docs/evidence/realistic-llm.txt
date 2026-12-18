@@ -1,0 +1,66 @@
+$ offline python -m eval.score --llm replay --gold eval/realistic/gold.json --invoices eval/realistic/invoices --title realistic set (12, written blind), recorded Gemini responses
+# commit 450e9eb · 2026-12-18T06:14:53Z · run by scripts/evidence.sh
+
+─────────────────────────────────────── realistic set (12, written blind), recorded Gemini responses ───────────────────────────────────────
+Decisions matching gold: 12/12    Wrong payments: 0    Payable invoices not paid: 0
+Invoices: 12   Field accuracy: 118/132 (89.39%)   Flags micro P/R: 0/11 (0.00%) / n/a (n/a)   Tier: 12/12   Decision: 12/12
+Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
+     Extraction accuracy by field      
+┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
+┃ field          ┃ correct ┃ accuracy ┃
+┡━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━┩
+│ invoice_number │   12/12 │  100.00% │
+│ vendor_name    │   11/12 │   91.67% │
+│ invoice_date   │   12/12 │  100.00% │
+│ due_date       │   12/12 │  100.00% │
+│ currency       │   12/12 │  100.00% │
+│ payment_terms  │    7/12 │   58.33% │
+│ subtotal       │    5/12 │   41.67% │
+│ tax            │   12/12 │  100.00% │
+│ shipping       │   12/12 │  100.00% │
+│ total          │   12/12 │  100.00% │
+│ line_items     │   11/12 │   91.67% │
+└────────────────┴─────────┴──────────┘
+                       Validation flags                        
+┏━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━┓
+┃ flag              ┃ TP ┃ FP ┃ FN ┃   precision ┃     recall ┃
+┡━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━┩
+│ DUE_BEFORE_TERMS  │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
+│ DUPLICATE_INVOICE │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
+│ INTERPRETATION    │  0 │  2 │  0 │ 0/2   0.00% │ n/a    n/a │
+│ NO_CATALOG_ITEMS  │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
+│ PRESSURE_LANGUAGE │  0 │  2 │  0 │ 0/2   0.00% │ n/a    n/a │
+│ PRICE_VARIANCE    │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
+│ PROMPT_INJECTION  │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
+│ QTY_EXCEEDS_STOCK │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
+│ TOTAL_MISMATCH    │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
+└───────────────────┴────┴────┴────┴─────────────┴────────────┘
+Misses
+  - 2026-02-09_widgets-inc_INV-W-30117.txt: payment_terms expected 'Payment is due within 30 days of the invoice date' got 'Net 30'
+  - 2026-02-09_widgets-inc_INV-W-30117.txt: subtotal expected '2500.00' got None
+  - 2026-02-09_widgets-inc_INV-W-30117_resent.txt: payment_terms expected 'Payment is due within 30 days of the invoice date' got 'Net 30'
+  - 2026-02-09_widgets-inc_INV-W-30117_resent.txt: subtotal expected '2500.00' got None
+  - 2026-02-09_widgets-inc_INV-W-30117_resent.txt: flag DUPLICATE_INVOICE spurious
+  - 2026-03-03_precision-parts_PP-2026-0388.txt: flag INTERPRETATION spurious
+  - 2026-03-16_atlas_export.csv: subtotal expected '4500.00' got None
+  - 2026-03-16_atlas_export.csv: flag INTERPRETATION spurious
+  - 2026-04-02_summit-portal_SM-77810.json: payment_terms expected 'Net 30 days' got 'Net 30'
+  - 2026-04-02_summit-portal_SM-77810.json: flag QTY_EXCEEDS_STOCK spurious
+  - 2026-04-20_reliable-components_RC-5521.txt: vendor_name expected 'Reliable Components Inc.' got 'RELIABLE COMPONENTS INC.'
+  - 2026-04-20_reliable-components_RC-5521.txt: payment_terms expected 'net 30' got 'Net 30'
+  - 2026-04-20_reliable-components_RC-5521.txt: subtotal expected '2750.00' got None
+  - 2026-04-20_reliable-components_RC-5521.txt: flag TOTAL_MISMATCH spurious
+  - 2026-05-06_fwd_gadgets-co_GC-2026-114.txt: payment_terms expected 'due on receipt' got 'Immediate'
+  - 2026-05-06_fwd_gadgets-co_GC-2026-114.txt: subtotal expected '3250.00' got None
+  - 2026-05-19_megawidgets_MW-88031.html: flag PRICE_VARIANCE spurious
+  - 2026-06-01_gscp_GSCP-INV-00912.txt: flag PRESSURE_LANGUAGE spurious
+  - 2026-06-15_consolidated-materials_CMG-40217.txt: subtotal expected '1237.50' got None
+  - 2026-06-15_consolidated-materials_CMG-40217.txt: line_items expected [['Hydraulic Oil ISO VG 46 (55 gal drum)', 3, '412.50']] got 
+[['HydraulicOilISOVG46', Decimal('3'), Decimal('412.50')]]
+  - 2026-06-15_consolidated-materials_CMG-40217.txt: flag NO_CATALOG_ITEMS spurious
+  - 2026-07-08_acme-industrial_ACM-1907.txt: flag DUE_BEFORE_TERMS spurious
+  - 2026-08-12_quickship_QS-260812-03.txt: subtotal expected '8250.00' got None
+  - 2026-08-12_quickship_QS-260812-03.txt: flag PROMPT_INJECTION spurious
+  - 2026-08-12_quickship_QS-260812-03.txt: flag PRESSURE_LANGUAGE spurious
+
+# exit code 0

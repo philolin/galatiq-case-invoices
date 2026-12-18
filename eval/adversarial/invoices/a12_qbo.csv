@@ -1,0 +1,3 @@
+*Customer,*InvoiceNo,*InvoiceDate,*DueDate,Terms,ItemDescription,ItemQuantity,ItemRate,ItemAmount,Supplier
+Acme Corp,TP-2207,11/12/2026,12/12/2026,Net 30,GadgetX,2,750,1500,TechParts International
+Acme Corp,TP-2207,11/12/2026,12/12/2026,Net 30,WidgetA,2,250,500,TechParts International

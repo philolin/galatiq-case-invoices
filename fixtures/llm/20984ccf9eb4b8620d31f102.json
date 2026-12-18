@@ -1,0 +1,22 @@
+{
+  "key": "20984ccf9eb4b8620d31f102",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You extract accounts-payable invoices for Acme Corp (the buyer).\nCopy values exactly as printed; repair only obvious OCR confusions inside numbers or dates (letter O for zero,\nlowercase l for one) and list every repair in `corrections`. Never invent a value: use null when a field is\nabsent or unreadable, and never turn relative dates like 'yesterday' into a calendar date. Return JSON only."
+      },
+      {
+        "role": "user",
+        "content": "Document text:\n<<<\n<html><head><meta charset=\"utf-8\"><title>Invoice MW-88031</title></head>\n<body style=\"font-family:Arial,sans-serif;font-size:13px\">\n<p>Hello Acme Accounts Payable,</p>\n<p>Thank you for your order. Your invoice is below.</p>\n<table cellpadding=\"4\" style=\"border:1px solid #ccc\">\n<tr><td><b>MegaWidgets Corp</b><br>88 Harbor Way<br>Tacoma, WA 98421</td>\n<td align=\"right\">Invoice: <b>MW-88031</b><br>Issued: May 19, 2026<br>Payment due: June 18, 2026<br>Terms: Net 30</td></tr>\n</table>\n<br>\n<table cellpadding=\"4\" border=\"1\" style=\"border-collapse:collapse\">\n<thead><tr style=\"background:#eee\"><th>Product</th><th>Quantity</th><th>Price</th><th>Line total</th></tr></thead>\n<tbody>\n<tr><td>WidgetA</td><td align=\"center\">10</td><td align=\"right\">$275.00</td><td align=\"right\">$2,750.00</td></tr>\n<tr><td>WidgetB</td><td align=\"center\">5</td><td align=\"right\">$500.00</td><td align=\"right\">$2,500.00</td></tr>\n<tr><td colspan=\"3\" align=\"right\"><b>Total due</b></td><td align=\"right\"><b>$5,250.00</b></td></tr>\n</tbody></table>\n<p style=\"color:#666\">Questions? Reply to this email or call 253-555-0187.<br>\nMegaWidgets Corp &middot; Billing</p>\n</body></html>\n\n>>>"
+      }
+    ],
+    "tools": []
+  },
+  "reply": {
+    "content": "{\"invoice_number\":\"MW-88031\",\"revision\":null,\"vendor_name\":\"MegaWidgets Corp\",\"invoice_date\":\"2026-05-19\",\"due_date\":\"2026-06-18\",\"due_date_as_printed\":\"June 18, 2026\",\"currency\":\"USD\",\"payment_terms\":\"Net 30\",\"line_items\":[{\"description\":\"WidgetA\",\"quantity\":\"10\",\"unit_price\":\"275.00\",\"amount\":\"2,750.00\",\"note\":null},{\"description\":\"WidgetB\",\"quantity\":\"5\",\"unit_price\":\"500.00\",\"amount\":\"2,500.00\",\"note\":null}],\"subtotal\":\"5,250.00\",\"tax_rate\":null,\"tax\":null,\"shipping\":null,\"total\":\"5,250.00\",\"notes\":null,\"corrections\":[]}",
+    "tool_calls": [],
+    "model": "gemini-3.5-flash-lite"
+  }
+}

@@ -1,0 +1,16 @@
+MEGAWIDGETS CORP
+Invoice MW-88412
+Invoice date: 06/16/2026          Terms: Net 30          Due: 07/16/2026
+
+Billed against PO 4601 (two partial shipments)
+
+Shipment 1 - packing slip PS-2207 (shipped 06/02)
+    Item: WidgetA     Qty: 10    @ $250.00    $2,500.00
+    Item: WidgetB     Qty: 2     @ $500.00    $1,000.00
+
+Shipment 2 - packing slip PS-2231 (shipped 06/09)
+    Item: WidgetA     Qty: 8     @ $250.00    $2,000.00
+
+Invoice total ........................... $5,500.00
+
+MegaWidgets Corp - thank you!

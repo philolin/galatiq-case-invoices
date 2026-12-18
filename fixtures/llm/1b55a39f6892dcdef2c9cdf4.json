@@ -1,0 +1,22 @@
+{
+  "key": "1b55a39f6892dcdef2c9cdf4",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You extract accounts-payable invoices for Acme Corp (the buyer).\nCopy values exactly as printed; repair only obvious OCR confusions inside numbers or dates (letter O for zero,\nlowercase l for one) and list every repair in `corrections`. Never invent a value: use null when a field is\nabsent or unreadable, and never turn relative dates like 'yesterday' into a calendar date. Return JSON only."
+      },
+      {
+        "role": "user",
+        "content": "Document text:\n<<<\n{\n  \"header\": {\n    \"invoiceId\": \"PPL-INV-4471\",\n    \"seller\": \"Precision Parts Ltd\",\n    \"buyer\": \"ACME CORP\",\n    \"invoiceDate\": \"2026-03-11\",\n    \"paymentTerms\": {\n      \"description\": \"Net 30\",\n      \"netDays\": 30,\n      \"dueDate\": \"2026-04-10\"\n    }\n  },\n  \"detail\": [\n    {\n      \"line\": \"001\",\n      \"partNumber\": \"WB-200\",\n      \"description\": \"WidgetB, zinc plated\",\n      \"qtyShipped\": 5,\n      \"uom\": \"EA\",\n      \"price\": \"USD 500.00\",\n      \"lineTotal\": \"USD 2,500.00\"\n    }\n  ],\n  \"summary\": {\n    \"merchandise\": \"USD 2,500.00\",\n    \"tax\": \"USD 0.00\",\n    \"totalAmount\": \"USD 2,500.00\"\n  }\n}\n\n>>>"
+      }
+    ],
+    "tools": []
+  },
+  "reply": {
+    "content": "{\"invoice_number\":\"PPL-INV-4471\",\"revision\":null,\"vendor_name\":\"Precision Parts Ltd\",\"invoice_date\":\"2026-03-11\",\"due_date\":\"2026-04-10\",\"due_date_as_printed\":\"2026-04-10\",\"currency\":\"USD\",\"payment_terms\":\"Net 30\",\"line_items\":[{\"description\":\"WidgetB, zinc plated\",\"quantity\":\"5\",\"unit_price\":\"500.00\",\"amount\":\"2,500.00\",\"note\":null}],\"subtotal\":\"2,500.00\",\"tax_rate\":null,\"tax\":\"0.00\",\"shipping\":null,\"total\":\"2,500.00\",\"notes\":null,\"corrections\":[]}",
+    "tool_calls": [],
+    "model": "gemini-3.5-flash-lite"
+  }
+}

@@ -1,0 +1,6 @@
+Invoice Number,Vendor,Date,Due Date,Item,Qty,Unit Price,Line Total,Terms
+INV-7142,Widgets Inc.,04/12/2026,04/29/2026,WidgetA,10,250.00,2500.00,Net 15
+INV-7142,Widgets Inc.,04/12/2026,04/29/2026,WidgetB,5,500.00,2500.00,Net 15
+,,,,,,Subtotal:,5000.00
+,,,,,,Tax (8%):,412.50
+,,,,,,Total:,5400.00

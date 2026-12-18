@@ -1,0 +1,46 @@
+───────────────────────────────────────────────────────── eval/gold.json (llm=off) ─────────────────────────────────────────────────────────
+Decisions matching gold: 20/20    Wrong payments: 0    Payable invoices not paid: 0
+Invoices: 20   Field accuracy: 220/220 (100.00%)   Flags micro P/R: 37/37 (100.00%) / 37/37 (100.00%)   Tier: 20/20   Decision: 20/20
+Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
+     Extraction accuracy by field      
+┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
+┃ field          ┃ correct ┃ accuracy ┃
+┡━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━┩
+│ invoice_number │   20/20 │  100.00% │
+│ vendor_name    │   20/20 │  100.00% │
+│ invoice_date   │   20/20 │  100.00% │
+│ due_date       │   20/20 │  100.00% │
+│ currency       │   20/20 │  100.00% │
+│ payment_terms  │   20/20 │  100.00% │
+│ subtotal       │   20/20 │  100.00% │
+│ tax            │   20/20 │  100.00% │
+│ shipping       │   20/20 │  100.00% │
+│ total          │   20/20 │  100.00% │
+│ line_items     │   20/20 │  100.00% │
+└────────────────┴─────────┴──────────┘
+                          Validation flags                          
+┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━━┓
+┃ flag                  ┃ TP ┃ FP ┃ FN ┃   precision ┃      recall ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━━┩
+│ DUE_BEFORE_TERMS      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ DUPLICATE_INVOICE     │  3 │  0 │  0 │ 3/3 100.00% │ 3/3 100.00% │
+│ FRAUD_SIGNALS         │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ MISSING_DUE_DATE      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ MISSING_PAYMENT_TERMS │  5 │  0 │  0 │ 5/5 100.00% │ 5/5 100.00% │
+│ MISSING_VENDOR        │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ NEGATIVE_TOTAL        │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ NONPOSITIVE_QUANTITY  │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ NON_USD_CURRENCY      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ NO_CATALOG_ITEMS      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ OCR_CORRECTION        │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ OUT_OF_STOCK          │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ PRICE_VARIANCE        │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ QTY_EXCEEDS_STOCK     │  5 │  0 │  0 │ 5/5 100.00% │ 5/5 100.00% │
+│ REVISED_INVOICE       │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ SUBTOTAL_MISMATCH     │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ TOTAL_MISMATCH        │  4 │  0 │  0 │ 4/4 100.00% │ 4/4 100.00% │
+│ UNKNOWN_ITEM          │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ UNKNOWN_VENDOR        │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ UNPARSEABLE_DATE      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ VENDOR_NAME_MISMATCH  │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+└───────────────────────┴────┴────┴────┴─────────────┴─────────────┘

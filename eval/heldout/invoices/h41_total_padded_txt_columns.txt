@@ -1,0 +1,13 @@
+BILL FROM
+Acme Industrial Supplies
+
+INVOICE #       DATE          DUE           TERMS
+INV-7141        2026-04-11    2026-04-27    Net 15
+
+ITEM                        QTY        RATE       AMOUNT
+WidgetA                       5      250.00     1,250.00
+WidgetB                       3      500.00     1,500.00
+
+                                   SUBTOTAL     2,750.00
+                                     TAX 0%         0.00
+                            BALANCE DUE USD     2,870.00

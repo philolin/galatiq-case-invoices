@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8
+fpdf2>=2.7  # eval/mutate.py renders held-out PDFs; data/generate_pdfs.py uses it too
+playwright>=1.45  # e2e/ opens the results page in Chromium
+ruff==0.17.8  # lint and format, run in CI
+mypy==2.5.0  # type check, run in CI

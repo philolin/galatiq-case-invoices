@@ -1,0 +1,27 @@
+{
+  "invoice-number": "GC-2026-207",
+  "supplier": {
+    "name": "GADGETS CO",
+    "number": "100342"
+  },
+  "invoice-date": "2026-09-01",
+  "payment-term": {
+    "code": "Net 30"
+  },
+  "due-date": "2026-10-01",
+  "currency": {
+    "code": "USD"
+  },
+  "invoice-lines": [
+    {
+      "line-num": 1,
+      "description": "WidgetB",
+      "quantity": "10.0",
+      "price": "500.00",
+      "total": "5000.00"
+    }
+  ],
+  "tax-amount": "0.00",
+  "total-with-taxes": "5000.00",
+  "status": "pending_approval"
+}

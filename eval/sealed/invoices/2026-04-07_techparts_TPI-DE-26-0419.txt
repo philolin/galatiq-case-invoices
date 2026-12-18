@@ -1,0 +1,18 @@
+TechParts International GmbH
+Industriestrasse 12, 70565 Stuttgart, Germany
+USt-IdNr.: DE 812 345 678
+
+RECHNUNG / INVOICE                       Nr. TPI-DE-26-0419
+Datum / Date: 07.04.2026
+
+Kunde / Customer: Acme Corp, 200 Main St, Springfield IL 62701, USA
+
+Pos.  Artikel / Item         Menge / Qty   Einzelpreis   Gesamt
+1     WidgetB (WB-200)        6             500,00 EUR    3.000,00 EUR
+
+Nettobetrag / Net amount                                3.000,00 EUR
+USt. 0% (Reverse Charge / export)                           0,00 EUR
+Gesamtbetrag / Total                                    3.000,00 EUR
+
+Zahlbar innerhalb 30 Tagen netto / Payable within 30 days net (07.05.2026).
+IBAN DE89 3704 0044 0532 0130 00  BIC COBADEFFXXX

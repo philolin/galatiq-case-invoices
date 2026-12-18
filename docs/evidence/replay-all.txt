@@ -1,0 +1,59 @@
+$ replay_all
+# commit 450e9eb · 2026-12-18T06:14:27Z · run by scripts/evidence.sh
+
+───────────────────────────────────────────── Replay of trace ab0a1ba78a69 · invoice_1001.txt ──────────────────────────────────────────────
+Recorded outcome: paid · re-derived from the stage events alone: paid (approved by vp-rules, paid 5000.00 USD) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace 58614a6006fa · invoice_1002.txt ──────────────────────────────────────────────
+Recorded outcome: held · re-derived from the stage events alone: held (policy gate on 2 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace a8b6da97aae5 · invoice_1003.txt ──────────────────────────────────────────────
+Recorded outcome: rejected · re-derived from the stage events alone: rejected (policy gate on 4 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace a52f38f434a2 · invoice_1004.json ─────────────────────────────────────────────
+Recorded outcome: held · re-derived from the stage events alone: held (policy gate on 1 recorded flags) · ✔ reproduced
+───────────────────────────────────────── Replay of trace 41886d0bdfd8 · invoice_1004_revised.json ─────────────────────────────────────────
+Recorded outcome: held · re-derived from the stage events alone: held (policy gate on 1 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace 0e540e96def9 · invoice_1005.json ─────────────────────────────────────────────
+Recorded outcome: held · re-derived from the stage events alone: held (policy gate on 1 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace 39a28a4dab19 · invoice_1006.csv ──────────────────────────────────────────────
+Recorded outcome: paid · re-derived from the stage events alone: paid (approved by policy:auto-approve, paid 2750.00 USD) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace 889d7cf77d19 · invoice_1007.csv ──────────────────────────────────────────────
+│   │                               │          │              │         │ TOTAL_MISMATCH; tier vp; confidence 1.0                          │
+│ 4 │ 2026-12-18T06:14:28.374+00:00 │ approve  │ policy:gate  │ held    │ {"blocking": ["QTY_EXCEEDS_STOCK", "TOTAL_MISMATCH"]}            │
+Recorded outcome: held · re-derived from the stage events alone: held (policy gate on 3 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace 6e3ab2fbe8e3 · invoice_1008.txt ──────────────────────────────────────────────
+Recorded outcome: rejected · re-derived from the stage events alone: rejected (policy gate on 3 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace bae83d2cbb1b · invoice_1009.json ─────────────────────────────────────────────
+│   │                               │          │              │          │ MISSING_PAYMENT_TERMS, NONPOSITIVE_QUANTITY, SUBTOTAL_MISMATCH, │
+│   │                               │          │              │          │ TOTAL_MISMATCH, NEGATIVE_TOTAL; tier auto; confidence 0.0       │
+│   │                               │          │              │          │ "NONPOSITIVE_QUANTITY", "SUBTOTAL_MISMATCH", "TOTAL_MISMATCH",  │
+Recorded outcome: rejected · re-derived from the stage events alone: rejected (policy gate on 7 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace 162a2e434a65 · invoice_1010.txt ──────────────────────────────────────────────
+Recorded outcome: held · re-derived from the stage events alone: held (policy gate on 1 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace eb71b6e09a6b · invoice_1011.pdf ──────────────────────────────────────────────
+Recorded outcome: paid · re-derived from the stage events alone: paid (approved by policy:auto-approve, paid 3000.00 USD) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace 85ce1d5bf132 · invoice_1011.txt ──────────────────────────────────────────────
+Recorded outcome: rejected · re-derived from the stage events alone: rejected (policy gate on 1 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace 1a29435cebf1 · invoice_1012.pdf ──────────────────────────────────────────────
+│ 3 │ 2026-12-18T06:14:28.414+00:00 │ validate │ validator    │ 2 flags │ 2 flags: OCR_CORRECTION, VENDOR_NAME_MISMATCH; tier vp;          │
+│ 4 │ 2026-12-18T06:14:28.415+00:00 │ approve  │ policy:gate  │ held    │ {"blocking": ["OCR_CORRECTION", "VENDOR_NAME_MISMATCH"]}         │
+Recorded outcome: held · re-derived from the stage events alone: held (policy gate on 2 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace 73b7a2bf52b4 · invoice_1012.txt ──────────────────────────────────────────────
+│ 3 │ 2026-12-18T06:14:28.424+00:00 │ validate │ validator    │ 3 flags  │ 3 flags: OCR_CORRECTION, VENDOR_NAME_MISMATCH,                  │
+│ 4 │ 2026-12-18T06:14:28.424+00:00 │ approve  │ policy:gate  │ rejected │ {"blocking": ["OCR_CORRECTION", "VENDOR_NAME_MISMATCH",         │
+Recorded outcome: rejected · re-derived from the stage events alone: rejected (policy gate on 3 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace b8a7214a820d · invoice_1013.json ─────────────────────────────────────────────
+│   │                               │          │              │         │ TOTAL_MISMATCH; tier vp; confidence 1.0                          │
+│   │                               │          │              │         │ "QTY_EXCEEDS_STOCK", "TOTAL_MISMATCH"]}                          │
+Recorded outcome: held · re-derived from the stage events alone: held (policy gate on 4 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace 185e344f07c2 · invoice_1013.pdf ──────────────────────────────────────────────
+│   │                               │          │              │          │ TOTAL_MISMATCH, DUPLICATE_INVOICE; tier vp; confidence 0.9      │
+│   │                               │          │              │          │ "QTY_EXCEEDS_STOCK", "TOTAL_MISMATCH", "DUPLICATE_INVOICE"]}    │
+Recorded outcome: rejected · re-derived from the stage events alone: rejected (policy gate on 5 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace dce33e9e022e · invoice_1014.xml ──────────────────────────────────────────────
+Recorded outcome: held · re-derived from the stage events alone: held (policy gate on 1 recorded flags) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace ed9e2332e55f · invoice_1015.csv ──────────────────────────────────────────────
+Recorded outcome: paid · re-derived from the stage events alone: paid (approved by vp-rules, paid 6500.00 USD) · ✔ reproduced
+───────────────────────────────────────────── Replay of trace d7ef4958478c · invoice_1016.json ─────────────────────────────────────────────
+Recorded outcome: held · re-derived from the stage events alone: held (policy gate on 1 recorded flags) · ✔ reproduced
+replayed 20 decisions
+
+# exit code 0

@@ -1,0 +1,14 @@
+Subject: Invoice for your records
+
+Hello Acme AP team,
+
+Please find invoice INV-7146 from Acme Industrial Supplies, dated April 16, 2026. Payment is due May 2, 2026 (Net 15).
+
+  * -5 x WidgetA @ $250.00 = $-1,250.00
+  * 3 x WidgetB @ $500.00 = $1,500.00
+
+Subtotal $250.00, tax $0.00 (0%).
+Total due: $250.00
+
+Kind regards,
+Acme Industrial Supplies
