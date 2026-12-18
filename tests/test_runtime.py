@@ -493,9 +493,7 @@ def test_reconcile_uses_only_llm_values_found_in_the_text():
         ("vendor_name", "Globex Corporation"),
         ("total", "4000.00"),
         ("due_date", "2026-03-01"),
-        ("line_items[1].sku", "GadgetX"),
-        ("line_items[1].quantity", "9"),
-        ("line_items[1].unit_price", "750"),
+        ("line_items[1]", "GadgetX x 9 @ 750"),
     }
     assert (merged.vendor_name, merged.total, merged.due_date) == (None, None, None)
     assert (merged.subtotal, merged.invoice_date) == (Decimal("1000"), date(2026, 1, 20))

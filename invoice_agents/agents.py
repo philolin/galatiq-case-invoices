@@ -28,6 +28,7 @@ from .domain import (
     Flag,
     FlagCode,
     Invoice,
+    LineItem,
     Tier,
     Verdict,
     critique_rounds,
@@ -131,10 +132,14 @@ def reconcile(det: Invoice, llm_inv: Invoice, text: str) -> tuple[Invoice, list[
     merged = det.model_copy(deep=True)
     disagreements = []
     ungrounded: list[tuple[str, object]] = []
+    wrong_place = misplaced(det, text)
     for name in _RECONCILED:
         d, llm_value = getattr(det, name), getattr(llm_inv, name)
+        if name in wrong_place and llm_value is not None and vendor_grounded(llm_value, text):
+            d = None  # the rules read the buyer or its contact as the seller; a correctly placed LLM reading wins
+            merged.confidence[name] = 0.85
         if d is None and llm_value is not None and name not in det.unparsed:
-            if name in _GROUNDED and not grounded(llm_value, text):
+            if name in _GROUNDED and not (vendor_grounded if name == "vendor_name" else grounded)(llm_value, text):
                 ungrounded.append((name, llm_value))
                 continue
             setattr(merged, name, llm_value)
@@ -146,16 +151,15 @@ def reconcile(det: Invoice, llm_inv: Invoice, text: str) -> tuple[Invoice, list[
     def key(inv):
         return Counter((x.sku.lower(), x.quantity, x.unit_price) for x in inv.line_items)
 
-    if not det.line_items and llm_inv.line_items:
+    if "line_items" in wrong_place and llm_inv.line_items and all(line_grounded(x, text) for x in llm_inv.line_items):
+        merged.line_items = list(llm_inv.line_items)  # the rules read a bank detail as an item; the LLM's lines sit
+        merged.confidence["line_items"] = 0.85
+    elif not det.line_items and llm_inv.line_items:
         for i, line in enumerate(llm_inv.line_items):
-            bad = [
-                (f"line_items[{i}].{f}", v)
-                for f, v in (("sku", line.sku), ("quantity", line.quantity), ("unit_price", line.unit_price))
-                if v is not None and not grounded(v, text)
-            ]
-            ungrounded += bad
-            if not bad:
+            if line_grounded(line, text):
                 merged.line_items.append(line)
+            else:
+                ungrounded.append((f"line_items[{i}]", f"{line.description} x {line.quantity} @ {line.unit_price}"))
         merged.confidence["line_items"] = 0.85
     elif llm_inv.line_items and key(det) != key(llm_inv):
         disagreements.append("line_items")
@@ -170,7 +174,8 @@ def reconcile(det: Invoice, llm_inv: Invoice, text: str) -> tuple[Invoice, list[
             field=name.split("[")[0],
             evidence={"field": name, "value": str(value)},
             message=(
-                f"The AI reader reported {name} as '{value}', which does not appear in the document; it was not used"
+                f"The AI reader reported {name} as '{value}', which the document does not print where that field "
+                "belongs; it was not used"
             ),
             action="Read the field off the original document and enter it by hand.",
         )
@@ -197,6 +202,63 @@ def grounded(value: object, text: str) -> bool:
         return True
     m = re.fullmatch(r"INV-(\d+)", str(value))  # invoice numbers are normalized to INV-<number>, leading zeros dropped
     return m is not None and re.search(rf"(?<!\d)0*{m.group(1)}(?!\d)", text) is not None
+
+
+BUYER_NAMES = {"acme", "acmecorp", "acmecorporation", "acmeinc"}  # squashed; Acme's own suppliers have longer names
+_BUYER_LABEL = re.compile(r"\b(bill(?:ed)?\s*to|sold\s*to|ship\s*to|deliver\s*to|attn|attention|customer)\b", re.I)
+_SELLER_LABEL = re.compile(r"\b(from|remit|vendor|seller|supplier|pay\s*to)\b", re.I)
+_BANK_LINE = re.compile(r"\b(iban|swift|bic|account|acct|routing|sort\s*code|aba)\b", re.I)
+
+
+def vendor_grounded(name: object, text: str) -> bool:
+    """The seller's name is printed, is not Acme, and appears at least once outside the buyer's block
+    (Bill to / Ship to / Attn and the lines under it), so the buyer or its contact is never read as the vendor."""
+    key = _squash(str(name))
+    if key in BUYER_NAMES or not grounded(name, text):
+        return False
+    lines = text.splitlines()
+    hits = [i for i, line in enumerate(lines) if key in _squash(line)]
+    return not hits or any(not _buyer_side(lines, i, str(name)) for i in hits)
+
+
+def _buyer_side(lines: list[str], i: int, name: str) -> bool:
+    label = _BUYER_LABEL.search(lines[i])
+    if label:
+        at = lines[i].lower().find(name.lower())
+        return at == -1 or at > label.start()  # "From: X   Bill to: Acme" puts X before the label
+    for line in reversed(lines[:i]):  # the block above, up to a blank line or a seller's label
+        if not line.strip() or _SELLER_LABEL.search(line):
+            return False
+        if _BUYER_LABEL.search(line):
+            return True
+    return False
+
+
+def misplaced(inv: Invoice, text: str) -> list[str]:
+    """Fields the rules reader filled from the wrong place: the buyer or its contact as the vendor, or an item that
+    is not printed on an item line (a bank detail). With an LLM on, these are read again like missing fields."""
+    out = []
+    if inv.vendor_name is not None and not vendor_grounded(inv.vendor_name, text):
+        out.append("vendor_name")
+    if any(not line_grounded(x, text, amounts=False) for x in inv.line_items):  # pack sizes rescale amounts
+        out.append("line_items")
+    return out
+
+
+def line_grounded(line: LineItem, text: str, amounts: bool = True) -> bool:
+    """The item is printed on a line that is not a bank detail, and its quantity and unit price are printed off the
+    bank lines too. Proximity is not required: column layouts print each field in its own block."""
+    rows = [row for row in text.splitlines() if not _BANK_LINE.search(row)]
+    key, body = _squash(line.sku), "\n".join(rows)
+    cells = re.sub(r"[,;\t|]", "\n", body)  # in CSV "WidgetA,10,250.00" is three cells, not 10,250.00
+    return (
+        bool(key)
+        and any(key in _squash(row) for row in rows)
+        and (
+            not amounts
+            or all(v is None or grounded(v, body) or grounded(v, cells) for v in (line.quantity, line.unit_price))
+        )
+    )
 
 
 def _squash(s: str) -> str:

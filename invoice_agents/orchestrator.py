@@ -236,7 +236,7 @@ class Pipeline:
         )
         audit("extract", f"parser:{doc.kind}", "parsed", {"invoice": inv.model_dump(mode="json")})
         llm_flags: list[Flag] = []
-        gaps = reading_gaps(inv)
+        gaps = reading_gaps(inv) + (agents.misplaced(inv, doc.text) if self.llm is not None else [])
         if self.llm is not None and inv.part is None and gaps:
             audit("extract", "orchestrator", "ask llm", {"gaps": gaps})
             inv, llm_flags = self._llm_extract(self.llm, inv, doc.text, audit)
