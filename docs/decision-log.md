@@ -481,7 +481,8 @@ understand the page.
   (`docs/evidence/fresh-seed-60606-first-score.txt`).
 - Sealed 24, rules only: 13/24 decisions, 168/264 fields, 0 wrong payments. The base branch scores 11/24 and 145/264
   on the same files, so the reader work generalized only partly. With Gemini filling gaps: 15/24, 222/264, 0 wrong
-  payments. Every miss is a payable invoice held, never a payment (`docs/evidence/sealed-first-score-*.txt`).
+  payments. Of the misses, 9 (rules) and 6 (Gemini) are payable invoices held and 2 and 3 are invoices that should
+  be rejected but were held; none is a payment (`docs/evidence/sealed-first-score-*.txt`).
 
 **Judgment calls left for the owner.**
 - A price exactly 10% over catalog passes the "more than 10%" rule. The blind writer's gold holds one such invoice
@@ -490,3 +491,25 @@ understand the page.
 - "Due on receipt" with no printed due date is held as MISSING_DUE_DATE; the blind writer's gold pays it.
 - A trailing "std" or "standard" after an item name is read as the catalog item (GSCP "WidgetA std"); price and stock
   checks still apply. Revert 1e7e17f if that is too loose.
+
+**After the first after-grade (fdd02fc: F4, C4, A3, S4, P4, AB5, UX4).** The grader wrote 28 attack invoices
+(`eval/adversarial`); fdd02fc paid 12 of them that its own reading holds.
+- Documents that are not a bill (void, pro forma, quote, statement, sample, "paid in full"), invoices billed to a
+  company other than Acme and fractional quantities are held. Pre-approval and "release payment" text counts as an
+  instruction to the system. A stale-invoice check was tried and dropped: the samples, dated January 2026, would all
+  turn stale. Adversarial now 28/28, 0 wrong payments.
+- Paying a held invoice over $25,000, or one held for a Security-owned reason, needs two different named people; the
+  pay confirmation lists the problems first; the results table fits at 1280 to 1440 px.
+- `_items`, `_arithmetic`, `render` and `main` split into one function per step; page CSS and script moved to
+  `templates/`. Output compared byte for byte before and after.
+- The approver and critics read the document text and are told to hold on what the fields cannot show. A replay miss
+  holds like a live failure. With an LLM on, an advisor suggests pay, reject or keep holding for each held invoice,
+  citing the document or lookups. Code gates its pay and reject so the model cannot push a payment, and the
+  suggestion never changes an outcome: only a person resolves a held invoice. It agrees with the answers on 51 of 55
+  held invoices (always "keep holding" agrees on 48) and never suggests paying one a person must not pay.
+- Extraction grounding now checks where a value sits: the vendor is never the buyer or a Bill-to name, and an item is
+  never a bank line. With an LLM on, two sealed invoices whose vendor the rules misread get a second read. Sealed
+  replay goes from 15 to 17 of 24 decisions and 222 to 230 fields, at 6 more recorded requests (28 to 34). That breaks
+  the "no more requests" guard on the sealed set; the ceiling is the owner's call and was put to philo.
+- Recording ran out of the gemini-3.5-flash-lite free daily quota; the newer agent turns were recorded with
+  gemini-3.1-flash-lite. Cassette keys do not include the model, so replay is unaffected.
