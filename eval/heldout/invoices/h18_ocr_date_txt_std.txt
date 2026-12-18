@@ -1,0 +1,17 @@
+INVOICE
+
+Vendor: Acme Industrial Supplies
+Invoice Number: INV-7118
+Date: 2O26-03-19
+Due Date: 2026-04-04
+
+Item                Qty     Unit Price      Amount
+--------------------------------------------------
+WidgetA               5       $250.00         $1,250.00
+WidgetB               3       $500.00         $1,500.00
+--------------------------------------------------
+Subtotal: $2,750.00
+Tax (0%): $0.00
+Total: $2,750.00
+
+Payment Terms: Net 15

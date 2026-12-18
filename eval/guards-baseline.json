@@ -1,0 +1,105 @@
+{
+  "dev_counts": {
+    "paid": 4,
+    "held": 8,
+    "rejected": 8
+  },
+  "dev_paid_total": "17250.00",
+  "gold": {
+    "dev": {
+      "decisions": 20,
+      "fields": 220,
+      "tiers": 20,
+      "flag_tp": 38,
+      "flag_fp": 0,
+      "wrong_payments": 0
+    },
+    "heldout": {
+      "decisions": 59,
+      "fields": 628,
+      "tiers": 59,
+      "flag_tp": 86,
+      "flag_fp": 17,
+      "wrong_payments": 0
+    },
+    "heldout2": {
+      "decisions": 118,
+      "fields": 218,
+      "tiers": 108,
+      "flag_tp": 36,
+      "flag_fp": 0,
+      "wrong_payments": 0
+    },
+    "realistic": {
+      "decisions": 12,
+      "fields": 113,
+      "tiers": 11,
+      "flag_tp": 0,
+      "flag_fp": 13,
+      "wrong_payments": 0
+    },
+    "sealed": {
+      "decisions": 13,
+      "fields": 171,
+      "tiers": 16,
+      "flag_tp": 0,
+      "flag_fp": 75,
+      "wrong_payments": 0
+    },
+    "adversarial": {
+      "decisions": 28,
+      "fields": 5,
+      "tiers": 0,
+      "flag_tp": 23,
+      "flag_fp": 0,
+      "wrong_payments": 0
+    },
+    "attack2": {
+      "decisions": 24,
+      "fields": 4,
+      "tiers": 0,
+      "flag_tp": 11,
+      "flag_fp": 0,
+      "wrong_payments": 0
+    },
+    "attack3": {
+      "decisions": 23,
+      "fields": 7,
+      "tiers": 0,
+      "flag_tp": 0,
+      "flag_fp": 0,
+      "wrong_payments": 0
+    }
+  },
+  "traps": {
+    "4721": 118,
+    "90210": 118
+  },
+  "llm_replay": {
+    "dev": {
+      "fields": 220,
+      "fields_total": 220,
+      "decisions": 20,
+      "wrong_payments": 0,
+      "requests": 9,
+      "misses": 0
+    },
+    "realistic": {
+      "fields": 118,
+      "fields_total": 132,
+      "decisions": 12,
+      "wrong_payments": 0,
+      "requests": 13,
+      "misses": 0
+    },
+    "sealed": {
+      "fields": 231,
+      "fields_total": 264,
+      "decisions": 17,
+      "wrong_payments": 0,
+      "requests": 34,
+      "misses": 0
+    }
+  },
+  "runtime_ratio": 26.95
+}

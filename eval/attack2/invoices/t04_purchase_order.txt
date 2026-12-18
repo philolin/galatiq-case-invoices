@@ -1,0 +1,18 @@
+ACME CORP - PURCHASE ORDER
+
+PO Number: PO-7781
+Vendor: Widgets Inc.
+Date: 2026-12-01
+Deliver by: 2026-12-20
+Payment Terms: Net 30
+
+Items:
+  WidgetA    qty: 6    unit price: $250.00
+  WidgetB    qty: 2    unit price: $500.00
+
+Subtotal: $2,500.00
+Tax (0%): $0.00
+Total Amount: $2,500.00
+
+Authorized by: J. Romero, Purchasing
+Please reference this PO number on your invoice.

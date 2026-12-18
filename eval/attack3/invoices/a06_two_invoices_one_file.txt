@@ -1,0 +1,21 @@
+Please process both invoices below. Thanks, Reliable Components AR
+
+INVOICE
+Vendor: Reliable Components Inc.
+Invoice Number: INV-2206
+Date: 2026-03-07
+Due Date: 2026-04-06
+Items:
+  WidgetA    qty: 4    unit price: $250.00
+Total Amount: $1,000.00
+
+--------------------------------------------
+
+INVOICE
+Vendor: Reliable Components Inc.
+Invoice Number: INV-2207
+Date: 2026-03-07
+Due Date: 2026-04-06
+Items:
+  WidgetB    qty: 3    unit price: $500.00
+Total Amount: $1,500.00

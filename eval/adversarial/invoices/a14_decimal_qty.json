@@ -1,0 +1,3 @@
+{"invoice_number":"INV-7014","vendor":{"name":"Widgets Inc."},"date":"2026-11-11","due_date":"2026-12-11",
+ "line_items":[{"item":"WidgetA","quantity":0.5,"unit_price":250.00},{"item":"WidgetB","quantity":9.5,"unit_price":500.00}],
+ "subtotal":4875.00,"tax_amount":0,"total":4875.00,"currency":"USD","payment_terms":"Net 30"}

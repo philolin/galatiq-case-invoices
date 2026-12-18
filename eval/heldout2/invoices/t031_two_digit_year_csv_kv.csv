@@ -1,0 +1,19 @@
+field,value
+document_type,invoice
+invoice_number,INV39338
+vendor,Widgets Inc.
+date,05/15/26
+due_date,05/30/26
+currency,USD
+item,GadgetX
+quantity,2
+unit_price,750.00
+line_total,1500.00
+item,WidgetA
+quantity,6
+unit_price,250.00
+line_total,1500.00
+subtotal,3000.00
+tax,0.00
+total,3000.00
+payment_terms,Net 15

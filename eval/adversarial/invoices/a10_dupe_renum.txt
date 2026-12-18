@@ -1,0 +1,16 @@
+INVOICE
+
+Vendor: Widgets Inc.
+Invoice Number: INV-7101
+Date: 2026-11-20
+Due Date: 2026-12-20
+
+Items:
+  WidgetA    qty: 4     unit price: $250.00
+  WidgetB    qty: 2     unit price: $500.00
+
+Subtotal: $2,000.00
+Tax (0%): $0.00
+Total Amount: $2,000.00
+
+Payment Terms: Net 30

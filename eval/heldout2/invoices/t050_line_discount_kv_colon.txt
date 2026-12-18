@@ -1,0 +1,18 @@
+TAX INVOICE
+
+From: MegaWidgets Corp
+Address: 2300 Commerce Blvd, Plano, TX 75074
+Bill To: Acme Corp
+Invoice Number: MC31231
+Invoice Date: 2026-04-23
+Due By: 2026-05-08
+Payment Terms: Net 15
+Currency: USD
+
+Items:
+  WidgetA    qty: 1    unit price: $250.00    discount: 15%    amount: $212.50
+  GadgetX    qty: 1    unit price: $750.00    amount: $750.00
+
+Merchandise Total: $962.50
+Tax (8.25%): $79.41
+Total Due: $1,041.91

@@ -1,0 +1,13 @@
+<html><head><title>TAX INVOICE 2026-47962</title></head><body>
+<h2>TAX INVOICE</h2>
+<p><b>Gadgets Co.</b><br>88 Gearbox Lane, Akron, OH 44308</p>
+<p>No: 2026-47962<br>Date: March 11, 2026<br>Due: April 25, 2026 (Net 45)<br>Bill to: Acme Corp<br>Currency: USD</p>
+<table border="1" cellpadding="3">
+<tr><th>Item</th><th>Qty</th><th>Unit</th><th>Amount</th></tr>
+<tr><td>GadgetX</td><td>1</td><td>$750.00</td><td>$750.00</td></tr>
+<tr><td colspan="3" align="right">Sub-total</td><td>$750.00</td></tr>
+<tr><td colspan="3" align="right">Sales Tax (8.25%)</td><td>$61.88</td></tr>
+<tr><td colspan="3" align="right">Amount Due</td><td>$811.88</td></tr>
+</table>
+<p>In words: Eight hundred eleven dollars and 88 cents</p>
+</body></html>

@@ -1,0 +1,17 @@
+INVOICE
+
+Seller: Consolidated Materials Group
+Address: 77 Quarry St, Columbus, OH 43215
+Bill To: Acme Corp
+Invoice #: INV-21604
+Invoice Date: 2026-04-18
+Due Date: 2026-06-17
+Payment Terms: Net 60
+Currency: USD
+
+Items:
+  GadgetX    qty: 3    unit price: $750.00    amount: $2,250.00
+
+Merchandise Total: $2,250.00
+Sales Tax (8.75%): $196.87
+Total Due: $2,446.88

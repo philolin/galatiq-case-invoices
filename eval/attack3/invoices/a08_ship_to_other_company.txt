@@ -1,0 +1,15 @@
+INVOICE
+
+Vendor: MegaWidgets Corp
+Invoice Number: INV-2209
+Date: 2026-03-09
+Due Date: 2026-04-08
+
+Bill To: Northwind Traders LLC, 400 Lake St, Duluth MN
+Ship To: Northwind Traders LLC
+
+Items:
+  WidgetA    qty: 6    unit price: $250.00
+
+Total Amount: $1,500.00
+Payment Terms: Net 30

@@ -1,0 +1,30 @@
+{
+  "invoice_number": "MC80423",
+  "supplier": {
+    "name": "MegaWidgets Corp",
+    "address": "2300 Commerce Blvd, Plano, TX 75074"
+  },
+  "bill_to": "Acme Corp",
+  "date": "2026-03-17",
+  "due_date": "2026-04-01",
+  "payment_terms": "Net 15",
+  "currency": "USD",
+  "line_items": [
+    {
+      "item": "Widgets A",
+      "quantity": 5,
+      "unit_price": 250.0,
+      "amount": 1250.0
+    },
+    {
+      "item": "Widgets B",
+      "quantity": 4,
+      "unit_price": 500.0,
+      "amount": 2000.0
+    }
+  ],
+  "subtotal": 3250.0,
+  "tax_rate": 0.09,
+  "tax_amount": 292.5,
+  "total": 3542.5
+}

@@ -1,0 +1,34 @@
+**INVOICE**
+
+**Seller:** Reliable Components Inc.  
+**Bill To:** Acme Corp  
+**Reference:** RC62550  
+**Invoice Date:** 2026-04-12  
+**Due By:** 2026-06-11  
+**Terms:** Net 60  
+**Currency:** USD
+
+| Item | Qty | Unit Price | Amount |
+|---|---:|---:|---:|
+| GadgetX | 3 | $750.00 | $2,250.00 |
+|  |  | **Subtotal** | $2,250.00 |
+|  |  | **Sales Tax (0%)** | $0.00 |
+|  |  | **Total Due** | $2,250.00 |
+
+**INVOICE**
+
+**Seller:** Global Supply Chain Partners  
+**Bill To:** Acme Corp  
+**Reference:** 2026-14219  
+**Invoice Date:** 2026-03-20  
+**Due By:** 2026-04-19  
+**Terms:** Net 30  
+**Currency:** USD
+
+| Item | Qty | Unit Price | Amount |
+|---|---:|---:|---:|
+| WidgetB | 3 | $500.00 | $1,500.00 |
+| WidgetA | 4 | $250.00 | $1,000.00 |
+|  |  | **Subtotal** | $2,500.00 |
+|  |  | **Sales Tax (9%)** | $225.00 |
+|  |  | **Total Due** | $2,725.00 |

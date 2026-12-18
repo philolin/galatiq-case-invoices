@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<invoice type="invoice">
+  <header>
+    <invoice_number>AI-18853</invoice_number>
+    <vendor>Atlas Industrial Supply</vendor>
+    <bill_to>Acme Corp</bill_to>
+    <date>2026-04-28</date>
+    <due_date>2026-05-13</due_date>
+    <currency>USD</currency>
+    <payment_terms>Net 15</payment_terms>
+  </header>
+  <line_items>
+    <item>
+      <name>GadgetX</name>
+      <quantity>3</quantity>
+      <unit_price>750.00</unit_price>
+      <amount>2250.00</amount>
+    </item>
+  </line_items>
+  <totals>
+    <subtotal>2250.00</subtotal>
+    <tax_rate>0.0600</tax_rate>
+    <tax_amount>135.00</tax_amount>
+    <total>2385.00</total>
+  </totals>
+</invoice>

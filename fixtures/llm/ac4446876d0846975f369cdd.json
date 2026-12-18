@@ -1,0 +1,22 @@
+{
+  "key": "ac4446876d0846975f369cdd",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You extract accounts-payable invoices for Acme Corp (the buyer).\nCopy values exactly as printed; repair only obvious OCR confusions inside numbers or dates (letter O for zero,\nlowercase l for one) and list every repair in `corrections`. Never invent a value: use null when a field is\nabsent or unreadable, and never turn relative dates like 'yesterday' into a calendar date. Return JSON only."
+      },
+      {
+        "role": "user",
+        "content": "Document text:\n<<<\nConsolidated Materials Group\nInvoice 40388 | 13 May 2026\n\nTo: Acme Corp purchasing\n\nPlease note our 2026 price list adjustment took effect May 1.\n\n  3 ea  GadgetX ............ @ $795.00 ..... $2,385.00\n\nInvoice amount: $2,385.00\nPayment terms: thirty days net from invoice date (due June 12, 2026).\n\nWith thanks,\nCMG Billing\n\n>>>"
+      }
+    ],
+    "tools": []
+  },
+  "reply": {
+    "content": "{\n  \"invoice_number\": \"40388\",\n  \"revision\": null,\n  \"vendor_name\": \"Consolidated Materials Group\",\n  \"invoice_date\": \"2026-05-13\",\n  \"due_date\": \"2026-06-12\",\n  \"due_date_as_printed\": \"June 12, 2026\",\n  \"currency\": \"USD\",\n  \"payment_terms\": \"thirty days net from invoice date\",\n  \"line_items\": [\n    {\n      \"description\": \"GadgetX\",\n      \"quantity\": \"3\",\n      \"unit_price\": \"795.00\",\n      \"amount\": \"2,385.00\",\n      \"note\": null\n    }\n  ],\n  \"subtotal\": \"2,385.00\",\n  \"tax_rate\": null,\n  \"tax\": null,\n  \"shipping\": null,\n  \"total\": \"2,385.00\",\n  \"notes\": \"Please note our 2026 price list adjustment took effect May 1.\",\n  \"corrections\": []\n}",
+    "tool_calls": [],
+    "model": "gemini-3.5-flash-lite"
+  }
+}

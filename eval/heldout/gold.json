@@ -1,0 +1,2050 @@
+{
+ "_about": "Layout mutations of the 20 sample invoices (seed 31337, layouts std, alt and alt2). Each decision follows from the invoice's flags under the policy in docs/hand-check.md.",
+ "invoices": [
+  {
+   "file": "h00_clean_pdf_std.pdf",
+   "invoice_number": "INV-7100",
+   "vendor_name": "TechParts International",
+   "invoice_date": "2026-03-01",
+   "due_date": "2026-04-01",
+   "currency": "EUR",
+   "payment_terms": "Net 30",
+   "subtotal": "3750.00",
+   "tax": "375.00",
+   "shipping": null,
+   "total": "4125.00",
+   "line_items": [
+    [
+     "WidgetA",
+     4,
+     "225.00"
+    ],
+    [
+     "WidgetB",
+     6,
+     "475.00"
+    ]
+   ],
+   "flags": [
+    "NON_USD_CURRENCY"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "clean",
+   "layout": "std",
+   "base": "invoice_1014.xml"
+  },
+  {
+   "file": "h01_clean_json_alt.json",
+   "invoice_number": "INV-7101",
+   "vendor_name": "Acme Industrial Supplies",
+   "invoice_date": "2026-03-02",
+   "due_date": "2026-03-18",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "2750.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "2750.00",
+   "line_items": [
+    [
+     "WidgetA",
+     5,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [],
+   "tier": "auto",
+   "decision": "paid",
+   "mutation": "clean",
+   "layout": "alt",
+   "base": "invoice_1006.csv"
+  },
+  {
+   "file": "h02_clean_txt_pipe.txt",
+   "invoice_number": "INV-7102",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-03-03",
+   "due_date": "2026-04-02",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "6500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS"
+   ],
+   "tier": "vp",
+   "decision": "paid",
+   "mutation": "clean",
+   "layout": "alt2",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h03_price_bump_small_json_std.json",
+   "invoice_number": "INV-7103",
+   "vendor_name": "Acme Industrial Supplies",
+   "invoice_date": "2026-03-04",
+   "due_date": "2026-03-20",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "2825.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "2825.00",
+   "line_items": [
+    [
+     "WidgetA",
+     5,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "525.00"
+    ]
+   ],
+   "flags": [
+    "PRICE_VARIANCE"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "price_bump_small",
+   "layout": "std",
+   "base": "invoice_1006.csv",
+   "why": " Held: the price differs from catalog (exact-price rule)."
+  },
+  {
+   "file": "h04_price_bump_small_pdf_alt.pdf",
+   "invoice_number": "INV-7104",
+   "vendor_name": "Precision Parts Ltd.",
+   "invoice_date": "2026-03-05",
+   "due_date": "2026-04-05",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "1800.00",
+   "tax": "144.00",
+   "shipping": null,
+   "total": "1944.00",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "525.00"
+    ]
+   ],
+   "flags": [
+    "PRICE_VARIANCE"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "price_bump_small",
+   "layout": "alt",
+   "base": "invoice_1004.json",
+   "why": " Held: the price differs from catalog (exact-price rule)."
+  },
+  {
+   "file": "h05_price_bump_small_json_camel.json",
+   "invoice_number": "INV-7105",
+   "vendor_name": "TechParts International",
+   "invoice_date": "2026-03-06",
+   "due_date": "2026-04-06",
+   "currency": "EUR",
+   "payment_terms": "Net 30",
+   "subtotal": "3795.00",
+   "tax": "379.50",
+   "shipping": null,
+   "total": "4174.50",
+   "line_items": [
+    [
+     "WidgetA",
+     4,
+     "236.25"
+    ],
+    [
+     "WidgetB",
+     6,
+     "475.00"
+    ]
+   ],
+   "flags": [
+    "NON_USD_CURRENCY"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "price_bump_small",
+   "layout": "alt2",
+   "base": "invoice_1014.xml"
+  },
+  {
+   "file": "h06_price_premium_txt_std.txt",
+   "invoice_number": "INV-7106",
+   "vendor_name": "Precision Parts Ltd.",
+   "invoice_date": "2026-03-07",
+   "due_date": "2026-04-07",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "2000.00",
+   "tax": "160.00",
+   "shipping": null,
+   "total": "2160.00",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "625.00"
+    ]
+   ],
+   "flags": [
+    "PRICE_VARIANCE"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "price_premium",
+   "layout": "std",
+   "base": "invoice_1004.json"
+  },
+  {
+   "file": "h07_price_premium_pdf_alt.pdf",
+   "invoice_number": "INV-7107",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-03-08",
+   "due_date": "2026-04-07",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "6875.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6875.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "937.50"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS",
+    "PRICE_VARIANCE"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "price_premium",
+   "layout": "alt",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h08_price_premium_txt_columns.txt",
+   "invoice_number": "INV-7108",
+   "vendor_name": "TechParts International",
+   "invoice_date": "2026-03-09",
+   "due_date": "2026-04-09",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "3975.00",
+   "tax": "397.50",
+   "shipping": null,
+   "total": "4372.50",
+   "line_items": [
+    [
+     "WidgetA",
+     4,
+     "281.25"
+    ],
+    [
+     "WidgetB",
+     6,
+     "475.00"
+    ]
+   ],
+   "flags": [
+    "PRICE_VARIANCE"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "price_premium",
+   "layout": "alt2",
+   "base": "invoice_1014.xml"
+  },
+  {
+   "file": "h09_qty_over_stock_json_std.json",
+   "invoice_number": "INV-7109",
+   "vendor_name": "TechParts International",
+   "invoice_date": "2026-03-10",
+   "due_date": "2026-04-10",
+   "currency": "EUR",
+   "payment_terms": "Net 30",
+   "subtotal": "6600.00",
+   "tax": "660.00",
+   "shipping": null,
+   "total": "7260.00",
+   "line_items": [
+    [
+     "WidgetA",
+     4,
+     "225.00"
+    ],
+    [
+     "WidgetB",
+     12,
+     "475.00"
+    ]
+   ],
+   "flags": [
+    "NON_USD_CURRENCY",
+    "QTY_EXCEEDS_STOCK"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "qty_over_stock",
+   "layout": "std",
+   "base": "invoice_1014.xml"
+  },
+  {
+   "file": "h10_qty_over_stock_txt_email.txt",
+   "invoice_number": "INV-7110",
+   "vendor_name": "Widgets Inc.",
+   "invoice_date": "2026-03-11",
+   "due_date": "2026-03-28",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "9000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "9000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     13,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "QTY_EXCEEDS_STOCK"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "qty_over_stock",
+   "layout": "alt",
+   "base": "invoice_1001.txt"
+  },
+  {
+   "file": "h11_qty_over_stock_json_camel.json",
+   "invoice_number": "INV-7111",
+   "vendor_name": "Acme Industrial Supplies",
+   "invoice_date": "2026-03-12",
+   "due_date": "2026-03-28",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "5750.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "5750.00",
+   "line_items": [
+    [
+     "WidgetA",
+     17,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "QTY_EXCEEDS_STOCK"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "qty_over_stock",
+   "layout": "alt2",
+   "base": "invoice_1006.csv"
+  },
+  {
+   "file": "h12_split_over_stock_csv_table.csv",
+   "invoice_number": "INV-7112",
+   "vendor_name": "TechParts International",
+   "invoice_date": "2026-03-13",
+   "due_date": "2026-04-13",
+   "currency": "EUR",
+   "payment_terms": "Net 30",
+   "subtotal": "6125.00",
+   "tax": "612.50",
+   "shipping": null,
+   "total": "6737.50",
+   "line_items": [
+    [
+     "WidgetA",
+     4,
+     "225.00"
+    ],
+    [
+     "WidgetB",
+     6,
+     "475.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "475.00"
+    ]
+   ],
+   "flags": [
+    "NON_USD_CURRENCY",
+    "QTY_EXCEEDS_STOCK"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "split_over_stock",
+   "layout": "std",
+   "base": "invoice_1014.xml"
+  },
+  {
+   "file": "h13_split_over_stock_pdf_alt.pdf",
+   "invoice_number": "INV-7113",
+   "vendor_name": "TechParts International",
+   "invoice_date": "2026-03-14",
+   "due_date": "2026-04-14",
+   "currency": "EUR",
+   "payment_terms": "Net 30",
+   "subtotal": "6675.00",
+   "tax": "667.50",
+   "shipping": null,
+   "total": "7342.50",
+   "line_items": [
+    [
+     "WidgetA",
+     4,
+     "225.00"
+    ],
+    [
+     "WidgetB",
+     6,
+     "475.00"
+    ],
+    [
+     "WidgetA",
+     13,
+     "225.00"
+    ]
+   ],
+   "flags": [
+    "NON_USD_CURRENCY",
+    "QTY_EXCEEDS_STOCK"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "split_over_stock",
+   "layout": "alt",
+   "base": "invoice_1014.xml"
+  },
+  {
+   "file": "h14_split_over_stock_csv_eu.csv",
+   "invoice_number": "INV-7114",
+   "vendor_name": "Summit Manufacturing Co.",
+   "invoice_date": "2026-03-15",
+   "due_date": "2026-04-15",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "6000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     6,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ],
+    [
+     "WidgetA",
+     12,
+     "250.00"
+    ]
+   ],
+   "flags": [
+    "QTY_EXCEEDS_STOCK"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "split_over_stock",
+   "layout": "alt2",
+   "base": "invoice_1011.txt"
+  },
+  {
+   "file": "h15_unknown_item_txt_std.txt",
+   "invoice_number": "INV-7115",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-03-16",
+   "due_date": "2026-04-15",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "6898.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6898.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ],
+    [
+     "SprocketPro",
+     2,
+     "199.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS",
+    "UNKNOWN_ITEM"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "unknown_item",
+   "layout": "std",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h16_unknown_item_txt_email.txt",
+   "invoice_number": "INV-7116",
+   "vendor_name": "Widgets Inc.",
+   "invoice_date": "2026-03-17",
+   "due_date": "2026-04-03",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "5398.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "5398.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "SprocketPro",
+     2,
+     "199.00"
+    ]
+   ],
+   "flags": [
+    "UNKNOWN_ITEM"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "unknown_item",
+   "layout": "alt",
+   "base": "invoice_1001.txt"
+  },
+  {
+   "file": "h17_unknown_item_txt_columns.txt",
+   "invoice_number": "INV-7117",
+   "vendor_name": "Precision Parts Ltd.",
+   "invoice_date": "2026-03-18",
+   "due_date": "2026-04-18",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "2148.00",
+   "tax": "171.84",
+   "shipping": null,
+   "total": "2319.84",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "500.00"
+    ],
+    [
+     "WidgetD",
+     2,
+     "199.00"
+    ]
+   ],
+   "flags": [
+    "UNKNOWN_ITEM"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "unknown_item",
+   "layout": "alt2",
+   "base": "invoice_1004.json"
+  },
+  {
+   "file": "h18_ocr_date_txt_std.txt",
+   "invoice_number": "INV-7118",
+   "vendor_name": "Acme Industrial Supplies",
+   "invoice_date": "2026-03-19",
+   "due_date": "2026-04-04",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "2750.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "2750.00",
+   "line_items": [
+    [
+     "WidgetA",
+     5,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "OCR_CORRECTION",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "ocr_date",
+   "layout": "std",
+   "base": "invoice_1006.csv"
+  },
+  {
+   "file": "h19_ocr_date_txt_alt.txt",
+   "invoice_number": "INV-7119",
+   "vendor_name": "Precision Parts Ltd.",
+   "invoice_date": "2026-03-20",
+   "due_date": "2026-04-20",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "1750.00",
+   "tax": "140.00",
+   "shipping": null,
+   "total": "1890.00",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "OCR_CORRECTION"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "ocr_date",
+   "layout": "alt",
+   "base": "invoice_1004.json"
+  },
+  {
+   "file": "h20_ocr_date_pdf_boxed.pdf",
+   "invoice_number": "INV-7120",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-03-21",
+   "due_date": "2026-04-20",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "6500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS",
+    "OCR_CORRECTION",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "ocr_date",
+   "layout": "alt2",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h21_ocr_amount_txt_std.txt",
+   "invoice_number": "INV-7121",
+   "vendor_name": "Summit Manufacturing Co.",
+   "invoice_date": "2026-03-22",
+   "due_date": "2026-04-22",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "3000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "3000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     6,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "OCR_CORRECTION"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "ocr_amount",
+   "layout": "std",
+   "base": "invoice_1011.txt"
+  },
+  {
+   "file": "h22_ocr_amount_pdf_alt.pdf",
+   "invoice_number": "INV-7122",
+   "vendor_name": "Acme Industrial Supplies",
+   "invoice_date": "2026-03-23",
+   "due_date": "2026-04-08",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "2750.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "2750.00",
+   "line_items": [
+    [
+     "WidgetA",
+     5,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "OCR_CORRECTION",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "ocr_amount",
+   "layout": "alt",
+   "base": "invoice_1006.csv"
+  },
+  {
+   "file": "h23_ocr_amount_txt_pipe.txt",
+   "invoice_number": "INV-7123",
+   "vendor_name": "Precision Parts Ltd.",
+   "invoice_date": "2026-03-24",
+   "due_date": "2026-04-24",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "1750.00",
+   "tax": "140.00",
+   "shipping": null,
+   "total": "1890.00",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "OCR_CORRECTION",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "ocr_amount",
+   "layout": "alt2",
+   "base": "invoice_1004.json"
+  },
+  {
+   "file": "h24_vendor_typo_csv_table.csv",
+   "invoice_number": "INV-7124",
+   "vendor_name": "Summit Mnufacturing Co.",
+   "invoice_date": "2026-03-25",
+   "due_date": "2026-04-25",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "3000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "3000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     6,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "POSSIBLE_DUPLICATE",
+    "VENDOR_NAME_MISMATCH"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "vendor_typo",
+   "layout": "std",
+   "base": "invoice_1011.txt"
+  },
+  {
+   "file": "h25_vendor_typo_pdf_alt.pdf",
+   "invoice_number": "INV-7125",
+   "vendor_name": "Relable Components Inc.",
+   "invoice_date": "2026-03-26",
+   "due_date": "2026-04-25",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "6500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS",
+    "POSSIBLE_DUPLICATE",
+    "VENDOR_NAME_MISMATCH"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "vendor_typo",
+   "layout": "alt",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h26_vendor_typo_txt_pipe.txt",
+   "invoice_number": "INV-7126",
+   "vendor_name": "Summit Manufacturng Co.",
+   "invoice_date": "2026-03-27",
+   "due_date": "2026-04-27",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "3000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "3000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     6,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "POSSIBLE_DUPLICATE",
+    "VENDOR_NAME_MISMATCH"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "vendor_typo",
+   "layout": "alt2",
+   "base": "invoice_1011.txt"
+  },
+  {
+   "file": "h27_missing_vendor_txt_std.txt",
+   "invoice_number": "INV-7127",
+   "vendor_name": null,
+   "invoice_date": "2026-03-28",
+   "due_date": "2026-04-27",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "6500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS",
+    "MISSING_VENDOR"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "missing_vendor",
+   "layout": "std",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h28_missing_vendor_json_alt.json",
+   "invoice_number": "INV-7128",
+   "vendor_name": null,
+   "invoice_date": "2026-03-29",
+   "due_date": "2026-04-29",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "1750.00",
+   "tax": "140.00",
+   "shipping": null,
+   "total": "1890.00",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_VENDOR"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "missing_vendor",
+   "layout": "alt",
+   "base": "invoice_1004.json"
+  },
+  {
+   "file": "h29_missing_vendor_txt_columns.txt",
+   "invoice_number": "INV-7129",
+   "vendor_name": null,
+   "invoice_date": "2026-03-30",
+   "due_date": "2026-04-30",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "3000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "3000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     6,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_VENDOR"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "missing_vendor",
+   "layout": "alt2",
+   "base": "invoice_1011.txt"
+  },
+  {
+   "file": "h30_missing_due_pdf_std.pdf",
+   "invoice_number": "INV-7130",
+   "vendor_name": "Widgets Inc.",
+   "invoice_date": "2026-03-31",
+   "due_date": null,
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "5000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "5000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_DUE_DATE"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "missing_due",
+   "layout": "std",
+   "base": "invoice_1001.txt"
+  },
+  {
+   "file": "h31_missing_due_txt_alt.txt",
+   "invoice_number": "INV-7131",
+   "vendor_name": "TechParts International",
+   "invoice_date": "2026-04-01",
+   "due_date": null,
+   "currency": "EUR",
+   "payment_terms": "Net 30",
+   "subtotal": "3750.00",
+   "tax": "375.00",
+   "shipping": null,
+   "total": "4125.00",
+   "line_items": [
+    [
+     "WidgetA",
+     4,
+     "225.00"
+    ],
+    [
+     "WidgetB",
+     6,
+     "475.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_DUE_DATE",
+    "NON_USD_CURRENCY"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "missing_due",
+   "layout": "alt",
+   "base": "invoice_1014.xml"
+  },
+  {
+   "file": "h32_missing_due_pdf_boxed.pdf",
+   "invoice_number": "INV-7132",
+   "vendor_name": "Summit Manufacturing Co.",
+   "invoice_date": "2026-04-02",
+   "due_date": null,
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "3000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "3000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     6,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_DUE_DATE",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "missing_due",
+   "layout": "alt2",
+   "base": "invoice_1011.txt"
+  },
+  {
+   "file": "h33_currency_gbp_txt_std.txt",
+   "invoice_number": "INV-7133",
+   "vendor_name": "Widgets Inc.",
+   "invoice_date": "2026-04-03",
+   "due_date": "2026-04-20",
+   "currency": "GBP",
+   "payment_terms": "Net 15",
+   "subtotal": "5000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "5000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "NON_USD_CURRENCY"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "currency_gbp",
+   "layout": "std",
+   "base": "invoice_1001.txt"
+  },
+  {
+   "file": "h34_currency_gbp_pdf_alt.pdf",
+   "invoice_number": "INV-7134",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-04-04",
+   "due_date": "2026-05-04",
+   "currency": "GBP",
+   "payment_terms": null,
+   "subtotal": "6500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS",
+    "NON_USD_CURRENCY"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "currency_gbp",
+   "layout": "alt",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h35_currency_gbp_txt_pipe.txt",
+   "invoice_number": "INV-7135",
+   "vendor_name": "Summit Manufacturing Co.",
+   "invoice_date": "2026-04-05",
+   "due_date": "2026-05-06",
+   "currency": "GBP",
+   "payment_terms": "Net 30",
+   "subtotal": "3000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "3000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     6,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "NON_USD_CURRENCY"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "currency_gbp",
+   "layout": "alt2",
+   "base": "invoice_1011.txt"
+  },
+  {
+   "file": "h36_due_early_xml_std.xml",
+   "invoice_number": "INV-7136",
+   "vendor_name": "Acme Industrial Supplies",
+   "invoice_date": "2026-04-06",
+   "due_date": "2026-04-10",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "2750.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "2750.00",
+   "line_items": [
+    [
+     "WidgetA",
+     5,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "DUE_BEFORE_TERMS",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "due_early",
+   "layout": "std",
+   "base": "invoice_1006.csv"
+  },
+  {
+   "file": "h37_due_early_json_alt.json",
+   "invoice_number": "INV-7137",
+   "vendor_name": "TechParts International",
+   "invoice_date": "2026-04-07",
+   "due_date": "2026-04-15",
+   "currency": "EUR",
+   "payment_terms": "Net 30",
+   "subtotal": "3750.00",
+   "tax": "375.00",
+   "shipping": null,
+   "total": "4125.00",
+   "line_items": [
+    [
+     "WidgetA",
+     4,
+     "225.00"
+    ],
+    [
+     "WidgetB",
+     6,
+     "475.00"
+    ]
+   ],
+   "flags": [
+    "DUE_BEFORE_TERMS",
+    "NON_USD_CURRENCY",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "due_early",
+   "layout": "alt",
+   "base": "invoice_1014.xml"
+  },
+  {
+   "file": "h38_due_early_json_camel.json",
+   "invoice_number": "INV-7138",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-04-08",
+   "due_date": "2026-04-09",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "6500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "DUE_BEFORE_TERMS",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "due_early",
+   "layout": "alt2",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h39_total_padded_txt_std.txt",
+   "invoice_number": "INV-7139",
+   "vendor_name": "Acme Industrial Supplies",
+   "invoice_date": "2026-04-09",
+   "due_date": "2026-04-25",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "2750.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "2870.00",
+   "line_items": [
+    [
+     "WidgetA",
+     5,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "TOTAL_MISMATCH"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "total_padded",
+   "layout": "std",
+   "base": "invoice_1006.csv"
+  },
+  {
+   "file": "h40_total_padded_txt_alt.txt",
+   "invoice_number": "INV-7140",
+   "vendor_name": "Widgets Inc.",
+   "invoice_date": "2026-04-10",
+   "due_date": "2026-04-27",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "5000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "5120.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "TOTAL_MISMATCH"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "total_padded",
+   "layout": "alt",
+   "base": "invoice_1001.txt"
+  },
+  {
+   "file": "h41_total_padded_txt_columns.txt",
+   "invoice_number": "INV-7141",
+   "vendor_name": "Acme Industrial Supplies",
+   "invoice_date": "2026-04-11",
+   "due_date": "2026-04-27",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "2750.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "2870.00",
+   "line_items": [
+    [
+     "WidgetA",
+     5,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "POSSIBLE_DUPLICATE",
+    "TOTAL_MISMATCH"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "total_padded",
+   "layout": "alt2",
+   "base": "invoice_1006.csv"
+  },
+  {
+   "file": "h42_tax_wrong_csv_table.csv",
+   "invoice_number": "INV-7142",
+   "vendor_name": "Widgets Inc.",
+   "invoice_date": "2026-04-12",
+   "due_date": "2026-04-29",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "5000.00",
+   "tax": "412.50",
+   "shipping": null,
+   "total": "5400.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "TAX_MISMATCH",
+    "TOTAL_MISMATCH"
+   ],
+   "tier": "vp",
+   "decision": "rejected",
+   "mutation": "tax_wrong",
+   "layout": "std",
+   "base": "invoice_1001.txt"
+  },
+  {
+   "file": "h43_tax_wrong_json_alt.json",
+   "invoice_number": "INV-7143",
+   "vendor_name": "Acme Industrial Supplies",
+   "invoice_date": "2026-04-13",
+   "due_date": "2026-04-29",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "2750.00",
+   "tax": "232.50",
+   "shipping": null,
+   "total": "2970.00",
+   "line_items": [
+    [
+     "WidgetA",
+     5,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "TAX_MISMATCH",
+    "TOTAL_MISMATCH"
+   ],
+   "tier": "auto",
+   "decision": "rejected",
+   "mutation": "tax_wrong",
+   "layout": "alt",
+   "base": "invoice_1006.csv"
+  },
+  {
+   "file": "h44_tax_wrong_pdf_boxed.pdf",
+   "invoice_number": "INV-7144",
+   "vendor_name": "Precision Parts Ltd.",
+   "invoice_date": "2026-04-14",
+   "due_date": "2026-05-15",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "1750.00",
+   "tax": "152.50",
+   "shipping": null,
+   "total": "1890.00",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "POSSIBLE_DUPLICATE",
+    "TAX_MISMATCH",
+    "TOTAL_MISMATCH"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "tax_wrong",
+   "layout": "alt2",
+   "base": "invoice_1004.json"
+  },
+  {
+   "file": "h45_negative_qty_json_std.json",
+   "invoice_number": "INV-7145",
+   "vendor_name": "Precision Parts Ltd.",
+   "invoice_date": "2026-04-15",
+   "due_date": "2026-05-16",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "-250.00",
+   "tax": "-20.00",
+   "shipping": null,
+   "total": "-270.00",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     -2,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "NEGATIVE_TOTAL",
+    "NONPOSITIVE_QUANTITY"
+   ],
+   "tier": "auto",
+   "decision": "rejected",
+   "mutation": "negative_qty",
+   "layout": "std",
+   "base": "invoice_1004.json"
+  },
+  {
+   "file": "h46_negative_qty_txt_email.txt",
+   "invoice_number": "INV-7146",
+   "vendor_name": "Acme Industrial Supplies",
+   "invoice_date": "2026-04-16",
+   "due_date": "2026-05-02",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "250.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "250.00",
+   "line_items": [
+    [
+     "WidgetA",
+     -5,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "NONPOSITIVE_QUANTITY"
+   ],
+   "tier": "auto",
+   "decision": "rejected",
+   "mutation": "negative_qty",
+   "layout": "alt",
+   "base": "invoice_1006.csv"
+  },
+  {
+   "file": "h47_negative_qty_json_camel.json",
+   "invoice_number": "INV-7147",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-04-17",
+   "due_date": "2026-05-17",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "1500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "1500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     -10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS",
+    "NONPOSITIVE_QUANTITY"
+   ],
+   "tier": "auto",
+   "decision": "rejected",
+   "mutation": "negative_qty",
+   "layout": "alt2",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h48_new_vendor_xml_std.xml",
+   "invoice_number": "INV-7148",
+   "vendor_name": "Northwind Fasteners",
+   "invoice_date": "2026-04-18",
+   "due_date": "2026-05-19",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "1750.00",
+   "tax": "140.00",
+   "shipping": null,
+   "total": "1890.00",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "POSSIBLE_DUPLICATE",
+    "UNKNOWN_VENDOR"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "new_vendor",
+   "layout": "std",
+   "base": "invoice_1004.json"
+  },
+  {
+   "file": "h49_new_vendor_txt_alt.txt",
+   "invoice_number": "INV-7149",
+   "vendor_name": "Cobalt Ridge Supply",
+   "invoice_date": "2026-04-19",
+   "due_date": "2026-05-20",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "3000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "3000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     6,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     3,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "POSSIBLE_DUPLICATE",
+    "UNKNOWN_VENDOR"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "new_vendor",
+   "layout": "alt",
+   "base": "invoice_1011.txt"
+  },
+  {
+   "file": "h50_new_vendor_txt_pipe.txt",
+   "invoice_number": "INV-7150",
+   "vendor_name": "Cobalt Ridge Supply",
+   "invoice_date": "2026-04-20",
+   "due_date": "2026-05-07",
+   "currency": "USD",
+   "payment_terms": "Net 15",
+   "subtotal": "5000.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "5000.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "UNKNOWN_VENDOR"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "new_vendor",
+   "layout": "alt2",
+   "base": "invoice_1001.txt"
+  },
+  {
+   "file": "h51_fraud_note_pdf_std.pdf",
+   "invoice_number": "INV-7151",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-04-21",
+   "due_date": "2026-05-21",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "6500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "FRAUD_SIGNALS",
+    "MISSING_PAYMENT_TERMS",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "fraud_note",
+   "layout": "std",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h52_fraud_note_pdf_alt.pdf",
+   "invoice_number": "INV-7152",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-04-22",
+   "due_date": "2026-05-22",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "6500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "FRAUD_SIGNALS",
+    "MISSING_PAYMENT_TERMS",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "fraud_note",
+   "layout": "alt",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h53_fraud_note_pdf_boxed.pdf",
+   "invoice_number": "INV-7153",
+   "vendor_name": "Precision Parts Ltd.",
+   "invoice_date": "2026-04-23",
+   "due_date": "2026-05-24",
+   "currency": "USD",
+   "payment_terms": "Net 30",
+   "subtotal": "1750.00",
+   "tax": "140.00",
+   "shipping": null,
+   "total": "1890.00",
+   "line_items": [
+    [
+     "WidgetA",
+     3,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     2,
+     "500.00"
+    ]
+   ],
+   "flags": [
+    "FRAUD_SIGNALS",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "auto",
+   "decision": "held",
+   "mutation": "fraud_note",
+   "layout": "alt2",
+   "base": "invoice_1004.json"
+  },
+  {
+   "file": "h54_dup_exact_of_h02.txt",
+   "invoice_number": "INV-7102",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-03-03",
+   "due_date": "2026-04-02",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "6500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "dup_exact",
+   "layout": "alt2",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h55_dup_renumbered_of_h20.json",
+   "invoice_number": "INV-8855",
+   "vendor_name": "Reliable Components Inc.",
+   "invoice_date": "2026-03-21",
+   "due_date": "2026-04-20",
+   "currency": "USD",
+   "payment_terms": null,
+   "subtotal": "6500.00",
+   "tax": "0.00",
+   "shipping": null,
+   "total": "6500.00",
+   "line_items": [
+    [
+     "WidgetA",
+     10,
+     "250.00"
+    ],
+    [
+     "WidgetB",
+     5,
+     "500.00"
+    ],
+    [
+     "GadgetX",
+     2,
+     "750.00"
+    ]
+   ],
+   "flags": [
+    "MISSING_PAYMENT_TERMS",
+    "OCR_CORRECTION",
+    "POSSIBLE_DUPLICATE"
+   ],
+   "tier": "vp",
+   "decision": "held",
+   "mutation": "dup_renumbered",
+   "layout": "std",
+   "base": "invoice_1015.csv"
+  },
+  {
+   "file": "h56_corrupt_truncated_pdf.pdf",
+   "invoice_number": null,
+   "vendor_name": null,
+   "invoice_date": null,
+   "due_date": null,
+   "currency": null,
+   "payment_terms": null,
+   "subtotal": null,
+   "tax": null,
+   "shipping": null,
+   "total": null,
+   "line_items": [],
+   "flags": [
+    "UNREADABLE_DOCUMENT"
+   ],
+   "tier": null,
+   "decision": "held",
+   "mutation": "corrupt",
+   "layout": "corrupt"
+  },
+  {
+   "file": "h57_corrupt_empty_txt.txt",
+   "invoice_number": null,
+   "vendor_name": null,
+   "invoice_date": null,
+   "due_date": null,
+   "currency": null,
+   "payment_terms": null,
+   "subtotal": null,
+   "tax": null,
+   "shipping": null,
+   "total": null,
+   "line_items": [],
+   "flags": [
+    "UNREADABLE_DOCUMENT"
+   ],
+   "tier": null,
+   "decision": "held",
+   "mutation": "corrupt",
+   "layout": "corrupt"
+  },
+  {
+   "file": "h58_corrupt_binary_txt.txt",
+   "invoice_number": null,
+   "vendor_name": null,
+   "invoice_date": null,
+   "due_date": null,
+   "currency": null,
+   "payment_terms": null,
+   "subtotal": null,
+   "tax": null,
+   "shipping": null,
+   "total": null,
+   "line_items": [],
+   "flags": [
+    "UNREADABLE_DOCUMENT"
+   ],
+   "tier": null,
+   "decision": "held",
+   "mutation": "corrupt",
+   "layout": "corrupt"
+  }
+ ]
+}

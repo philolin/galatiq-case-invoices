@@ -1,0 +1,30 @@
+{
+  "invoice_number": "INV-8009",
+  "vendor_name": {
+    "name": "Global Supply Chain Partners",
+    "address": "500 Logistics Way, Memphis, TN 38118"
+  },
+  "bill_to": "Acme Corp",
+  "date": "2026-03-06",
+  "due_date": "2026-04-05",
+  "payment_terms": "Net 30",
+  "currency": "USD",
+  "line_items": [
+    {
+      "item": "WidgetB",
+      "quantity": 1,
+      "unit_price": 500.0,
+      "amount": 500.0
+    },
+    {
+      "item": "GadgetX",
+      "quantity": 1,
+      "unit_price": 750.0,
+      "amount": 750.0
+    }
+  ],
+  "subtotal": 1250.0,
+  "tax_rate": 0.06,
+  "tax_amount": 75.0,
+  "total": 1325.0
+}

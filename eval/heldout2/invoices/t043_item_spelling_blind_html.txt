@@ -1,0 +1,12 @@
+<html><head><title>TAX INVOICE 2026-81497</title></head><body>
+<h2>TAX INVOICE</h2>
+<p><b>QuickShip Distributors</b><br>9 Depot Circle, Louisville, KY 40213</p>
+<p>No: 2026-81497<br>Date: March 16, 2026<br>Due: March 31, 2026 (Net 15)<br>Bill to: Acme Corp<br>Currency: USD</p>
+<table border="1" cellpadding="3">
+<tr><th>Item</th><th>Qty</th><th>Unit</th><th>Amount</th></tr>
+<tr><td>gadget-x</td><td>1</td><td>$750.00</td><td>$750.00</td></tr>
+<tr><td colspan="3" align="right">Subtotal</td><td>$750.00</td></tr>
+<tr><td colspan="3" align="right">Tax (6.5%)</td><td>$48.75</td></tr>
+<tr><td colspan="3" align="right">Balance</td><td>$798.75</td></tr>
+</table>
+</body></html>

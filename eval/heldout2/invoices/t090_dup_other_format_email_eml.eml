@@ -1,0 +1,26 @@
+From: "Atlas Industrial Supply Billing" <billing@atlasindustrialsupply.example>
+To: Accounts Payable <ap@acme-corp.example>
+Subject: Billing 2026-82064
+Date: Fri, 13 Mar 2026 09:12:00 -0500
+Message-ID: <bc67690a0362@atlasindustrialsupply.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Hello,
+
+Please find below our invoice 2026-82064 dated Mar 13, 2026 for your recent order.
+
+  - 6 x WidgetA at $250.00 each = $1,500.00
+  - 2 x WidgetB at $500.00 each = $1,000.00
+
+Subtotal: $2,500.00
+Sales Tax (6%): $150.00
+Amount Due: $2,650.00
+
+Payment terms are Net 45, so payment is due by Apr 27, 2026. All amounts are in USD.
+
+Thanks,
+Atlas Industrial Supply
+Accounts Receivable
+1600 Atlas Dr, Gary, IN 46402

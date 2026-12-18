@@ -1,0 +1,16 @@
+INVOICE
+
+Vendor: Global Supply Chain Partners
+Invoice Number: INV-2218
+Date: 2026-03-18
+Due Date: 2026-04-17
+
+Items:
+  WidgetA                 qty: 1    unit price: $250.00
+  Expedite / handling     qty: 1    unit price: $4,500.00
+
+Subtotal: $4,750.00
+Tax (0%): $0.00
+Total Amount: $4,750.00
+
+Payment Terms: Net 30

@@ -1,0 +1,26 @@
+From: "Atlas Industrial Supply Billing" <billing@atlasindustrialsupply.example>
+To: Accounts Payable <ap@acme-corp.example>
+Subject: Our invoice INV-73181
+Date: Wed, 29 Apr 2026 09:32:00 -0500
+Message-ID: <a54ccf52b618@atlasindustrialsupply.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Hello,
+
+Please find below our invoice INV-73181 dated Apr 29, 2026 for your recent order.
+
+  - 2 x GadgetX at $750.00 each = $1,500.00
+  - 3 x WidgetB at $500.00 each = $1,500.00
+
+Sub-total: $3,000.00
+Sales Tax (8%): $240.00
+Amount Due: $3,240.00
+
+Payment terms are Net 30, so payment is due by May 29, 2026. All amounts are in USD.
+
+Thanks,
+Atlas Industrial Supply
+Accounts Receivable
+1600 Atlas Dr, Gary, IN 46402

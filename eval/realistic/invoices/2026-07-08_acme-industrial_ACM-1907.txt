@@ -1,0 +1,24 @@
+ACME INDUSTRIAL SUPPLIES
+"Everything for the plant floor"
+
+Invoice Number ..... ACM-1907
+Invoice Date ....... July 8, 2026
+Terms .............. Net 30
+Due Date ........... July 18, 2026
+Customer PO ........ 4655
+
+Ship to: Acme Corp, Plant 1
+
+  Qty  Item       Unit Price    Amount
+   8   WidgetA      $250.00    $2,000.00
+   1   GadgetX      $750.00      $750.00
+
+                    Subtotal   $2,750.00
+            Sales tax (6%)       $165.00
+                  Amount Due   $2,915.00
+
+REMIT TO:
+Acme Industrial Supplies
+Dept 3391
+PO Box 123391
+Dallas, TX 75312-3391

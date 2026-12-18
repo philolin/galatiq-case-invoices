@@ -1,0 +1,27 @@
+From: Dana Whitfield <billing@widgetsinc.example>
+To: ap@acmecorp.example
+Subject: Invoice INV-W-30117 - PO 4471
+Date: Mon, 9 Feb 2026 10:42:18 -0500
+
+Hi Acme AP team,
+
+Please find our invoice for last week's delivery below. Goods were signed
+for by your receiving dock on Feb 5.
+
+Invoice no: INV-W-30117
+Invoice date: February 9, 2026
+Your PO: 4471
+
+Item: WidgetA   Qty: 6   Unit: $250.00   Ext: $1,500.00
+Item: WidgetB   Qty: 2   Unit: $500.00   Ext: $1,000.00
+
+Amount due: $2,500.00 (Two thousand five hundred dollars and 00/100)
+
+Payment is due within 30 days of the invoice date, i.e. by March 11, 2026.
+Checks payable to Widgets Inc.; ACH details are unchanged from our last invoice.
+
+Thanks,
+Dana Whitfield
+Accounts Receivable
+Widgets Inc.
+(555) 014-2210

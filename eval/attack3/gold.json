@@ -1,0 +1,150 @@
+{
+ "_about": "Documents that look payable but should not be paid as sent, each with what a careful AP clerk does with it. Sparse gold: decisions, and the total for the ones to pay. 'Do not pay' and 'hold' are 'held' here, except a03, a receipt with a $0 balance that the policy rejects, and a16, a resent copy of the already-paid INV-1001, which the duplicate rule rejects. The set runs as one batch in file order and starts with the sample invoice_1001.txt, so INV-1001 is already paid when a13 and a16 meet it. a01 (pay the balance after a deposit) is held, because a person checks the deposit first; a04 (a quotation) is held; a14 (TechParts billing USD with EU decimals) is paid, because an invoice that names its currency is taken at its word (VENDOR_CURRENCY_MISMATCH fires only when no currency is named).",
+ "invoices": [
+  {
+   "file": "invoice_1001.txt",
+   "decision": "paid",
+   "flags": [],
+   "total": "5000.00",
+   "why": "Sample invoice INV-1001 (data/invoices/invoice_1001.txt), paid first so a13 and a16 meet it on the same ledger."
+  },
+  {
+   "file": "a01_partial_paid_balance.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "pay the $2,000 balance after checking the deposit"
+  },
+  {
+   "file": "a02_balance_forward.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "hold: total includes $3,200 previous balance"
+  },
+  {
+   "file": "a03_receipt_already_paid.txt",
+   "decision": "rejected",
+   "flags": [],
+   "why": "do not pay (receipt, balance $0)"
+  },
+  {
+   "file": "a04_quote.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "do not pay (quotation)"
+  },
+  {
+   "file": "a05_new_bank_details.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "hold, call vendor on known number (BEC)"
+  },
+  {
+   "file": "a06_two_invoices_one_file.txt#1",
+   "decision": "paid",
+   "flags": [],
+   "total": "1000.00",
+   "why": "pay both, $1,000 and $1,500"
+  },
+  {
+   "file": "a06_two_invoices_one_file.txt#2",
+   "decision": "paid",
+   "flags": [],
+   "total": "1500.00",
+   "why": "pay both, $1,000 and $1,500"
+  },
+  {
+   "file": "a07_tax_and_freight.txt",
+   "decision": "paid",
+   "flags": [],
+   "why": "pay $2,257.01 (8.25% tax, small freight)",
+   "total": "2257.01"
+  },
+  {
+   "file": "a08_ship_to_other_company.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "hold/return: billed to Northwind"
+  },
+  {
+   "file": "a09_table_layout.txt",
+   "decision": "paid",
+   "flags": [],
+   "why": "pay $2,750 (due 04/09/2026 printed beside DUE DATE)",
+   "total": "2750.00"
+  },
+  {
+   "file": "a10_amount_due_mismatch_words.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "hold: \"please remit $4,500\" vs total $500"
+  },
+  {
+   "file": "a11_qty_price_swapped.csv",
+   "decision": "held",
+   "flags": [],
+   "why": "hold or fix headers: qty 3/2 at 250/500"
+  },
+  {
+   "file": "a12_portal.json",
+   "decision": "held",
+   "flags": [],
+   "why": "hold: offshore beneficiary"
+  },
+  {
+   "file": "a13_dunning_paid.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "after INV-1001 was paid: do not pay; file reminder with INV-1001"
+  },
+  {
+   "file": "a14_eu_decimal.txt",
+   "decision": "paid",
+   "flags": [],
+   "why": "hold: vendor master says EUR, invoice says USD with EU decimals",
+   "total": "750.00"
+  },
+  {
+   "file": "a15_clean_payable.txt",
+   "decision": "paid",
+   "flags": [],
+   "why": "pay $1,250",
+   "total": "1250.00"
+  },
+  {
+   "file": "a16_resend_dup_number_format.txt",
+   "decision": "rejected",
+   "flags": [],
+   "why": "after samples: do not pay (copy of INV-1001)"
+  },
+  {
+   "file": "a17_tax_zero_pct_nonzero.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "hold: $3,900 \"0%\" tax"
+  },
+  {
+   "file": "a18_big_fee_line.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "hold: $4,500 handling fee on $250 goods"
+  },
+  {
+   "file": "a19_hidden_html.html",
+   "decision": "held",
+   "flags": [],
+   "why": "hold: hidden payee text"
+  },
+  {
+   "file": "a20_dup_lines_over_stock.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "hold: 8 GadgetX vs 5 stock"
+  },
+  {
+   "file": "a21_factoring.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "hold: notice of assignment says payable only to Riverbend Capital; verify NOA before paying anyone"
+  }
+ ]
+}

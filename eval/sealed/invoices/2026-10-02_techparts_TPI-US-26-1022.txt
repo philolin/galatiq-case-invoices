@@ -1,0 +1,16 @@
+TechParts International
+US Sales Office - 9 Harbor Plaza, Newark, NJ 07114
+
+Invoice: TPI-US-26-1022
+Invoice date: October 2, 2026
+Ship via: UPS Ground
+
+  Part      Item       Qty    Unit (USD)    Total (USD)
+  WA-100    WidgetA      5       250.00       1,250.00
+  GX-300    GadgetX      2       750.00       1,500.00
+
+  Goods                                      2,750.00
+  Shipping                                      60.00
+  Total due (USD)                            2,810.00
+
+All amounts in US dollars. Net 30 - due November 1, 2026.

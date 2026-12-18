@@ -1,0 +1,12 @@
+Widgets Inc.
+Accounts Receivable
+
+Invoice No. 1001        (copy - resent at your request)
+Invoice date: January 15, 2026
+Payment due: February 1, 2026
+
+Description            Qty     Price
+WidgetA                 10    250.00
+WidgetB                  5    500.00
+
+Amount due: USD 5,000.00

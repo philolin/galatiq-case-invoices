@@ -1,0 +1,16 @@
+INVOICE
+
+Vendor: Gadgets Co.
+Invoice Number: INV-7202
+Date: 2026-11-21
+Due Date: 2026-12-21
+
+Items:
+  WidgetA    qty: 2     unit price: $250.00
+
+Subtotal: $500.00
+Tax (0%): $0.00
+Total Amount: $500.00
+
+Payment Terms: Net 30
+Remit to: GC Holdings Partners LLC, PO Box 4410, Miami FL
