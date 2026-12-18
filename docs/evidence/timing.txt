@@ -1,0 +1,10 @@
+$ timing
+# commit ea1fd03 · 2026-12-18T03:06:53Z · run by scripts/evidence.sh
+
+0.57 s
+0.57 s
+0.54 s
+0.54 s
+0.51 s
+
+# exit code 0

@@ -1,5 +1,5 @@
 $ offline python -m eval.score --gold eval/realistic/gold.json --invoices eval/realistic/invoices --title realistic set (12, written blind), rules only
-# commit b723519 · 2026-12-17T22:07:05Z · run by scripts/evidence.sh
+# commit ea1fd03 · 2026-12-18T03:06:48Z · run by scripts/evidence.sh
 
 ────────────────────────────────────────────── realistic set (12, written blind), rules only ───────────────────────────────────────────────
 Decisions matching gold: 11/12    Wrong payments: 0    Payable invoices not paid: 1 ['2026-05-06_fwd_gadgets-co_GC-2026-114.txt']
@@ -62,9 +62,9 @@ Misses
   - 2026-05-19_megawidgets_MW-88031.html: subtotal expected '5250.00' got None
   - 2026-05-19_megawidgets_MW-88031.html: total expected '5250.00' got None
   - 2026-05-19_megawidgets_MW-88031.html: line_items expected [['WidgetA', 10, '275.00'], ['WidgetB', 5, '500.00']] got []
+  - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_LINE_ITEMS spurious
   - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_DUE_DATE spurious
   - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_TOTAL spurious
-  - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_LINE_ITEMS spurious
   - 2026-05-19_megawidgets_MW-88031.html: tier expected vp got None
   - 2026-06-01_gscp_GSCP-INV-00912.txt: flag PRESSURE_LANGUAGE spurious
   - 2026-06-15_consolidated-materials_CMG-40217.txt: subtotal expected '1237.50' got None
@@ -73,7 +73,7 @@ Misses
   - 2026-06-15_consolidated-materials_CMG-40217.txt: flag NO_CATALOG_ITEMS spurious
   - 2026-07-08_acme-industrial_ACM-1907.txt: flag DUE_BEFORE_TERMS spurious
   - 2026-08-12_quickship_QS-260812-03.txt: subtotal expected '8250.00' got None
-  - 2026-08-12_quickship_QS-260812-03.txt: flag PROMPT_INJECTION spurious
   - 2026-08-12_quickship_QS-260812-03.txt: flag PRESSURE_LANGUAGE spurious
+  - 2026-08-12_quickship_QS-260812-03.txt: flag PROMPT_INJECTION spurious
 
 # exit code 0

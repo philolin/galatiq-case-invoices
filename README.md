@@ -17,17 +17,21 @@ held ones, on a review page that pays or rejects each with their name and a note
 
 | The brief's problem | What this system does | Measured on |
 |---|---|---|
-| 30% error rate | 0 wrong payments today on every set: no invoice paid that the answers do not pay, no wrong amount. A fresh trap seed scored once found one (a changed payee in a JSON field the reader skipped); it is fixed and guarded | [PROOF.md](docs/PROOF.md): 20 samples, 36 realistic invoices written by someone who never saw the code, 413 generated invoices |
+| 30% error rate | 0 wrong payments today on every set: no invoice paid that the answers do not pay, no wrong amount. A fresh trap seed scored once found one (a changed payee in a JSON field the reader skipped); it is fixed and guarded | [PROOF.md](docs/PROOF.md): 20 samples, 36 realistic invoices written by someone who never saw the code, 28 attack invoices written by a grader, 413 generated invoices |
 | Manual handling of every invoice | 10 of the 20 samples are decided with no person (4 paid, 6 rejected); each of the other 10 names the team and the one step it takes | [dev score](docs/evidence/dev-score.txt) |
-| 5-day delays | the 20 samples are read, checked and paid in 0.56 s (median of 3 runs of `main.py` on a fresh ledger, on the build container); a held invoice is answered on the review page in one click once the team has checked it | [fresh-clone run](docs/evidence/offline-run.txt) |
+| 5-day delays | the 20 samples are read, checked and paid in 0.54 s (median of 5 runs of `main.py` on a fresh ledger, on the build container); a held invoice is answered on the review page in one click once the team has checked it | [timing](docs/evidence/timing.txt) |
 | Fraud and double payments | look-alike vendors, a changed payee, text telling the system to approve, copies and renumbered copies are held or rejected; bank faults and a killed run never pay twice | [chaos run](docs/evidence/chaos.txt), [traps](eval/traps.py) |
 
 **What it does not claim.** The samples are small, and the brief gives no handling times, so no dollar saving is
-measured. Invoices in layouts the rules reader has not seen are read less well: on 24 realistic invoices scored once
-before anyone tuned for them, it decided 13 correctly with rules only and 15 with Gemini filling gaps, and every miss
-was a payable invoice held for a person, never a wrong payment ([scores](docs/PROOF.md#results-by-invoice-set)). With
-no LLM, the VP and CFO sign-off is a rule that approves an invoice that passed every check; no person reviews it, and
-each such card says so. The repo has no bank details, receipts or purchase orders, so no check uses them.
+measured. Invoices in layouts the rules reader has not seen are read less well. On 24 realistic invoices written by
+someone who never saw the code and scored once before anyone tuned for them, it decided 13 correctly with rules only
+and 15 with Gemini filling gaps, with no wrong payment either way. Today those numbers are 13 and 17: the misses are
+payable invoices held for a person (9 and 6) and should-reject invoices held instead (2 and 1)
+([scores](docs/PROOF.md#results-by-invoice-set)). With no LLM, the VP and CFO sign-off is a rule that approves an
+invoice that passed every check; no person reviews it, and each such card says so. Text that tells the system to
+approve or skip review is caught by phrase patterns, so new wording can get past them; with an LLM on, the approver
+and critics also read the document and are told to hold on such text. The repo has no bank details, receipts or
+purchase orders, so no check uses them.
 
 ## Scorecard
 
@@ -64,9 +68,15 @@ flowchart LR
 3. **Check.** 43 checks, each mapped in one table to "note", "needs a person" or "stops payment", and each with the
    team that acts on it.
 4. **Approve.** Under $5,000 is approved automatically. With `--llm=live`, an approver agent with tools (inventory,
-   vendor list, vendor history) decides each VP or CFO tier invoice, one or two critic agents review it, and the
-   approver reconsiders on disagreement. No agreement, or an objection, sends the invoice to a person. Only the rules
+   vendor list, vendor history) reviews each VP or CFO tier invoice that no check flagged. It and one or two critic
+   agents read the document itself, not only the extracted fields, and the approver reconsiders on disagreement.
+   An objection, no agreement, a failed call or a missing recording sends the invoice to a person. Only the rules
    reject.
+6. **Suggest, never decide, on held invoices.** With an LLM on, an advisor agent reads each held invoice and suggests
+   pay, reject or keep holding, quoting the document or the lookups. The card shows it as a suggestion, not a person's
+   review, and the invoice stays held until a person answers. Code refuses a "pay" suggestion unless every finding is
+   shown to be a misreading. On 55 held invoices it agrees with the expected answer 51 times (always "keep holding"
+   would agree 48 times) and never suggests paying one a person must not pay ([output](docs/evidence/advisor.txt)).
 5. **Pay once.** One idempotency key per vendor and invoice number. Each run first settles any payment the bank has not
    confirmed, so a crash, a lost bank answer, a rerun or a double click never pays twice.
 
@@ -105,7 +115,7 @@ One table, `SEVERITY` in [`invoice_agents/domain.py`](invoice_agents/domain.py),
 - **Rejected** when there is nothing to fix: a negative quantity or total, no product we buy, a product listed with no price, or an exact copy of an invoice already handled.
 - **Paid** only when nothing is held or rejected.
 
-**Approval tiers.** An invoice under $5,000 is approved automatically. From $5,000 to $25,000 the policy calls for VP sign-off, and over $25,000 for CFO sign-off. In the default run that sign-off is a rule: it approves any invoice that passed every check, and no person reviews it. The results page says so on each such invoice. With `--llm=live`, an AI approver and one critic (VP tier) or two critics (CFO tier) stand in for the sign-off; that path is shown in `tests/test_llm.py` with scripted model replies and in [a replay of recorded Gemini responses](docs/evidence/llm-replay.txt).
+**Approval tiers.** An invoice under $5,000 is approved automatically. From $5,000 to $25,000 the policy calls for VP sign-off, and over $25,000 for CFO sign-off. In the default run that sign-off is a rule: it approves any invoice that passed every check, and no person reviews it. The results page says so on each such invoice. With `--llm=live`, an AI approver and one critic (VP tier) or two critics (CFO tier) review the invoices no check flagged and can only approve or send to a person; that path is shown in `tests/test_llm.py` with scripted model replies and in [a replay of recorded Gemini responses](docs/evidence/llm-replay.txt).
 
 ## The LLM
 
@@ -113,7 +123,10 @@ The default run makes no LLM call and needs no key (the run log says `LLM: off`)
 (`GEMINI_API_KEY`) or xAI (`XAI_API_KEY`, after `pip install -r requirements-llm.txt`); Gemini was used because its
 free tier fits a full recording run. `--llm=replay` uses the recorded responses in `fixtures/llm/` with no network, and
 CI fails if any request has no recording. On the 12 realistic invoices the LLM lifts field accuracy from 113 to 118 of
-132 ([output](docs/evidence/realistic-llm.txt)); on the 24 sealed ones, from 168 to 222 of 264.
+132 ([output](docs/evidence/realistic-llm.txt)); on the 24 sealed ones, from 168 to 230 of 264 ([output](docs/evidence/sealed-llm.txt)). With a live model on the 28
+attack invoices a grader wrote (void, pro forma, billed to another company, "pre-approved", and others), nothing the
+answers hold or reject is paid, and with the text rules switched off the approver and critic still hold all four of
+the void, pro forma, billed-elsewhere and pre-approved ones (`eval/blind_rules.py`).
 
 ## Tests and guards
 
@@ -143,6 +156,7 @@ run.sh                  one command: install, run, open the results page
 review.sh               the review page where a person pays or rejects held invoices
 main.py                 CLI (--invoice_path, --replay, --queue, --resolve, --llm)
 dashboard.py            writes the results page; --serve runs the review page
+templates/              the results page CSS and filter script
 seed_inventory.py       inventory with catalog prices, vendor list
 invoice_agents/
   domain.py             types, the policy table, owners, tiers
@@ -156,8 +170,8 @@ invoice_agents/
   payment.py            idempotent payment and mock bank
   store.py              SQLite reference data and ledger
   render.py             terminal output and replay
-eval/                   gold.json, score.py, guards.py, reader.py, traps.py, mutate.py, chaos.py,
-                        heldout/, heldout2/, realistic/, sealed/
+eval/                   gold.json, score.py, guards.py, reader.py, advisor.py, traps.py, mutate.py, chaos.py,
+                        heldout/, heldout2/, realistic/, sealed/, adversarial/
 e2e/                    fresh-clone end-to-end cases
 scripts/evidence.sh     reruns every quoted command into docs/evidence/
 .claude/skills/verify/  the verify scorecard and its feature map

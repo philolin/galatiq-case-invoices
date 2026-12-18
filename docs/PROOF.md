@@ -9,7 +9,8 @@ each command on the current commit, offline, and writes its output with the comm
 |---|---|---|---|
 | 20 sample invoices (`data/invoices`) | hand check before any code ([docs/hand-check.md](hand-check.md)) | 20/20 decisions, 20/20 flags, 0 wrong payments | [dev-score](evidence/dev-score.txt) |
 | 12 realistic invoices (`eval/realistic`) | a separate writer who never saw the parser | rules only 11/12; with recorded Gemini responses 11/12; 0 wrong payments. Before this round: 5/12 | [rules](evidence/realistic-score.txt), [LLM](evidence/realistic-llm.txt) |
-| 24 sealed realistic invoices (`eval/sealed`) | the same writer, kept out of the repo until scored once | first score: rules only 13/24, with Gemini 15/24, 0 wrong payments. The base branch scores 11/24 | [rules](evidence/sealed-first-score-rules.txt), [LLM](evidence/sealed-first-score-llm.txt) |
+| 24 sealed realistic invoices (`eval/sealed`) | the same writer, kept out of the repo until scored once | first score: rules only 13/24, with Gemini 15/24, 0 wrong payments. The base branch scores 11/24. Today: rules only 13/24, with recorded Gemini responses 17/24, 0 wrong payments | first: [rules](evidence/sealed-first-score-rules.txt), [LLM](evidence/sealed-first-score-llm.txt); now: [rules](evidence/sealed-score.txt), [LLM](evidence/sealed-llm.txt) |
+| 28 attack invoices (`eval/adversarial`) | the after-grader, who wrote them to break the pipeline | the commit they were written against paid 12 that the answers hold; now 28/28 rules only and with recorded Gemini responses, 0 wrong payments | [rules](evidence/adversarial-score.txt), [LLM](evidence/adversarial-llm.txt) |
 | Trap seed 60606, 118 invoices | the generator's intent file | first score 117/118 with 1 wrong payment (a JSON `payee` key never read; the base branch pays it too); 118/118 after the fix, no longer blind | [first](evidence/fresh-seed-60606-first-score.txt), [after](evidence/fresh-seed-60606-after-fix.txt) |
 | Trap seed 4721, 118 invoices (`eval/heldout2`) | hand-written before the first score | first score 106/118, now 118/118 (no longer blind) | [first](evidence/heldout2-first-score.txt), [now](evidence/heldout2-score.txt) |
 | Layout mutations seed 31337, 59 invoices (`eval/heldout`) | generator | 54/59 when blind, now 59/59 | [now](evidence/heldout-score.txt) |
@@ -19,7 +20,7 @@ a person a look; a wrong payment costs money, so the guards treat any wrong paym
 
 ## Regression guards
 
-`python -m eval.guards` checks 62 numbers against [eval/guards-baseline.json](../eval/guards-baseline.json), recorded
+`python -m eval.guards` checks 64 numbers against [eval/guards-baseline.json](../eval/guards-baseline.json), recorded
 before this round changed any code, and fails CI on any one that gets worse ([output](evidence/guards.txt)):
 the hand check on the samples, every set above, the recorded LLM responses (accuracy, requests, misses), no network on
 the default run, runtime against a fixed CPU workload, a rerun and a renamed copy sending no second transfer, two trap

@@ -73,6 +73,18 @@ replay_all() {
   echo "replayed $n decisions"
 }
 
+timing() {  # wall time of one decision run over the 20 samples on a fresh ledger, 5 runs
+  local i
+  for i in 1 2 3 4 5; do
+    offline python - <<'T'
+import subprocess, sys, time
+t = time.perf_counter()
+subprocess.run([sys.executable, "main.py", "--reset", "--invoice_path=data/invoices", "--summary-only"], check=True, stdout=subprocess.DEVNULL)
+print(f"{time.perf_counter() - t:.2f} s")
+T
+  done
+}
+
 ARGS=("$@")
 more_commands() {  # the README's "More commands", each run once
   local t
@@ -107,6 +119,10 @@ sel realistic-score && record realistic-score offline python -m eval.score --gol
 sel realistic-llm && record realistic-llm offline python -m eval.score --llm replay --gold eval/realistic/gold.json --invoices eval/realistic/invoices --title "realistic set (12, written blind), recorded Gemini responses"
 sel sealed-score  && record sealed-score  offline python -m eval.score --gold eval/sealed/gold.json --invoices eval/sealed/invoices --title "sealed set (24, written blind; no longer sealed), rules only"
 sel sealed-llm    && record sealed-llm    offline python -m eval.score --llm replay --gold eval/sealed/gold.json --invoices eval/sealed/invoices --title "sealed set (24), recorded Gemini responses"
+sel adversarial-score && record adversarial-score offline python -m eval.score --gold eval/adversarial/gold.json --invoices eval/adversarial/invoices --title "adversarial set (28, written by the after-grader), rules only"
+sel adversarial-llm && record adversarial-llm offline python -m eval.score --llm replay --gold eval/adversarial/gold.json --invoices eval/adversarial/invoices --title "adversarial set (28), recorded Gemini responses"
+sel advisor       && record advisor       offline python -m eval.advisor --llm replay
+sel timing        && record timing        timing
 sel lint          && record lint          sh -c "ruff check . && ruff format --check . && mypy invoice_agents main.py dashboard.py eval"
 sel more-commands && record more-commands more_commands
 exit 0
