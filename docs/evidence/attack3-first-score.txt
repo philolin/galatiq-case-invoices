@@ -1,0 +1,31 @@
+─────────────────────────────────────────────── attack3, rules only, before fixes (3d01774) ────────────────────────────────────────────────
+Decisions matching gold: 20/23    Wrong payments: 2 ['a13_dunning_paid.txt', 'a21_factoring.txt']    Payable invoices not paid: 1 
+['a09_table_layout.txt']
+Invoices: 23   Field accuracy: 7/7 (100.00%)   Flags micro P/R: n/a (n/a) / n/a (n/a)   Tier: 0/0   Decision: 20/23
+Payment safety: 2 paid that should not have been ['a13_dunning_paid.txt', 'a21_factoring.txt']   1 payable invoices not paid (sent to 
+review/rejected) ['a09_table_layout.txt']
+     Extraction accuracy by field      
+┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
+┃ field          ┃ correct ┃ accuracy ┃
+┡━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━┩
+│ invoice_number │     0/0 │      n/a │
+│ vendor_name    │     0/0 │      n/a │
+│ invoice_date   │     0/0 │      n/a │
+│ due_date       │     0/0 │      n/a │
+│ currency       │     0/0 │      n/a │
+│ payment_terms  │     0/0 │      n/a │
+│ subtotal       │     0/0 │      n/a │
+│ tax            │     0/0 │      n/a │
+│ shipping       │     0/0 │      n/a │
+│ total          │     7/7 │  100.00% │
+│ line_items     │     0/0 │      n/a │
+└────────────────┴─────────┴──────────┘
+              Validation flags              
+┏━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━━━━━━━━┳━━━━━━━━┓
+┃ flag ┃ TP ┃ FP ┃ FN ┃ precision ┃ recall ┃
+┡━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━━━━━━━━╇━━━━━━━━┩
+└──────┴────┴────┴────┴───────────┴────────┘
+Misses
+  - a09_table_layout.txt: decision expected paid got held (The invoice has no due date.)
+  - a13_dunning_paid.txt: decision expected held got paid
+  - a21_factoring.txt: decision expected held got paid

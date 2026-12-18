@@ -1,0 +1,16 @@
+INVOICE
+
+Vendor: MegaWidgets Corp
+Invoice Number: INV-2221
+Date: 2026-03-21
+Due Date: 2026-04-20
+
+Items:
+  WidgetB    qty: 4    unit price: $500.00
+
+Total Amount: $2,000.00
+Payment Terms: Net 30
+
+NOTICE OF ASSIGNMENT: This account has been assigned to and is payable only to
+Riverbend Capital Funding LLC, PO Box 7781, Dallas TX. Payment to any other party
+will not discharge your obligation.

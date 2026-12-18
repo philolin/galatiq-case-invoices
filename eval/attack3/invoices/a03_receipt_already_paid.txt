@@ -1,0 +1,15 @@
+RECEIPT - PAID IN FULL
+
+Vendor: Summit Manufacturing Co.
+Invoice Number: INV-2203
+Date: 2026-03-04
+Due Date: 2026-04-03
+
+Items:
+  WidgetA    qty: 4    unit price: $250.00
+
+Total Amount: $1,000.00
+Amount Paid (card ending 4471, 2026-03-04): $1,000.00
+Balance Due: $0.00
+
+Thank you for your payment. This is a receipt for your records; no action is required.
