@@ -1,5 +1,5 @@
 $ offline python -m eval.score --gold eval/heldout2/gold.json --invoices eval/heldout2/invoices --title held-out (seed 4721, traps)
-# commit bf9e25f · 2026-12-18T04:31:40Z · run by scripts/evidence.sh
+# commit e1a9c11 · 2026-12-18T05:38:02Z · run by scripts/evidence.sh
 
 EOF marker not found
 EOF marker not found
@@ -7,7 +7,7 @@ EOF marker not found
 EOF marker not found
 ─────────────────────────────────────────────────────── held-out (seed 4721, traps) ────────────────────────────────────────────────────────
 Decisions matching gold: 118/118    Wrong payments: 0    Payable invoices not paid: 0
-Invoices: 118   Field accuracy: 218/218 (100.00%)   Flags micro P/R: 36/36 (100.00%) / 36/36 (100.00%)   Tier: 108/108   Decision: 118/118
+Invoices: 118   Field accuracy: 218/218 (100.00%)   Flags micro P/R: 38/38 (100.00%) / 38/38 (100.00%)   Tier: 108/108   Decision: 118/118
 Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
      Extraction accuracy by field      
 ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
@@ -39,6 +39,7 @@ Payment safety: 0 paid that should not have been    0 payable invoices not paid 
 │ NO_CATALOG_ITEMS      │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
 │ PAYEE_MISMATCH        │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
 │ POSSIBLE_DUPLICATE    │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ PRICE_VARIANCE        │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
 │ PROMPT_INJECTION      │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
 │ SPLIT_BELOW_TIER      │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
 │ TOTAL_MISMATCH        │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │

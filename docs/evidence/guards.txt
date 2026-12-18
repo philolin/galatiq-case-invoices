@@ -1,5 +1,5 @@
 $ offline python -m eval.guards
-# commit c3687fb · 2026-12-18T04:38:17Z · run by scripts/evidence.sh
+# commit e1a9c11 · 2026-12-18T05:38:03Z · run by scripts/evidence.sh
 
 EOF marker not found
 EOF marker not found
@@ -36,19 +36,19 @@ gold     dev wrong payments                                      0          0  o
 gold     dev decisions (no lower)                               20         20  ok
 gold     dev fields (no lower)                                 220        220  ok
 gold     dev tiers (no lower)                                   20         20  ok
-gold     dev flag_tp (no lower)                                 38         38  ok
+gold     dev flag_tp (no lower)                                 38         40  ok
 gold     dev flag_fp (no higher)                                 0          0  ok
 gold     heldout wrong payments                                  0          0  ok
 gold     heldout decisions (no lower)                           59         59  ok
 gold     heldout fields (no lower)                             628        628  ok
 gold     heldout tiers (no lower)                               59         59  ok
-gold     heldout flag_tp (no lower)                             86         86  ok
+gold     heldout flag_tp (no lower)                             86         89  ok
 gold     heldout flag_fp (no higher)                            17         17  ok
 gold     heldout2 wrong payments                                 0          0  ok
 gold     heldout2 decisions (no lower)                         118        118  ok
 gold     heldout2 fields (no lower)                            218        218  ok
 gold     heldout2 tiers (no lower)                             108        108  ok
-gold     heldout2 flag_tp (no lower)                            36         36  ok
+gold     heldout2 flag_tp (no lower)                            36         38  ok
 gold     heldout2 flag_fp (no higher)                            0          0  ok
 gold     realistic wrong payments                                0          0  ok
 gold     realistic decisions (no lower)                         12         12  ok
@@ -84,7 +84,7 @@ llm      dev replay misses (no more)                             0          0  o
 llm      realistic replay fields (no lower)                118/132    118/132  ok
 llm      realistic replay decisions (no lower)                  12         12  ok
 llm      realistic replay wrong payments                         0          0  ok
-llm      realistic replay requests (no more)                    13         13  ok
+llm      realistic replay requests (no more)                    13          9  ok
 llm      realistic replay misses (no more)                       0          0  ok
 llm      sealed replay fields (no lower)                   231/264    231/264  ok
 llm      sealed replay decisions (no lower)                     17         17  ok
@@ -94,7 +94,7 @@ llm      sealed replay misses (no more)                          0          0  o
 offline  default run exits 0                                     0          0  ok
 offline  network connections attempted                           0          0  ok
 offline  run log says LLM: off                                 yes        yes  ok
-runtime  118 invoices / CPU unit, median of 5 (<= 1.5x)      26.95      30.01  ok
+runtime  118 invoices / CPU unit, median of 5 (<= 1.5x)      26.95      30.18  ok
 money    transfers after one run = paid invoices                 4          4  ok
 money    new transfers on a second run                           0          0  ok
 money    new transfers for a renamed copy                        0          0  ok
