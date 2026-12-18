@@ -8,7 +8,8 @@ vendor list, and ends it in one of three states.
 - **Held** for a named team, with the one thing that team must check.
 - **Rejected**, when the invoice should never be paid.
 
-A person answers the held invoices on a review page, where they can pay or reject each one.
+A reviewer answers the held invoices on the same results page, paying or rejecting each one beside the original
+file.
 
 [![Demo: run the pipeline, open the results page, step through invoices beside the original files, and pay a held one](docs/demo/demo.gif)](docs/demo/demo.mp4)
 
@@ -20,11 +21,14 @@ You need Python 3.11 or newer. The first run installs into `.venv`, which needs 
 nothing touches the network and no API key is needed.
 
 ```bash
-./run.sh        # decide every invoice in data/invoices and open the results page
-./review.sh     # open the review page, where a person pays or rejects held invoices
+./run.sh
 ```
 
-`./run.sh path/to/folder` checks another folder. Running it twice pays nothing twice.
+This decides every invoice in `data/invoices`, then opens the results page in your browser at
+`http://127.0.0.1:8765`. Only this computer can reach the page. Press Ctrl-C in the terminal when you are done.
+
+`./run.sh path/to/folder` checks another folder. Running it again pays nothing twice. `NO_OPEN=1 ./run.sh` only
+writes a read-only copy of the page to `var/dashboard.html` and exits, which is how CI runs it.
 
 ## How it works
 
@@ -74,9 +78,9 @@ The results page lists every invoice in one table, with the stage where it stopp
 can filter it by outcome or team, or sort it by due date. Select a row to see that invoice beside the original file.
 Use **Next** and **Previous**, or the arrow keys, to go through the list one invoice at a time.
 
-On the review page (`./review.sh`), each held invoice has **Approve and pay** and **Reject** buttons. Both ask for a
-name and a reason, which go into the audit trail. Paying more than $25,000, or paying an invoice held for a security
-reason, needs a second person's name.
+Each held invoice has **Approve and pay** and **Reject** buttons on the same view. Both ask for a name and a reason,
+which go into the audit trail. Before paying, the page shows why the invoice was held, the amount and the payee.
+Paying more than $25,000, or paying an invoice held for a security reason, needs a second person's name.
 
 ## Options
 

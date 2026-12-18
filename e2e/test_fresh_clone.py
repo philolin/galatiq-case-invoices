@@ -271,3 +271,30 @@ def test_sample_invoices_match_the_hand_checked_gold(tmp_path, browser):
             open_card(page, file)
             page.screenshot(path=out / f"dashboard_{name}_card.png")
     page.close()
+
+
+def test_run_sh_ends_on_a_page_where_a_held_invoice_is_paid(tmp_path, browser):
+    """Without NO_OPEN, the one command serves the results page, and a reviewer pays a held invoice there."""
+    clone = fresh_clone(tmp_path)
+    env = {k: v for k, v in os.environ.items() if k not in KEYS and k != "NO_OPEN"} | {"PORT": "0", "BROWSER": "true"}
+    run = subprocess.Popen(["./run.sh"], cwd=clone, env=env, stdout=subprocess.PIPE, text=True)
+    try:
+        assert run.stdout is not None
+        url = next(line.split(": ", 1)[1].strip() for line in run.stdout if line.startswith("Results page: http"))
+        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        page.goto(url)
+        card = open_card(page, "invoice_1010.txt")
+        form = card.get_by_test_id("resolve-form")
+        form.get_by_test_id("by").fill("A. Reviewer")
+        form.get_by_test_id("note").fill("Rush order confirmed")
+        form.get_by_test_id("approve").click()
+        expect(page.get_by_test_id("confirm-amount")).to_have_text("$7,185.00")
+        page.get_by_test_id("confirm-pay").click()
+        expect(page.locator(".inv[data-file='invoice_1010.txt']").get_by_test_id("decision")).to_have_text(
+            "Paid after review"
+        )
+        page.close()
+    finally:
+        run.terminate()
+        run.wait()
+    assert len(bank_transfers(clone)) == 5  # the four paid by the run, and this one

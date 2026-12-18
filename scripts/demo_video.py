@@ -1,4 +1,4 @@
-"""Record the README demo: run the pipeline on a fresh clone, walk the results page and the review page in Chromium,
+"""Record the README demo: run ./run.sh on a fresh clone, walk the page it serves in Chromium, pay one held invoice,
 and write docs/demo/demo.mp4 and docs/demo/demo.gif.
 
   python scripts/demo_video.py            needs ffmpeg with libx264, and Playwright's Chromium
@@ -15,7 +15,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 from playwright.sync_api import Page, sync_playwright
@@ -99,16 +98,22 @@ def main() -> None:
         clone, frames = Path(tmp) / "clone", Path(tmp) / "frames"
         frames.mkdir()
         subprocess.run(["git", "clone", "--quiet", str(ROOT), str(clone)], check=True)
-        env = {**os.environ, "NO_OPEN": "1", "COLUMNS": "140"}
+        # BROWSER=true: the page run.sh opens goes to the recording browser, not a window on this machine
+        env = {**os.environ, "COLUMNS": "140", "PORT": str(PORT), "BROWSER": "true"}
+        env.pop("NO_OPEN", None)
         env.pop("GEMINI_API_KEY", None)
         env.pop("XAI_API_KEY", None)
-        run = subprocess.run(["./run.sh"], cwd=clone, env=env, capture_output=True, text=True, check=True)
-        out = run.stdout.replace("Setting up (first run only)…\n", "").replace(str(clone), "~/galatiq-case-invoices")
-        server = subprocess.Popen(
-            [str(clone / ".venv/bin/python"), "dashboard.py", "--serve", "--no-open", "--port", str(PORT)], cwd=clone
-        )
+        server = subprocess.Popen(["./run.sh"], cwd=clone, env=env, stdout=subprocess.PIPE, text=True)
         try:
-            time.sleep(2)
+            assert server.stdout is not None
+            lines = []
+            while not lines or "Ctrl-C" not in lines[-1]:
+                line = server.stdout.readline()
+                if not line:
+                    sys.exit("./run.sh ended before it served the results page:\n" + "".join(lines))
+                lines.append(line)
+            out = "".join(lines).replace("Setting up (first run only)…\n", "")
+            url = f"http://127.0.0.1:{PORT}/"
             with sync_playwright() as p:
                 # full Chromium, not the headless shell: it has the built-in PDF viewer
                 browser = p.chromium.launch(channel="chromium", executable_path=os.environ.get("CHROMIUM_PATH") or None)
@@ -118,9 +123,9 @@ def main() -> None:
                 page.set_content(TERMINAL.format(out=""))
                 reel.shot("One command checks every invoice in the folder", 2.5)
                 page.set_content(TERMINAL.format(out=html.escape(out)))
-                reel.shot("Each invoice is read, validated, approved by amount, and paid, held or rejected", 6)
+                reel.shot("Each invoice is read, validated, approved by amount, and paid, held or rejected", 6.5)
 
-                page.goto((clone / "var/dashboard.html").as_uri())
+                page.goto(url)
                 reel.shot("The results page: 4 paid, 10 held for a person, 6 rejected", 4)
                 page.get_by_test_id("queue").scroll_into_view_if_needed()
                 page.evaluate("window.scrollBy(0, -130)")
@@ -150,13 +155,13 @@ def main() -> None:
                 page.wait_for_timeout(600)
                 reel.shot("Rejected: SuperGizmo and MegaSprocket are unknown items", 4)
 
-                page.goto(f"http://127.0.0.1:{PORT}/")
+                page.goto(url)
                 open_card(page, "invoice_1010.txt")
                 form = page.locator(".inv[data-file='invoice_1010.txt']").get_by_test_id("resolve-form")
                 form.get_by_test_id("by").fill("Dana Ortiz")
                 form.get_by_test_id("note").fill("Rush order confirmed with Purchasing, PO 4471.")
                 form.scroll_into_view_if_needed()
-                reel.shot("On the review page, a person answers a held invoice with a name and a reason", 5)
+                reel.shot("On the same page, a reviewer approves or rejects it, with a name and a reason", 5.5)
                 form.get_by_test_id("approve").click()
                 page.wait_for_load_state()
                 reel.shot("Before paying, it shows why it was held, the amount and the payee", 4.5)

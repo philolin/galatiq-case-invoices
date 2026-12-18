@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# One command: install, check every invoice in data/invoices, and open the results page.
+# One command: install, check every invoice in data/invoices, and open the results page, where a person
+# approves and pays, or rejects, each held invoice. Ctrl-C closes the page.
 #
 #   ./run.sh                      everything in data/invoices
 #   ./run.sh path/to/folder       another folder (or a single file)
-#   NO_OPEN=1 ./run.sh            do not open a browser (CI, servers)
+#   NO_OPEN=1 ./run.sh            write var/dashboard.html and exit, with no browser and no page to answer on (CI)
+#   PORT=9000 ./run.sh            serve the page on another port (default 8765)
 #
 # Installs into .venv the first time (needs the internet once, for pip). After that, nothing here
 # touches the network: invoices are read and decided by rules on this machine, with no API key.
@@ -32,14 +34,10 @@ fi
 mkdir -p var
 COLUMNS="${COLUMNS:-140}" .venv/bin/python main.py --invoice_path="$INVOICES" --summary-only | tee var/run.log
 .venv/bin/python dashboard.py --batch var/last_batch.json --export var/dashboard.html > /dev/null
-page="$(pwd)/var/dashboard.html"
 echo
-echo "Results page: $page"
-
-if [ -z "${NO_OPEN:-}" ]; then
-  if command -v open > /dev/null 2>&1; then open "$page"
-  elif command -v xdg-open > /dev/null 2>&1; then xdg-open "$page" > /dev/null 2>&1 &
-  elif command -v wslview > /dev/null 2>&1; then wslview "$page"
-  else echo "Open that file in any web browser."
-  fi
+if [ -n "${NO_OPEN:-}" ]; then
+  echo "Results page: $(pwd)/var/dashboard.html"
+  exit 0
 fi
+# The page only this computer can reach, with Approve and Reject on each held invoice. Ctrl-C closes it.
+exec .venv/bin/python dashboard.py --serve --port "${PORT:-8765}"

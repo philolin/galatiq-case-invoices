@@ -1,9 +1,10 @@
 """Write the results dashboard: one static HTML page that shows every invoice's decision, the reason,
 and what a person does next. It reads the ledger only, needs no server, and loads nothing from the internet.
 
-  python dashboard.py                      write var/dashboard.html
+  python dashboard.py                      write var/dashboard.html, a read-only copy
   python dashboard.py --export out.html    write it somewhere else
   python dashboard.py --serve              the same page on 127.0.0.1, where a person pays or rejects held invoices
+                                           (./run.sh ends by starting this)
 """
 
 from __future__ import annotations
@@ -46,7 +47,6 @@ from invoice_agents.store import Ledger, LedgerBusy
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_PORT = 8765
-REVIEW_URL = f"http://127.0.0.1:{DEFAULT_PORT}"
 SEVERITY_WORDS = {Severity.BLOCK: "Stops payment", Severity.REVIEW: "Needs a person", Severity.INFO: "Note"}
 
 # Display order is the order of urgency: what needs a person first.
@@ -55,7 +55,7 @@ DECISIONS = {
         "Held for review",
         "warn",
         "Nothing was paid, and the system never pays a held invoice by itself. Each card says which team acts next. "
-        "When that is done, a person answers it on the review page: pay it, or reject it.",
+        "When that is done, a person answers it on this page: pay it, or reject it.",
     ),
     "answered": (
         "Answered by a person",
@@ -551,8 +551,8 @@ def _actions(r, res: dict, live: Live | None) -> str:
     """What a person can do about a held invoice: the form on the served page, how to reach it on the static one."""
     if live is None:
         return (
-            "<div class='howto' data-testid='howto'>To pay or reject this invoice, open the review page: run "
-            f"<span class='mono'>./review.sh</span> and go to <span class='mono'>{REVIEW_URL}</span>.</div>"
+            "<div class='howto' data-testid='howto'>This copy of the page is read-only. To pay or reject this "
+            "invoice, run <span class='mono'>./run.sh</span>: the page it opens has Approve and Reject buttons.</div>"
         )
     inv = res.get("invoice") or {}
     pay_ok = bool(res.get("vendor_id")) and inv.get("total") not in (None, "")
@@ -881,7 +881,7 @@ def make_handler(state: Path, token: str, port: int) -> type[BaseHTTPRequestHand
 
         def _answer(self, ledger: Ledger, form: dict[str, str]) -> tuple[int, bytes, dict[str, str]]:
             trace, by, note = form.get("trace", ""), form.get("by", ""), form.get("note", "")
-            back = "<p><a href='/'>Back to the review page</a></p>"
+            back = "<p><a href='/'>Back to the results page</a></p>"
             try:
                 action = Action(form.get("action", ""))
                 if action is Action.PAY and form.get("confirmed") != "1":
@@ -902,7 +902,8 @@ def make_handler(state: Path, token: str, port: int) -> type[BaseHTTPRequestHand
 
 
 def serve(state: Path, port: int = DEFAULT_PORT, open_browser: bool = True) -> ThreadingHTTPServer:
-    """Start the review page on 127.0.0.1 (not reachable from other machines). Returns the running server."""
+    """Serve the results page, with Approve and Reject on held invoices, on 127.0.0.1 (not reachable from other
+    machines). Returns the running server."""
     token = secrets.token_urlsafe(24)
     server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(state, token, port))
     if port == 0:  # an ephemeral port is only known once bound
@@ -926,8 +927,16 @@ def main() -> None:
     if not args.state.exists():
         raise SystemExit(f"{args.state} not found. Run: python main.py --invoice_path=data/invoices")
     if args.serve:
-        server = serve(args.state, args.port, open_browser=not (args.no_open or os.environ.get("NO_OPEN")))
-        print(f"Review page: http://127.0.0.1:{server.server_address[1]}/  (Ctrl-C to stop)", flush=True)
+        browse = not (args.no_open or os.environ.get("NO_OPEN"))
+        try:
+            server = serve(args.state, args.port, browse)
+        except OSError:  # the port is taken, often by this page from an earlier run: use any free one
+            server = serve(args.state, 0, browse)
+        print(
+            f"Results page: http://127.0.0.1:{server.server_address[1]}/\n"
+            "Approve and pay, or reject, each held invoice there. Press Ctrl-C here when you are done.",
+            flush=True,
+        )
         try:
             server.serve_forever()
         except KeyboardInterrupt:
