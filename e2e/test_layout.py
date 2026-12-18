@@ -13,6 +13,9 @@ from seed_inventory import seed
 
 INVOICES = Path(__file__).resolve().parents[1] / "data" / "invoices"
 WIDTHS = (1280, 1366, 1440, 390)
+# The page asks for system-ui; a machine without it falls back to whatever it has. DejaVu Sans is the wide fallback on
+# Ubuntu CI runners, where the table once overflowed while it fit locally.
+FONTS = (None, "DejaVu Sans")
 
 
 @pytest.fixture(scope="module")
@@ -24,10 +27,12 @@ def page_html(tmp_path_factory) -> str:
     return dashboard.render(ledger, None, live=dashboard.Live("t", None))
 
 
+@pytest.mark.parametrize("font", FONTS)
 @pytest.mark.parametrize("width", WIDTHS)
-def test_the_page_is_exactly_as_wide_as_the_screen(page_html, tmp_path, width):
+def test_the_page_is_exactly_as_wide_as_the_screen(page_html, tmp_path, width, font):
     html = tmp_path / "page.html"
-    html.write_text(page_html)
+    forced = f"<style>body{{font-family:'{font}' !important}}</style></head>" if font else "</head>"
+    html.write_text(page_html.replace("</head>", forced, 1))
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
         page = browser.new_page(viewport={"width": width, "height": 900})
