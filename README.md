@@ -23,7 +23,9 @@ held ones, on a review page that pays or rejects each with their name and a note
 | Fraud and double payments | look-alike vendors, a changed payee, text telling the system to approve, copies and renumbered copies are held or rejected; bank faults and a killed run never pay twice | [chaos run](docs/evidence/chaos.txt), [traps](eval/traps.py) |
 
 **What it does not claim.** The samples are small, and the brief gives no handling times, so no dollar saving is
-measured. Invoices in layouts the rules reader has not seen are read less well. On 24 realistic invoices written by
+measured. As a labelled assumption only: if the brief's $2M a year scales with the invoices a person handles, then
+deciding 10 of the 20 samples with no person would remove about half of that handling, roughly $1M a year, and the
+held half still needs a person but arrives with the problem and the team named. Invoices in layouts the rules reader has not seen are read less well. On 24 realistic invoices written by
 someone who never saw the code and scored once before anyone tuned for them, it decided 13 correctly with rules only
 and 15 with Gemini filling gaps, with no wrong payment either way. Today those numbers are 13 and 17: the misses are
 payable invoices held for a person (9 and 6) and should-reject invoices held instead (2 and 1)
@@ -72,13 +74,13 @@ flowchart LR
    agents read the document itself, not only the extracted fields, and the approver reconsiders on disagreement.
    An objection, no agreement, a failed call or a missing recording sends the invoice to a person. Only the rules
    reject.
+5. **Pay once.** One idempotency key per vendor and invoice number. Each run first settles any payment the bank has not
+   confirmed, so a crash, a lost bank answer, a rerun or a double click never pays twice.
 6. **Suggest, never decide, on held invoices.** With an LLM on, an advisor agent reads each held invoice and suggests
    pay, reject or keep holding, quoting the document or the lookups. The card shows it as a suggestion, not a person's
    review, and the invoice stays held until a person answers. Code refuses a "pay" suggestion unless every finding is
    shown to be a misreading. On 55 held invoices it agrees with the expected answer 51 times (always "keep holding"
    would agree 48 times) and never suggests paying one a person must not pay ([output](docs/evidence/advisor.txt)).
-5. **Pay once.** One idempotency key per vendor and invoice number. Each run first settles any payment the bank has not
-   confirmed, so a crash, a lost bank answer, a rerun or a double click never pays twice.
 
 ## Answering held invoices
 

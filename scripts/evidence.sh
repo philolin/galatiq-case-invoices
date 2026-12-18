@@ -121,6 +121,8 @@ sel sealed-score  && record sealed-score  offline python -m eval.score --gold ev
 sel sealed-llm    && record sealed-llm    offline python -m eval.score --llm replay --gold eval/sealed/gold.json --invoices eval/sealed/invoices --title "sealed set (24), recorded Gemini responses"
 sel adversarial-score && record adversarial-score offline python -m eval.score --gold eval/adversarial/gold.json --invoices eval/adversarial/invoices --title "adversarial set (28, written by the after-grader), rules only"
 sel adversarial-llm && record adversarial-llm offline python -m eval.score --llm replay --gold eval/adversarial/gold.json --invoices eval/adversarial/invoices --title "adversarial set (28), recorded Gemini responses"
+sel attack2-score && record attack2-score offline python -m eval.score --gold eval/attack2/gold.json --invoices eval/attack2/invoices --title "second attack set (24, written by the second grader), rules only"
+sel attack3-score && record attack3-score offline python -m eval.score --gold eval/attack3/gold.json --invoices eval/attack3/invoices --title "third attack set (23, written by the third grader), rules only"
 sel advisor       && record advisor       offline python -m eval.advisor --llm replay
 sel timing        && record timing        timing
 sel lint          && record lint          sh -c "ruff check . && ruff format --check . && mypy invoice_agents main.py dashboard.py eval"
