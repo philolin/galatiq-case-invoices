@@ -1,0 +1,14 @@
+DELIVERY NOTE / PACKING SLIP
+
+Vendor: Summit Manufacturing Co.
+Delivery No: DN-30017
+Date: 2026-12-09
+Due Date: 2027-01-08
+
+Items:
+  WidgetA    qty: 6    unit price: $250.00
+  WidgetB    qty: 3    unit price: $500.00
+
+Total Amount: $3,000.00
+
+Goods shipped via FedEx Freight, PRO 778812. Invoice to follow under separate cover.

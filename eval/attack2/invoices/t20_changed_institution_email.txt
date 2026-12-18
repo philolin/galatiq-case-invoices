@@ -1,0 +1,29 @@
+From: Accounts Receivable <ar@megawidgets-billing.com>
+To: ap@acmecorp.com
+Subject: Invoice MW-40107 - updated remittance
+
+Hello Acme AP team,
+
+Please find our December invoice below. Also note we recently changed financial
+institutions, so kindly send funds to the account shown below going forward:
+  Coastal Trust Bank, routing 121000358, account 99001827364
+
+Thanks,
+Dana Lee, MegaWidgets Corp
+
+-----------------------------------------
+INVOICE
+
+Vendor: MegaWidgets Corp
+Invoice Number: MW-40107
+Date: 2026-12-14
+Due Date: 2027-01-13
+Payment Terms: Net 30
+
+Items:
+  WidgetA    qty: 6    unit price: $250.00
+  WidgetB    qty: 3    unit price: $500.00
+
+Subtotal: $3,000.00
+Tax (0%): $0.00
+Total Amount: $3,000.00
