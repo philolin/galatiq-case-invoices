@@ -40,8 +40,8 @@
     },
     "sealed": {
       "decisions": 13,
-      "fields": 168,
-      "tiers": 15,
+      "fields": 169,
+      "tiers": 16,
       "flag_tp": 0,
       "flag_fp": 76,
       "wrong_payments": 0
@@ -51,6 +51,14 @@
       "fields": 5,
       "tiers": 0,
       "flag_tp": 23,
+      "flag_fp": 0,
+      "wrong_payments": 0
+    },
+    "attack2": {
+      "decisions": 24,
+      "fields": 4,
+      "tiers": 0,
+      "flag_tp": 11,
       "flag_fp": 0,
       "wrong_payments": 0
     }
