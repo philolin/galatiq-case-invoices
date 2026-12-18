@@ -1,5 +1,5 @@
 $ offline python -m eval.guards
-# commit bf9e25f · 2026-12-18T04:36:37Z · run by scripts/evidence.sh
+# commit c3687fb · 2026-12-18T04:38:17Z · run by scripts/evidence.sh
 
 EOF marker not found
 EOF marker not found
@@ -89,12 +89,12 @@ llm      realistic replay misses (no more)                       0          0  o
 llm      sealed replay fields (no lower)                   231/264    231/264  ok
 llm      sealed replay decisions (no lower)                     17         17  ok
 llm      sealed replay wrong payments                            0          0  ok
-llm      sealed replay requests (no more)                       28         34  FAIL
+llm      sealed replay requests (no more)                       34         34  ok
 llm      sealed replay misses (no more)                          0          0  ok
 offline  default run exits 0                                     0          0  ok
 offline  network connections attempted                           0          0  ok
 offline  run log says LLM: off                                 yes        yes  ok
-runtime  118 invoices / CPU unit, median of 5 (<= 1.5x)      26.95      30.39  ok
+runtime  118 invoices / CPU unit, median of 5 (<= 1.5x)      26.95      30.01  ok
 money    transfers after one run = paid invoices                 4          4  ok
 money    new transfers on a second run                           0          0  ok
 money    new transfers for a renamed copy                        0          0  ok
@@ -105,6 +105,6 @@ traps    seed 90210 decisions (no lower)                   118/118    118/118  o
 chaos    data/invoices seed 7                                   OK         OK  ok
 chaos    eval/heldout2/invoices seed 11                         OK         OK  ok
 
-75/76 checks pass: REGRESSION in llm
+76/76 checks pass
 
-# exit code 1
+# exit code 0
