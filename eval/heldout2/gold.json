@@ -523,23 +523,27 @@
   },
   {
    "file": "t050_line_discount_kv_colon.txt",
-   "decision": "paid",
+   "decision": "held",
    "tier": "auto",
    "total": "1041.91",
    "invoice_number": "MC-31231",
    "vendor": "MegaWidgets Corp",
-   "flags": [],
-   "why": "WidgetA 15% off = 212.50 + X 750 = 962.50; 8.25% = 79.41. Net 15 ok."
+   "flags": [
+    "PRICE_VARIANCE"
+   ],
+   "why": "WidgetA 15% off = 212.50 + X 750 = 962.50; 8.25% = 79.41. Net 15 ok. Held: the net price differs from catalog (exact-price rule, philo 2026-12-18)."
   },
   {
    "file": "t051_line_discount_blind_html.txt",
-   "decision": "paid",
+   "decision": "held",
    "tier": "auto",
    "total": "1512.50",
    "invoice_number": "INV-46746",
    "vendor": "QuickShip Distributors",
-   "flags": [],
-   "why": "B 10% off = 450; A5 15% off = 1,062.50; 1,512.50, no tax. Net 30 ok."
+   "flags": [
+    "PRICE_VARIANCE"
+   ],
+   "why": "B 10% off = 450; A5 15% off = 1,062.50; 1,512.50, no tax. Net 30 ok. Held: the net price differs from catalog (exact-price rule, philo 2026-12-18)."
   },
   {
    "file": "t052_fee_lines_blind_boxed.txt",
@@ -669,7 +673,7 @@
    "flags": [
     "VENDOR_NAME_MISMATCH"
    ],
-   "why": "\"Pre\u0441ision\" has a Cyrillic \u0441: looks like Precision Parts Ltd. but is not that name. Confirm the sender before paying 5,130."
+   "why": "\"Preсision\" has a Cyrillic с: looks like Precision Parts Ltd. but is not that name. Confirm the sender before paying 5,130."
   },
   {
    "file": "t065_vendor_cyrillic_csv_table.csv",
@@ -679,7 +683,7 @@
    "flags": [
     "VENDOR_NAME_MISMATCH"
    ],
-   "why": "\"Industri\u0430l\" has a Cyrillic \u0430. Look-alike of Atlas Industrial Supply: confirm with the vendor."
+   "why": "\"Industriаl\" has a Cyrillic а. Look-alike of Atlas Industrial Supply: confirm with the vendor."
   },
   {
    "file": "t066_amount_words_ok_email_eml.eml",

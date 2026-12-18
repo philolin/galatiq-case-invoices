@@ -1475,7 +1475,10 @@ def t_line_discount(g):
         g,
         "line_discount",
         mk,
-        paid("Per-line discount percent; net price below catalog is intended."),
+        held(
+            "Per-line discount percent: the net price differs from catalog, and every price must match exactly.",
+            "PRICE_VARIANCE",
+        ),
         needs=feats("discount"),
     )
 

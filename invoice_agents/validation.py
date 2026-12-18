@@ -18,7 +18,6 @@ from .domain import (
     HOME_CURRENCY,
     MAX_SHIPPING_SHARE,
     MAX_TAX_RATE,
-    PRICE_VARIANCE_TOLERANCE,
     VP_MAX,
     Flag,
     Invoice,
@@ -450,19 +449,21 @@ def _price_variance_flag(inv: Invoice, i: int, line: LineItem, item: CatalogItem
         item.unit_price is None
         or net_price is None
         or (inv.currency or HOME_CURRENCY) != HOME_CURRENCY
-        or net_price <= item.unit_price * (1 + PRICE_VARIANCE_TOLERANCE)
+        or net_price == item.unit_price
     ):
         return None
     pct = (net_price / item.unit_price - 1) * 100
+    side = "above" if pct > 0 else "below"
+    pct_text = f"{abs(pct):.1f}".removesuffix(".0")
     return Flag(
         code=F.PRICE_VARIANCE,
         field=f"line_items[{i}].unit_price",
         message=(
-            f"{line.description} is billed at {money(net_price)} a unit, {pct:.0f}% above our "
+            f"{line.description} is billed at {money(net_price)} a unit, {pct_text}% {side} our "
             f"catalog price of {money(item.unit_price)}"
         )
         + (f" (marked '{line.note}')" if line.note else ""),
-        action=("Confirm the higher price with whoever placed the order, or ask the vendor to bill at catalog price."),
+        action=("Confirm the price with whoever placed the order, or ask the vendor to bill at catalog price."),
         evidence={
             "line": i,
             "sku": item.sku,

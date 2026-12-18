@@ -16,7 +16,6 @@ from pydantic import BaseModel, Field
 CENT = Decimal("0.01")
 AUTO_APPROVE_BELOW = Decimal("5000")
 VP_MAX = Decimal("25000")
-PRICE_VARIANCE_TOLERANCE = Decimal("0.10")
 DUE_DATE_GRACE_DAYS = 3
 HOME_CURRENCY = "USD"
 

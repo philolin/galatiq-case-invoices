@@ -540,3 +540,10 @@ wants those held. Attack3 is 23/23 rules only and with replay; fresh seed 7023, 
 
 **Sealed replay request ceiling.** philo chose (2026-12-18) to raise the guard's sealed ceiling from 28 to 34: six
 more recorded requests bought 2 more correct sealed decisions and 8 more correct fields. Replay costs no API calls.
+
+**Exact prices (philo, 2026-12-18).** The brief has no price rule; the 10% tolerance was ours. philo asked that
+prices match the catalog exactly and that checks stay deterministic. PRICE_VARIANCE now fires on any difference in the
+net unit price, above or below. No dev decision changes; 1013.json and 1013.pdf gain the flag (their "Volume discount"
+lines). philo approved updating the answers that follow: heldout h03 and h04 (5% price bumps) and heldout2 t050 and
+t051 (line discounts) go from paid to held, the trap generator's line-discount trap and the mutator's small price bump
+now expect PRICE_VARIANCE, and hand-check.md lists the flag on both 1013 rows.

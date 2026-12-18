@@ -107,7 +107,7 @@ def m_clean(c, rng):
 def m_price_bump_small(c, rng):
     line = rng.choice(c.fields["lines"])
     line[2] = (line[2] * Decimal("1.05")).quantize(CENT)
-    return set()
+    return {"PRICE_VARIANCE"}
 
 
 def m_price_premium(c, rng):
