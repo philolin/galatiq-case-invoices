@@ -116,7 +116,7 @@ def _process(console: Console, ledger: Ledger, args: argparse.Namespace) -> int:
             f"can. Fix it with [bold]python seed_inventory.py[/bold] (or delete {args.inventory.name} and run again), "
             "then run this again: held-for-this-reason invoices are decided afresh."
         )
-    pipeline = Pipeline(reference, ledger, llm)
+    pipeline = Pipeline(reference, ledger, llm, advise=llm is not None)  # held invoices get an AI suggestion
     paths = collect(args.invoice_path)
     if not args.json:
         mode = llm.label if llm else "off (rules only: deterministic extraction and approval)"

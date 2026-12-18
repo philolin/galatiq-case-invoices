@@ -82,6 +82,9 @@ class RunResult(BaseModel):
     llm: str = "off"
     notes: list[str] = []
     error: str | None = None
+    suggestion: agents.Suggestion | None = Field(
+        default=None, description="For a held invoice, the AI advisor's suggestion to the person who resolves it"
+    )
     decided_earlier: bool = Field(
         default=False,
         description="These exact bytes under this file name were decided by an earlier run; nothing was redone",
@@ -100,6 +103,7 @@ class Pipeline:
     llm: LLM | None = None
     notes: list[str] = field(default_factory=list)
     today: date = field(default_factory=date.today)
+    advise: bool = False  # ask the AI advisor how a person might resolve each held invoice (needs an LLM)
 
     def decide(self, paths: list[Path]) -> Iterator[RunResult]:
         """Decide every file, holding the ledger for the whole batch. Payments an earlier run left unconfirmed are
@@ -192,9 +196,35 @@ class Pipeline:
                 ],
                 next_steps=[Step(who=Team.AP, what="Process this invoice by hand and report the error to IT.")],
             )
+        if self.advise and self.llm and result.outcome is Outcome.HELD and doc and result.invoice and not result.error:
+            result.suggestion = self._advise(self.llm, result, doc.text, audit)
         result.notes = self.notes
         self._finish(result, audit)
         return result
+
+    def _advise(self, llm: LLM, r: RunResult, text: str, audit) -> agents.Suggestion | None:
+        """The outcome is already final. The advisor's answer is only shown to the person and audited."""
+        assert r.invoice is not None, "only a read invoice is advised on"
+        brief = {
+            "invoice": r.invoice.model_dump(mode="json", exclude={"confidence", "unparsed", "corrections"}),
+            "tier": r.tier,
+            "held_because": [
+                {"check": f.code.value, "finding": f.message, "action": f.action}
+                for f in r.flags
+                if f.severity in (Severity.REVIEW, Severity.BLOCK)
+            ],
+            "notes": [f.message for f in r.flags if f.severity not in (Severity.REVIEW, Severity.BLOCK)],
+        }
+        try:
+            s = agents.run_advisor(llm, brief, text, self.ref, self.ledger, r.trace_id)
+        except Exception as e:  # the suggestion is optional; a failure here must never touch the decision
+            self.notes.append(f"No AI suggestion: the advisor failed ({type(e).__name__}).")
+            self._safe_audit(audit, "advise", "ai-advisor", "failed", {"error": repr(e)})
+            return None
+        self._safe_audit(
+            audit, "advise", f"ai-advisor:{s.by}", f"suggests {s.action}", {"suggestion_only": True, **s.model_dump()}
+        )
+        return s
 
     @staticmethod
     def _safe_audit(audit, *args) -> None:

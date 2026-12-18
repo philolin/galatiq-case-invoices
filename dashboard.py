@@ -24,11 +24,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
+from invoice_agents.agents import Suggestion
 from invoice_agents.domain import SEVERITY, FlagCode, Severity
 from invoice_agents.domain import money as _money
 from invoice_agents.orchestrator import RunResult
 from invoice_agents.progress import STEPS, Progress, Step, StepState, progress
-from invoice_agents.render import SHORT
+from invoice_agents.render import SHORT, suggestion_words
 from invoice_agents.resolve import (
     Action,
     AlreadyResolved,
@@ -630,11 +631,19 @@ def _card(
         f"<dt>Due</dt><dd data-testid='due'>{e(_due_words(res, today, waiting))}</dd>"
         + (f"<dt>Also found</dt><dd><ul>{''.join(f'<li>{e(x)}</li>' for x in also)}</ul></dd>" if also else "")
         + (_answer_rows(answer) if answer else f"<dt>Next step</dt><dd><ol data-testid='next'>{_steps(res)}</ol></dd>")
+        + (_suggestion(res) if waiting else "")
         + (f"<dt>Good to know</dt><dd>{e(' '.join(notes))}</dd>" if notes else "")
         + "".join(f"<dt>See also</dt><dd>{e(f)} is {kind} of this invoice and is {o}.</dd>" for f, kind, o in later)
         + f"</dl>{_actions(r, res, live) if r['outcome'] == 'held' and not answer else ''}"
         f"<div class='file'>File {e(r['file'])}</div>{_details(ledger, r, res)}</article>"
     )
+
+
+def _suggestion(res: dict) -> str:
+    if not res.get("suggestion"):
+        return ""
+    words = suggestion_words(Suggestion.model_validate(res["suggestion"]))
+    return f"<dt>AI suggestion</dt><dd data-testid='suggestion'>{e(words)}</dd>"
 
 
 def _copy_card(ledger: Ledger, r, res: dict, p: Progress, answers: dict) -> str:

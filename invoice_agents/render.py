@@ -10,6 +10,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from .agents import Suggestion
 from .domain import FlagCode, Outcome, Severity, Verdict, gate
 from .domain import money as _money
 from .orchestrator import RunResult
@@ -109,6 +110,8 @@ def card(r: RunResult) -> Panel:
             f"{p['status']} · {money(p['amount'], p['currency'])} to {p['payee']} · transfer {p['transfer_id']} · "
             f"idempotency key {p['idempotency_key'][:12]}…",
         )
+    if r.suggestion:
+        rows.add_row("AI suggestion", Text(suggestion_words(r.suggestion), style="cyan"))
     for note in r.notes:
         rows.add_row("Note", Text(note, style="dim"))
     if r.error:
@@ -123,6 +126,18 @@ def card(r: RunResult) -> Panel:
         subtitle_align="left",
         border_style=color,
         padding=(0, 1),
+    )
+
+
+SUGGESTED = {"pay": "pay it", "reject": "reject it", "keep_holding": "keep it held"}
+
+
+def suggestion_words(s: Suggestion) -> str:
+    """The advisor's suggestion in one line, labelled so it is never read as a person's review."""
+    quotes = "; ".join(f"“{c.quote}” ({c.source})" for c in s.evidence)
+    return (
+        f"Suggestion from the AI advisor ({s.by}), not a person's review: {SUGGESTED[s.action]}. {s.rationale} "
+        f"Before confirming: {s.next_step}" + (f" Evidence: {quotes}." if quotes else "")
     )
 
 
