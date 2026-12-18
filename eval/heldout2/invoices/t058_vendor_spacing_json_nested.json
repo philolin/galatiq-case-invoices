@@ -1,0 +1,43 @@
+{
+  "document": {
+    "type": "invoice",
+    "id": "INV65514",
+    "issued": "2026-03-23",
+    "due": "2026-05-07",
+    "terms": "Net 45"
+  },
+  "parties": {
+    "seller": {
+      "name": "Consolidated  Materials Group",
+      "address": "77 Quarry St, Columbus, OH 43215"
+    },
+    "buyer": {
+      "name": "Acme Corp"
+    }
+  },
+  "order": {
+    "currency": "USD",
+    "items": [
+      {
+        "desc": "WidgetB",
+        "qty": 4,
+        "price": 500.0,
+        "net": 2000.0
+      },
+      {
+        "desc": "WidgetA",
+        "qty": 3,
+        "price": 250.0,
+        "net": 750.0
+      }
+    ]
+  },
+  "amounts": {
+    "net": 2750.0,
+    "tax": {
+      "rate_percent": 0.0,
+      "amount": 0.0
+    },
+    "gross": 2750.0
+  }
+}

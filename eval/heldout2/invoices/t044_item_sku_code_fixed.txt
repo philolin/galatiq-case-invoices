@@ -1,0 +1,17 @@
+INVOICE
+
+SUPPLIER  : Reliable Components Inc.
+INVOICE NUMBER: INV67743
+DATE      : 2026-03-11
+DUE       : 2026-05-10
+TERMS     : Net 60
+
+ITEM                      QTY   UNIT PRICE        AMOUNT
+--------------------------------------------------------
+WA-100                      3       250.00        750.00
+GX-300                      3       750.00      2,250.00
+WB-200                      3       500.00      1,500.00
+--------------------------------------------------------
+                                 SUB-TOTAL      4,500.00
+                                  TAX (0%)          0.00
+                                   BALANCE      4,500.00

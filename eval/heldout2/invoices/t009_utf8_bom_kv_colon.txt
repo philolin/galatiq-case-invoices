@@ -1,0 +1,19 @@
+﻿TAX INVOICE
+
+From: QuickShip Distributors
+Address: 9 Depot Circle, Louisville, KY 40213
+Bill To: Acme Corp
+Invoice Number: 2026-34853
+Date: Apr 4, 2026
+Payment Due: May 4, 2026
+Payment Terms: Net 30
+Currency: USD
+
+Items:
+  WidgetA    qty: 2    unit price: $250.00    amount: $500.00
+  WidgetB    qty: 3    unit price: $500.00    amount: $1,500.00
+  GadgetX    qty: 3    unit price: $750.00    amount: $2,250.00
+
+Sub-total: $4,250.00
+Tax (0%): $0.00
+Balance: $4,250.00

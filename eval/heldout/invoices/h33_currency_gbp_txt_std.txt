@@ -1,0 +1,18 @@
+INVOICE
+
+Vendor: Widgets Inc.
+Invoice Number: INV-7133
+Date: 2026-04-03
+Due Date: 2026-04-20
+Currency: GBP
+
+Item                Qty     Unit Price      Amount
+--------------------------------------------------
+WidgetA               10      GBP 250.00      GBP 2,500.00
+WidgetB               5       GBP 500.00      GBP 2,500.00
+--------------------------------------------------
+Subtotal: GBP 5,000.00
+Tax (0%): GBP 0.00
+Total: GBP 5,000.00
+
+Payment Terms: Net 15

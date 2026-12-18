@@ -1,0 +1,9 @@
+Atlas Industrial Supply
+Transaction Detail by Customer
+"March 16, 2026"
+
+,Type,Date,Num,Customer,Memo,Item,Qty,Sales Price,Amount,Terms,Due Date
+,Invoice,03/16/2026,AIS-10442,Acme Corp,Plant 2 restock,WA-100 (WidgetA),12,250.00,"3,000.00",Net 30,04/15/2026
+,Invoice,03/16/2026,AIS-10442,Acme Corp,,GX-300 (GadgetX),2,750.00,"1,500.00",Net 30,04/15/2026
+,Invoice,03/16/2026,AIS-10442,Acme Corp,Freight,Freight,1,85.00,85.00,Net 30,04/15/2026
+Total AIS-10442,,,,,,,,,"4,585.00",,

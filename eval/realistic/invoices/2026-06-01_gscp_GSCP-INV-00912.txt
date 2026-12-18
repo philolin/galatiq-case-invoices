@@ -1,0 +1,16 @@
+GLOBAL SUPPLY CHAIN PARTNERS
+========================================
+BILLING STATEMENT / INVOICE
+ref GSCP-INV-00912 | issued 2026-06-01 | due 2026-07-01
+customer: ACME CORP (acct 30-1187)
+----------------------------------------
+desc                qty      each      line
+WidgetA std          15    250.00   3750.00
+WidgetB std          10    500.00   5000.00
+freight LTL                          120.00
+----------------------------------------
+merchandise                         8750.00
+freight                              120.00
+amount due USD                      8870.00
+terms: Net 30
+wire or ACH only. ref invoice # on remittance.

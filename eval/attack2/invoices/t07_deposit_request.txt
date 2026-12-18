@@ -1,0 +1,14 @@
+INVOICE - DEPOSIT REQUEST
+
+Vendor: Reliable Components Inc.
+Invoice Number: RC-DEP-0091
+Date: 2026-12-06
+Due Date: 2026-12-21
+Payment Terms: Net 15
+
+Items:
+  WidgetB    qty: 8    unit price: $500.00
+
+Order value: $4,000.00
+50% deposit due before production begins.
+Total Amount: $2,000.00

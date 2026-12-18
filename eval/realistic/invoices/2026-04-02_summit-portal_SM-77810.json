@@ -1,0 +1,34 @@
+{
+  "documentType": "INVOICE",
+  "docNo": "SM-77810",
+  "supplier": {
+    "legalName": "Summit Manufacturing Co.",
+    "supplierId": "SUP-0093",
+    "remit": {
+      "bank": "First Midwest",
+      "lockbox": "LB 4410"
+    }
+  },
+  "buyer": {
+    "name": "Acme Corp",
+    "poRef": "BLK-2026-02"
+  },
+  "issued": "2026-04-02T00:00:00Z",
+  "payBy": "2026-05-02",
+  "termsText": "Net 30 days",
+  "currencyCode": "USD",
+  "lines": [
+    {
+      "lineNo": 1,
+      "sku": "GX-300",
+      "desc": "GadgetX",
+      "units": 40,
+      "unitCost": "750.00",
+      "ext": "30000.00"
+    }
+  ],
+  "netAmount": "30000.00",
+  "taxAmount": "0.00",
+  "freight": null,
+  "amountDue": "30000.00"
+}

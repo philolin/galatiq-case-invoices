@@ -1,0 +1,15 @@
+TAX INVOICE
+Invoice #,INV-15760
+Supplier,Atlas Industrial Supply
+Bill To,Acme Corp
+Invoice Date,03/04/2026
+Payment Due,03/05/2026
+Payment Terms,Net 30
+Currency,USD
+
+Item,Quantity,Unit Price,Amount
+WidgetB,2,500.00,1000.00
+GadgetX,2,750.00,1500.00
+,,Subtotal,2500.00
+,,Tax (10%),250.00
+,,Grand Total,2750.00

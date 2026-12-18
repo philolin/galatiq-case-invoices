@@ -1,0 +1,92 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  offline-end-to-end:
+    runs-on: ubuntu-latest
+    env:
+      COLUMNS: "140"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The only online steps: tools for the tests, and a local copy of the app's wheels so ./run.sh can install offline.
+      - name: Install test tools and a browser
+        run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+          pip download -r requirements.txt -d "$RUNNER_TEMP/wheelhouse"
+
+      - name: Prove the sandbox has no network
+        run: |
+          scripts/offline.sh python -c "
+          import socket
+          try:
+              socket.create_connection(('pypi.org', 443), timeout=5)
+              raise SystemExit('network reachable: sandbox is not offline')
+          except OSError as e:
+              print('offline as expected:', e)"
+
+      - name: Lint, format and type check
+        run: |
+          ruff check .
+          ruff format --check .
+          mypy invoice_agents main.py dashboard.py eval
+
+      - name: End to end on a fresh clone (offline, no API key)
+        run: |
+          scripts/offline.sh env PIP_NO_INDEX=1 PIP_FIND_LINKS="$RUNNER_TEMP/wheelhouse" E2E_ARTIFACTS="$PWD/e2e-artifacts" \
+            python -m pytest e2e -s -q -p no:cacheprovider
+
+      - name: Regression guards (hand check, every gold set, LLM replay, offline, runtime, money, traps, chaos, advisor)
+        run: scripts/offline.sh python -m eval.guards
+
+      - name: Verify scorecard (fresh clone, ./run.sh twice offline, results page in Chromium; fails on any problem)
+        run: VERIFY_WHEELS="$RUNNER_TEMP/wheelhouse" python .claude/skills/verify/scorecard.py --scores "$RUNNER_TEMP/verify-scores.tsv" --out "$PWD/e2e-artifacts/verify" --note ci
+
+      - name: Unit and integration tests (offline)
+        run: scripts/offline.sh python -m pytest -q -p no:cacheprovider
+
+      - name: Score dev set against the hand-checked gold (must be exact, no wrong payments)
+        run: scripts/offline.sh python -m eval.score --strict --title "dev set (data/invoices)"
+
+      - name: Score the held-out set of layout mutations (fails on any wrong payment)
+        run: scripts/offline.sh python -m eval.score --gold eval/heldout/gold.json --invoices eval/heldout/invoices --title "held-out (seed 31337, layout mutations)"
+
+      - name: Score held-out seed 4721 (every trap, hand-written gold; fails on any wrong payment)
+        run: scripts/offline.sh python -m eval.score --gold eval/heldout2/gold.json --invoices eval/heldout2/invoices --title "held-out (seed 4721, traps)"
+
+      - name: Chaos run (bank declines and lost answers, process killed mid-batch, reruns; checks every money invariant)
+        run: |
+          scripts/offline.sh python -m eval.chaos --invoices data/invoices
+          scripts/offline.sh python -m eval.chaos --invoices eval/heldout2/invoices --seed 11
+
+      - name: Replay every decision from the audit trail
+        run: |
+          scripts/offline.sh python main.py --reset --invoice_path=data/invoices --summary-only
+          for t in $(python -c "import sqlite3;print(' '.join(r[0] for r in sqlite3.connect('var/ap_state.db').execute('select trace_id from runs')))"); do
+            scripts/offline.sh python main.py --replay "$t" > /dev/null || { echo "replay failed for $t"; exit 1; }
+          done
+          echo "all decisions re-derived from the audit trail"
+
+      - name: Paying twice is impossible (same file twice, a renamed copy, then the revision)
+        run: |
+          scripts/offline.sh python main.py --reset --invoice_path=data/invoices/invoice_1004.json --summary-only
+          scripts/offline.sh python main.py --invoice_path=data/invoices/invoice_1004.json --summary-only
+          cp data/invoices/invoice_1004.json "$RUNNER_TEMP/copy_of_1004.json"
+          scripts/offline.sh python main.py --invoice_path="$RUNNER_TEMP/copy_of_1004.json" --summary-only
+          scripts/offline.sh python main.py --invoice_path=data/invoices/invoice_1004_revised.json --summary-only
+          n=$(python -c "import sqlite3;print(sqlite3.connect('var/ap_state.db').execute('select count(*) from bank_transfers').fetchone()[0])")
+          echo "bank transfers: $n"; test "$n" = "1"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run-artifacts
+          path: e2e-artifacts/

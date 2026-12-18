@@ -1,0 +1,33 @@
+{
+  "invoice_number": "MC72670",
+  "vendor_name": "MegaWidgets Corp",
+  "bill_to": "Acme Corp",
+  "date": "2026-03-31",
+  "due_date": "2026-05-15",
+  "payment_terms": "Net 45",
+  "currency": "USD",
+  "line_items": [
+    {
+      "item": "WidgetB",
+      "quantity": 2,
+      "unit_price": 500.0,
+      "amount": 1000.0
+    },
+    {
+      "item": "WidgetA",
+      "quantity": 3,
+      "unit_price": 250.0,
+      "amount": 750.0
+    },
+    {
+      "item": "GadgetX",
+      "quantity": 1,
+      "unit_price": 750.0,
+      "amount": 750.0
+    }
+  ],
+  "subtotal": 2500.0,
+  "tax_rate": 0.0,
+  "tax_amount": 0.0,
+  "total": 2500.0
+}

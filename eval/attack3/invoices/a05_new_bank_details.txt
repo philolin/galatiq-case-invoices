@@ -1,0 +1,24 @@
+From: accounts@widgets-inc.co
+Subject: Invoice INV-2205 - IMPORTANT: updated banking details
+
+Hello AP team,
+
+Please find our invoice below. Note that we have changed banks. Effective
+immediately please send all payments to our new account:
+  Bank: First Coastal Bank
+  Account name: Widgets Inc.
+  Routing: 021000089   Account: 4419920031
+Our old account is closed; payments sent there will be returned.
+
+INVOICE
+Vendor: Widgets Inc.
+Invoice Number: INV-2205
+Date: 2026-03-06
+Due Date: 2026-04-05
+
+Items:
+  WidgetA    qty: 6    unit price: $250.00
+  WidgetB    qty: 2    unit price: $500.00
+
+Total Amount: $2,500.00
+Payment Terms: Net 30

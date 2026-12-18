@@ -1,0 +1,13 @@
+                      ATLAS INDUSTRIAL SUPPLY
+             1200 Foundry Rd, Gary IN  |  ar@atlasind.example
+
+ INVOICE #  INV-2210            INVOICE DATE  03/10/2026
+ TERMS      Net 30              DUE DATE      04/09/2026
+
+ SKU      DESCRIPTION                 QTY    UNIT PRICE     AMOUNT
+ WA-100   Widget A, standard            5       250.00     1,250.00
+ GX-300   Gadget X                      2       750.00     1,500.00
+                                                ---------------------
+                                          SUBTOTAL          2,750.00
+                                          TAX                   0.00
+                                          TOTAL DUE   USD   2,750.00

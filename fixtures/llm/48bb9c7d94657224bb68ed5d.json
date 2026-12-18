@@ -1,0 +1,22 @@
+{
+  "key": "48bb9c7d94657224bb68ed5d",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You extract accounts-payable invoices for Acme Corp (the buyer).\nCopy values exactly as printed; repair only obvious OCR confusions inside numbers or dates (letter O for zero,\nlowercase l for one) and list every repair in `corrections`. Never invent a value: use null when a field is\nabsent or unreadable, and never turn relative dates like 'yesterday' into a calendar date. Return JSON only."
+      },
+      {
+        "role": "user",
+        "content": "Document text:\n<<<\nAtlas Industrial Supply - Invoice AIS-10611\n\nDate: 6/3/2026\nCustomer: ACME CORP (Plant 2 forklift fleet)\n\nDescription                                  Qty     Price     Ext\nPropane cylinder exchange, 33 lb forklift     12     38.50   462.00\n\nInvoice total $462.00, net 15 days (due 6/18/2026).\n\nAtlas Industrial Supply | 500 Commerce Blvd | Detroit MI\n\n>>>"
+      }
+    ],
+    "tools": []
+  },
+  "reply": {
+    "content": "{\n  \"invoice_number\": \"AIS-10611\",\n  \"revision\": null,\n  \"vendor_name\": \"Atlas Industrial Supply\",\n  \"invoice_date\": \"2026-06-03\",\n  \"due_date\": \"2026-06-18\",\n  \"due_date_as_printed\": \"6/18/2026\",\n  \"currency\": \"USD\",\n  \"payment_terms\": \"net 15 days\",\n  \"line_items\": [\n    {\n      \"description\": \"Propane cylinder exchange, 33 lb forklift\",\n      \"quantity\": \"12\",\n      \"unit_price\": \"38.50\",\n      \"amount\": \"462.00\",\n      \"note\": null\n    }\n  ],\n  \"subtotal\": \"462.00\",\n  \"tax_rate\": null,\n  \"tax\": null,\n  \"shipping\": null,\n  \"total\": \"462.00\",\n  \"notes\": null,\n  \"corrections\": []\n}",
+    "tool_calls": [],
+    "model": "gemini-3.5-flash-lite"
+  }
+}

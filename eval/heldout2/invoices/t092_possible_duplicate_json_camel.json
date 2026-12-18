@@ -1,0 +1,27 @@
+{
+  "invoiceNumber": "QD-33990",
+  "supplier": "QuickShip Distributors",
+  "billTo": "Acme Corp",
+  "invoiceDate": "2026-03-18",
+  "dueDate": "2026-05-17",
+  "paymentTerms": "Net 60",
+  "currency": "USD",
+  "lineItems": [
+    {
+      "description": "WidgetA",
+      "qty": 6,
+      "unitPrice": 250.0,
+      "lineTotal": 1500.0
+    },
+    {
+      "description": "GadgetX",
+      "qty": 2,
+      "unitPrice": 750.0,
+      "lineTotal": 1500.0
+    }
+  ],
+  "subTotal": 3000.0,
+  "taxRate": 0.1,
+  "taxTotal": 300.0,
+  "grandTotal": 3300.0
+}

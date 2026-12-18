@@ -1,0 +1,14 @@
+BRIGHTLINE INDUSTRIAL SUPPLY LLC
+1450 W. Grand Ave, Chicago IL 60642
+
+Invoice BIS-0007                       Date 11/05/2026
+
+Customer: Acme Corp
+
+WidgetB        qty 3        unit 500.00        1,500.00
+
+TOTAL USD 1,500.00
+Terms: Net 30 (due 12/05/2026)
+
+We're a new supplier for your area - welcome aboard! Remit by ACH to
+the account on the enclosed W-9.

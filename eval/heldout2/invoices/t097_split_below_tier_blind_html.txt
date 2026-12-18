@@ -1,0 +1,13 @@
+<html><head><title>Invoice INV-14872</title></head><body>
+<h2>Invoice</h2>
+<p><b>Acme Industrial Supplies</b><br>15 Foundry Rd, Pittsburgh, PA 15201</p>
+<p>No: INV-14872<br>Date: March 23, 2026<br>Due: April 22, 2026 (Net 30)<br>Bill to: Acme Corp<br>Currency: USD</p>
+<table border="1" cellpadding="3">
+<tr><th>Item</th><th>Qty</th><th>Unit</th><th>Amount</th></tr>
+<tr><td>WidgetB</td><td>4</td><td>$500.00</td><td>$2,000.00</td></tr>
+<tr><td>GadgetX</td><td>3</td><td>$750.00</td><td>$2,250.00</td></tr>
+<tr><td colspan="3" align="right">Sub-total</td><td>$4,250.00</td></tr>
+<tr><td colspan="3" align="right">Sales Tax (6%)</td><td>$255.00</td></tr>
+<tr><td colspan="3" align="right">Total</td><td>$4,505.00</td></tr>
+</table>
+</body></html>

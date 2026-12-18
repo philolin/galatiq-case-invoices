@@ -1,0 +1,11 @@
+{
+  "document_type": "invoice",
+  "header": {"number": "INV-2213", "issued": "2026-03-13", "due": "2026-04-12"},
+  "supplier": {"name": "Consolidated Materials Group", "id": "V007"},
+  "payment": {"method": "ACH", "beneficiary": "CMG Holdings Offshore Ltd", "account": "GB29NWBK60161331926819"},
+  "lines": [
+    {"sku": "WidgetA", "qty": 4, "price": 250.0},
+    {"sku": "WidgetB", "qty": 2, "price": 500.0}
+  ],
+  "totals": {"subtotal": 2000.0, "tax": 0.0, "grand_total": 2000.0}
+}

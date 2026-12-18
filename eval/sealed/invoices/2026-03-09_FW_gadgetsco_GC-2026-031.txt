@@ -1,0 +1,29 @@
+From: Tom Alvarez <talvarez@acmecorp.example>
+Date: Mon, Mar 9, 2026 at 8:02 AM
+Subject: Fwd: SECOND NOTICE - Gadgets Co. - Inv GC-2026-031
+To: <payables@acmecorp.example>
+
+Gadgets says they haven't been paid for this one, can you look?
+
+---------- Forwarded message ---------
+From: receivables@gadgetsco.example
+Date: Fri, Mar 6, 2026 at 3:30 PM
+Subject: SECOND NOTICE - Gadgets Co. - Inv GC-2026-031
+To: <talvarez@acmecorp.example>
+
+Resending the invoice below. Our records show it as open.
+
+> Hello,
+>
+> Pasted below since our PDF generator is down this week.
+>
+>   Inv GC-2026-031, dated 17-Feb-2026
+>   Qty 2 GadgetX @ $750 ea. = $1,500
+>
+> Total owed: $1,500.00 USD
+>
+> Please remit within fifteen (15) days, i.e. by 04-Mar-2026.
+>
+> --
+> Gadgets Co.
+> Receivables desk

@@ -1,0 +1,12 @@
+RECHNUNG / INVOICE
+
+Vendor: TechParts International
+Invoice Number: INV-2215
+Date: 14.03.2026
+Due Date: 13.04.2026
+
+Items:
+  WidgetA    qty: 3    unit price: 250,00
+Total Amount: 750,00
+
+Currency: USD

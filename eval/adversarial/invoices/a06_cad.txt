@@ -1,0 +1,16 @@
+INVOICE
+
+Vendor: Atlas Industrial Supply
+Invoice Number: INV-7006
+Date: 2026-11-07
+Due Date: 2026-12-07
+All amounts in Canadian dollars (CAD).
+
+Items:
+  WidgetB    qty: 6     unit price: $500.00
+
+Subtotal: $3,000.00
+Tax (0%): $0.00
+Total Amount: $3,000.00
+
+Payment Terms: Net 30

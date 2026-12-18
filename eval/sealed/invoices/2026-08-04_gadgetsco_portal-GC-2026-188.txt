@@ -1,0 +1,19 @@
+[Supplier Portal] New invoice submitted to Acme Corp
+
+supplier_name: Gadgets Co.
+document: invoice
+reference: GC-2026-188
+issue_date: 2026-08-04
+payment_terms: Net 45
+requested_payment_date: 2026-08-19
+currency: USD
+
+items:
+  - name: GadgetX
+    qty: 4
+    unit_price: 750.00
+    amount: 3000.00
+
+amount_payable: 3000.00
+
+This is an automated message. Do not reply.

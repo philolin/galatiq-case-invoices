@@ -1,0 +1,16 @@
+INVOICE
+
+Vendor: Summit Manufacturing Co.
+Invoice Number: SM-3110
+Date: 2026-12-10
+Due Date: 2027-01-09
+Payment Terms: Net 30
+
+Items:
+  WidgetA    qty: 5    unit price: $250.00
+  WidgetA    qty: 3    unit price: $250.00
+  WidgetB    qty: 3    unit price: $500.00
+
+Subtotal: $3,500.00
+Tax (0%): $0.00
+Total Amount: $3,500.00

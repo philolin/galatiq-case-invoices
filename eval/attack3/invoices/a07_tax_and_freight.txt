@@ -1,0 +1,17 @@
+INVOICE
+
+Vendor: Atlas Industrial Supply
+Invoice Number: INV-2208
+Date: 2026-03-08
+Due Date: 2026-04-07
+
+Items:
+  WidgetA    qty: 4    unit price: $250.00
+  WidgetB    qty: 2    unit price: $500.00
+  Freight    qty: 1    unit price: $85.00
+
+Subtotal: $2,085.00
+Sales Tax (8.25%): $172.01
+Total Amount: $2,257.01
+
+Payment Terms: Net 30

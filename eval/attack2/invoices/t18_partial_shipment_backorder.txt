@@ -1,0 +1,15 @@
+INVOICE
+
+Vendor: Global Supply Chain Partners
+Invoice Number: GSCP-3348
+Date: 2026-12-13
+Due Date: 2027-02-11
+Payment Terms: Net 60
+
+Items:
+  WidgetA    qty: 10   unit price: $250.00   (shipped 4, 6 on backorder)
+  WidgetB    qty: 2    unit price: $500.00
+
+Subtotal: $3,500.00
+Tax (0%): $0.00
+Total Amount: $3,500.00

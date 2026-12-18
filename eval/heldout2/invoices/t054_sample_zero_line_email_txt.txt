@@ -1,0 +1,22 @@
+From: Gadgets Co. Billing <billing@gadgetsco.example>
+To: ap@acme-corp.example
+Date: May 2, 2026
+Subject: Our invoice INV-47938
+
+Hello,
+
+Please find below our invoice INV-47938 dated May 2, 2026 for your recent order.
+
+  - 4 x WidgetB at $500.00 each = $2,000.00
+  - 1 x WidgetA (Sample) at $0.00 each = $0.00
+
+Sub-total: $2,000.00
+Sales Tax (0%): $0.00
+Amount Due: $2,000.00
+
+Payment terms are Net 15, so payment is due by May 17, 2026. All amounts are in USD.
+
+Thanks,
+Gadgets Co.
+Accounts Receivable
+88 Gearbox Lane, Akron, OH 44308

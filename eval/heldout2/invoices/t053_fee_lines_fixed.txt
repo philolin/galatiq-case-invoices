@@ -1,0 +1,19 @@
+INVOICE
+
+VENDOR    : Consolidated Materials Group
+BILL NO   : CMG-89281
+DATE      : Apr 26, 2026
+DUE       : Jun 25, 2026
+TERMS     : Net 60
+
+ITEM                      QTY   UNIT PRICE        AMOUNT
+--------------------------------------------------------
+WidgetA                     2       250.00        500.00
+GadgetX                     1       750.00        750.00
+WidgetB                     1       500.00        500.00
+--------------------------------------------------------
+                         MERCHANDISE TOTAL      1,750.00
+                            SALES TAX (5%)         87.50
+                                  SHIPPING         50.00
+                       SHIPPING & HANDLING         70.00
+                               GRAND TOTAL      1,957.50

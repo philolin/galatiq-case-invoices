@@ -1,0 +1,32 @@
+{
+  "Invoice": {
+    "Number": "GSCP-INV-01177",
+    "Vendor": {
+      "Name": "Global Supply Chain Partners",
+      "TaxId": "36-4417720"
+    },
+    "Dates": {
+      "Issue": "06/30/2026",
+      "Due": "07/30/2026"
+    },
+    "Terms": "NET30",
+    "Lines": [
+      {
+        "Item": "GadgetX",
+        "Qty": "30",
+        "Price": "$750.00",
+        "Ext": "$22,500.00"
+      },
+      {
+        "Item": "WidgetB",
+        "Qty": "12",
+        "Price": "$500.00",
+        "Ext": "$6,000.00"
+      }
+    ],
+    "Merchandise": "$28,500.00",
+    "Freight": "$350.00",
+    "Total": "$28,850.00",
+    "Notes": "Blanket order release #3"
+  }
+}

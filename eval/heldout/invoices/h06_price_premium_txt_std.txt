@@ -1,0 +1,17 @@
+INVOICE
+
+Vendor: Precision Parts Ltd.
+Invoice Number: INV-7106
+Date: 2026-03-07
+Due Date: 2026-04-07
+
+Item                Qty     Unit Price      Amount
+--------------------------------------------------
+WidgetA               3       $250.00         $750.00
+WidgetB (expedite fee included)  2       $625.00         $1,250.00
+--------------------------------------------------
+Subtotal: $2,000.00
+Tax (8%): $160.00
+Total: $2,160.00
+
+Payment Terms: Net 30
