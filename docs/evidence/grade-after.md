@@ -40,9 +40,10 @@ No grade after round 3 was run, so the scores above are the last measured ones. 
 - **A vendor whose list currency differs from the invoice's stated currency** (TechParts lists EUR, an invoice states
   USD) is paid. The sealed set's answers pay exactly that case, so holding it would change an answer the owner has
   not ruled on. Not done; put to the owner.
-- **Code quality: the guards fail one check, "sealed replay requests" 28 to 34.** Six recorded requests bought 2 more
-  correct sealed decisions and 8 more correct fields. The ceiling is the owner's; it was put to them. validation.py
-  (about 1,000 lines) could split by check family; graders 2 and 3 called that churn without behaviour change.
+- **Code quality: at the round 3 commit the guards failed one check, "sealed replay requests" 28 to 34.** Six
+  recorded requests bought 2 more correct sealed decisions and 8 more correct fields; the owner raised the ceiling to
+  34 and every guard now passes ([guards](guards.txt)). validation.py (about 1,000 lines) could split by check family;
+  graders 2 and 3 called that churn without behaviour change.
 - **Shipping and Presentation: the eval surface is wide and the README dense.** Cutting eval sets would drop guards
   that protect money; the README keeps one results table and sends proof to [PROOF.md](../PROOF.md).
 - **UI/UX: the two-name rule records names, not logins.** Real identity needs accounts, out of scope for a local tool.

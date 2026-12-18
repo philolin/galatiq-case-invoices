@@ -37,7 +37,21 @@ purchase orders, so no check uses them.
 
 ## Scorecard
 
-A reviewer who did not write this code grades the repo against the brief's seven criteria; the grades and their evidence are in [docs/evidence/](docs/evidence/) (grade-before.md, grade-after.md).
+Graded blind against the brief's seven criteria by reviewers who did not write the code
+([before](docs/evidence/grade-before.md), [after](docs/evidence/grade-after.md)).
+
+| Criterion | Before | After | What still blocks a 5 |
+|---|---|---|---|
+| Functionality | 3 | 4 | New wordings of "do not pay" can pass the rules under $5,000; graders' wrong payments fell 12, 9, 2, all fixed |
+| Code quality | 3 | 4 | The graded commit failed one guard, since resolved by the owner; validation.py is long |
+| Agentic sophistication | 2 | 4 | The default run is offline by the owner's choice, so no agent reads clean invoices under $5,000 |
+| Shipping mindset | 4 | 4 | Wide eval surface, kept because it guards money |
+| Presentation | 3 | 4 | Dense; no measured dollar saving (the brief gives no handling cost) |
+| Above/Beyond | 4 | 5 | |
+| UI/UX | 3 | 4 | Two names are typed, not two logins |
+
+The last blind grade's own gaps were fixed after it; [grade-after.md](docs/evidence/grade-after.md) lists each with
+its evidence.
 
 ## How a decision is made
 
@@ -79,7 +93,7 @@ flowchart LR
 6. **Suggest, never decide, on held invoices.** With an LLM on, an advisor agent reads each held invoice and suggests
    pay, reject or keep holding, quoting the document or the lookups. The card shows it as a suggestion, not a person's
    review, and the invoice stays held until a person answers. Code refuses a "pay" suggestion unless every finding is
-   shown to be a misreading. On 55 held invoices it agrees with the expected answer 51 times (always "keep holding"
+   shown to be a misreading. On 54 held invoices it agrees with the expected answer 50 times (always "keep holding"
    would agree 48 times) and never suggests paying one a person must not pay ([output](docs/evidence/advisor.txt)).
 
 ## Answering held invoices

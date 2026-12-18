@@ -1,11 +1,10 @@
 $ offline python -m eval.score --gold eval/realistic/gold.json --invoices eval/realistic/invoices --title realistic set (12, written blind), rules only
-# commit ea1fd03 · 2026-12-18T03:06:48Z · run by scripts/evidence.sh
+# commit bf9e25f · 2026-12-18T04:37:00Z · run by scripts/evidence.sh
 
 ────────────────────────────────────────────── realistic set (12, written blind), rules only ───────────────────────────────────────────────
-Decisions matching gold: 11/12    Wrong payments: 0    Payable invoices not paid: 1 ['2026-05-06_fwd_gadgets-co_GC-2026-114.txt']
-Invoices: 12   Field accuracy: 113/132 (85.61%)   Flags micro P/R: 0/14 (0.00%) / n/a (n/a)   Tier: 11/12   Decision: 11/12
-Payment safety: 0 paid that should not have been    1 payable invoices not paid (sent to review/rejected) 
-['2026-05-06_fwd_gadgets-co_GC-2026-114.txt']
+Decisions matching gold: 12/12    Wrong payments: 0    Payable invoices not paid: 0
+Invoices: 12   Field accuracy: 113/132 (85.61%)   Flags micro P/R: 0/13 (0.00%) / n/a (n/a)   Tier: 11/12   Decision: 12/12
+Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
      Extraction accuracy by field      
 ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
 ┃ field          ┃ correct ┃ accuracy ┃
@@ -29,7 +28,7 @@ Payment safety: 0 paid that should not have been    1 payable invoices not paid 
 │ DUE_BEFORE_TERMS   │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
 │ DUPLICATE_INVOICE  │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
 │ INTERPRETATION     │  0 │  2 │  0 │ 0/2   0.00% │ n/a    n/a │
-│ MISSING_DUE_DATE   │  0 │  2 │  0 │ 0/2   0.00% │ n/a    n/a │
+│ MISSING_DUE_DATE   │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
 │ MISSING_LINE_ITEMS │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
 │ MISSING_TOTAL      │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
 │ NO_CATALOG_ITEMS   │  0 │  1 │  0 │ 0/1   0.00% │ n/a    n/a │
@@ -55,16 +54,14 @@ Misses
   - 2026-04-20_reliable-components_RC-5521.txt: flag TOTAL_MISMATCH spurious
   - 2026-05-06_fwd_gadgets-co_GC-2026-114.txt: payment_terms expected 'due on receipt' got 'Immediate'
   - 2026-05-06_fwd_gadgets-co_GC-2026-114.txt: subtotal expected '3250.00' got None
-  - 2026-05-06_fwd_gadgets-co_GC-2026-114.txt: flag MISSING_DUE_DATE spurious
-  - 2026-05-06_fwd_gadgets-co_GC-2026-114.txt: decision expected paid got held (The invoice has no due date.)
   - 2026-05-19_megawidgets_MW-88031.html: invoice_date expected '2026-05-19' got None
   - 2026-05-19_megawidgets_MW-88031.html: due_date expected '2026-06-18' got None
   - 2026-05-19_megawidgets_MW-88031.html: subtotal expected '5250.00' got None
   - 2026-05-19_megawidgets_MW-88031.html: total expected '5250.00' got None
   - 2026-05-19_megawidgets_MW-88031.html: line_items expected [['WidgetA', 10, '275.00'], ['WidgetB', 5, '500.00']] got []
-  - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_LINE_ITEMS spurious
   - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_DUE_DATE spurious
   - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_TOTAL spurious
+  - 2026-05-19_megawidgets_MW-88031.html: flag MISSING_LINE_ITEMS spurious
   - 2026-05-19_megawidgets_MW-88031.html: tier expected vp got None
   - 2026-06-01_gscp_GSCP-INV-00912.txt: flag PRESSURE_LANGUAGE spurious
   - 2026-06-15_consolidated-materials_CMG-40217.txt: subtotal expected '1237.50' got None

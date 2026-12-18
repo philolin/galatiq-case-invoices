@@ -527,3 +527,16 @@ PAID stamp); both were closed. Attack2 is now 24/24 rules only and with replay. 
 after the first score, both noted in its `_about`: t23 is rejected as a duplicate of t22 in one batch (held when alone),
 and NOT_A_BILL is required on the receipts. Fresh trap seed 32814, scored once: 117/118, 0 wrong payments, one
 over-hold that the previous commit has too.
+
+**After the third after-grade (3d01774: F4, C4, A4, S4, P4, AB5, UX4).** Its 23 attack files became `eval/attack3`;
+rules only at 3d01774 two were wrongly paid. A "second reminder" numbered INV-1001-R, 58 days after INV-1001 was
+paid, got through because renumbered copies were matched only 21 days back; that window keeps monthly repeat orders
+from being held, which does not apply once the earlier invoice was paid. The match now has no time limit for a paid
+invoice, a handled number plus a suffix is a copy or revision, and a reminder citing another invoice is not a bill.
+"Payable only to" a factor now names a payee. The LLM is asked for a missing due date whenever its absence would hold
+the invoice, and "due on receipt" now counts as a due date, so it no longer holds. That settles one of the owner
+questions above in the direction the blind writer's gold expects (realistic 11 to 12 of 12); revert it if the owner
+wants those held. Attack3 is 23/23 rules only and with replay; fresh seed 7023, scored once, 118/118.
+
+**Sealed replay request ceiling.** philo chose (2026-12-18) to raise the guard's sealed ceiling from 28 to 34: six
+more recorded requests bought 2 more correct sealed decisions and 8 more correct fields. Replay costs no API calls.

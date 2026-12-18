@@ -1,8 +1,8 @@
 $ sh -c ruff check . && ruff format --check . && mypy invoice_agents main.py dashboard.py eval
-# commit b723519 · 2026-12-17T22:07:07Z · run by scripts/evidence.sh
+# commit bf9e25f · 2026-12-18T04:37:10Z · run by scripts/evidence.sh
 
 All checks passed!
-58 files already formatted
-Success: no issues found in 28 source files
+67 files already formatted
+Success: no issues found in 30 source files
 
 # exit code 0
