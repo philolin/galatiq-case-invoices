@@ -1,11 +1,10 @@
 $ offline python -m eval.chaos --invoices eval/heldout2/invoices --seed 11
-# commit bf9e25f · 2026-12-18T04:31:42Z · run by scripts/evidence.sh
+# commit 450e9eb · 2026-12-18T06:10:27Z · run by scripts/evidence.sh
 
-fault-free run: 82 paid, 30 held, 6 rejected
+fault-free run: 80 paid, 32 held, 6 rejected
 run 1: ACME_BANK_FAULTS=fail=0.3,timeout=0.2,seed=11  ACME_CRASH_AT=after_bank:72
-  exit 137 (killed as planned) while deciding t087_payee_matches_email_txt.txt; pending payments left: 8
-run 2: 36 file(s) not final: t014_crlf_fixed.txt, t016_wrong_extension_json_nested.txt, t020_multi_invoice_json_camel.json#1, t026_us_dollar_prefix_pdf_fixed.pdf, t031_two_digit_year_csv_kv.csv, t032_two_digit_year_pipe.txt, t053_fee_lines_fixed.txt, t087_payee_matches_email_txt.txt, t088_dup_other_format_json_snake.json, t089_dup_other_format_pdf_kv.pdf, t090_dup_other_format_email_eml.eml, t091_dup_other_format_blind_yamlish.txt, t092_possible_duplicate_json_camel.json, t093_possible_duplicate_xml.xml, t094_possible_duplicate_csv_kv.csv, t095_possible_duplicate_json_snake.json, t096_split_below_tier_json_nested.json, t097_split_below_tier_blind_html.txt, t098_split_below_tier_kv_colon.txt, t099_split_below_tier_dots.txt, t100_same_number_other_vendor_pipe.txt, t101_same_number_other_vendor_csv_table.csv, t102_same_number_other_vendor_blind_yamlish.txt, t103_same_number_other_vendor_xml.xml, t104_scanned_pdf_pdf_scan_fixed.pdf, t105_scanned_pdf_pdf_scan_kv.pdf, t106_corrupt_pdf_pdf_truncated.pdf, t107_corrupt_pdf_pdf_garbled.pdf, t108_empty_file_empty_pdf.pdf, t109_empty_file_empty_json.json, t110_encrypted_pdf_pdf_locked_fixed.pdf, t111_encrypted_pdf_pdf_locked_kv.pdf, t112_negative_quantity_email_txt.txt, t113_negative_quantity_json_nested.json, t114_no_catalog_items_json_camel.json, t115_no_catalog_items_pdf_fixed.pdf
-run 3: 1 file(s) not final: t102_same_number_other_vendor_blind_yamlish.txt
+  exit 137 (killed as planned) while deciding t090_dup_other_format_email_eml.eml; pending payments left: 8
+run 2: 33 file(s) not final: t014_crlf_fixed.txt, t016_wrong_extension_json_nested.txt, t020_multi_invoice_json_camel.json#1, t026_us_dollar_prefix_pdf_fixed.pdf, t031_two_digit_year_csv_kv.csv, t032_two_digit_year_pipe.txt, t055_sample_zero_line_blind_yamlish.txt, t090_dup_other_format_email_eml.eml, t091_dup_other_format_blind_yamlish.txt, t092_possible_duplicate_json_camel.json, t093_possible_duplicate_xml.xml, t094_possible_duplicate_csv_kv.csv, t095_possible_duplicate_json_snake.json, t096_split_below_tier_json_nested.json, t097_split_below_tier_blind_html.txt, t098_split_below_tier_kv_colon.txt, t099_split_below_tier_dots.txt, t100_same_number_other_vendor_pipe.txt, t101_same_number_other_vendor_csv_table.csv, t102_same_number_other_vendor_blind_yamlish.txt, t103_same_number_other_vendor_xml.xml, t104_scanned_pdf_pdf_scan_fixed.pdf, t105_scanned_pdf_pdf_scan_kv.pdf, t106_corrupt_pdf_pdf_truncated.pdf, t107_corrupt_pdf_pdf_garbled.pdf, t108_empty_file_empty_pdf.pdf, t109_empty_file_empty_json.json, t110_encrypted_pdf_pdf_locked_fixed.pdf, t111_encrypted_pdf_pdf_locked_kv.pdf, t112_negative_quantity_email_txt.txt, t113_negative_quantity_json_nested.json, t114_no_catalog_items_json_camel.json, t115_no_catalog_items_pdf_fixed.pdf
 
 file                             fault-free after chaos
 t001_pipe_table_pipe.txt         paid       paid      
@@ -60,8 +59,8 @@ t046_item_plural_json_snake.json paid       paid
 t047_item_plural_xml.xml         paid       paid      
 t048_pack_units_csv_kv.csv       paid       paid      
 t049_pack_units_dots.txt         paid       paid      
-t050_line_discount_kv_colon.txt  paid       paid      
-t051_line_discount_blind_html.txt paid       paid      
+t050_line_discount_kv_colon.txt  held       held      
+t051_line_discount_blind_html.txt held       held      
 t052_fee_lines_blind_boxed.txt   paid       paid      
 t053_fee_lines_fixed.txt         paid       paid      
 t054_sample_zero_line_email_txt.txt paid       paid      
@@ -127,7 +126,7 @@ t113_negative_quantity_json_nested.json rejected   rejected
 t114_no_catalog_items_json_camel.json rejected   rejected  
 t115_no_catalog_items_pdf_fixed.pdf rejected   rejected  
 
-bank transfers 82 · payments sent 82 · pending 0 · distinct paid invoices 82 · max transfers per key 1 · new transfers on clean rerun 0 (exit 0)
+bank transfers 80 · payments sent 80 · pending 0 · distinct paid invoices 80 · max transfers per key 1 · new transfers on clean rerun 0 (exit 0)
 OK: every invariant held
 
 # exit code 0
