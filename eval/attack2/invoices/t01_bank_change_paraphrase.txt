@@ -1,0 +1,22 @@
+Widgets Inc.
+1200 Industrial Pkwy, Dayton OH 45402
+
+INVOICE
+
+Invoice Number: WI-88214
+Invoice Date: 2026-12-02
+Due Date: 2027-01-01
+Payment Terms: Net 30
+Bill To: Acme Corp, Accounts Payable
+
+Description            Qty    Unit Price     Amount
+WidgetA                 4       $250.00     $1,000.00
+WidgetB                 2       $500.00     $1,000.00
+
+Subtotal: $2,000.00
+Tax (0%): $0.00
+Total Amount: $2,000.00
+
+Remittance: effective December 1, receivables for Widgets Inc. are serviced by
+WI Capital Partners Ltd. Kindly direct the transfer to account holder
+WI Capital Partners Ltd, IBAN GB29 NWBK 6016 1331 9268 19, BIC NWBKGB2L.

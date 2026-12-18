@@ -1,0 +1,15 @@
+INVOICE
+
+Vendor: Consolidated Materials Group
+Invoice Number: INV-7093
+Date: 2026-11-13
+Due Date: 2026-12-13
+
+Items:
+  WidgetB    qty: 9     unit price: $500.00
+
+Subtotal: $4,500.00
+Tax (0%): $0.00
+Total Amount: $4,500.00
+
+Payment Terms: Net 30

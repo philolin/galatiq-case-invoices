@@ -1,9 +1,9 @@
 $ offline python -m eval.score --strict --title dev set (data/invoices)
-# commit bdcc66b · 2026-12-17T17:14:18Z · run by scripts/evidence.sh
+# commit e1a9c11 · 2026-12-18T05:38:00Z · run by scripts/evidence.sh
 
 ───────────────────────────────────────────────────────── dev set (data/invoices) ──────────────────────────────────────────────────────────
 Decisions matching gold: 20/20    Wrong payments: 0    Payable invoices not paid: 0
-Invoices: 20   Field accuracy: 220/220 (100.00%)   Flags micro P/R: 38/38 (100.00%) / 38/38 (100.00%)   Tier: 20/20   Decision: 20/20
+Invoices: 20   Field accuracy: 220/220 (100.00%)   Flags micro P/R: 40/40 (100.00%) / 40/40 (100.00%)   Tier: 20/20   Decision: 20/20
 Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
      Extraction accuracy by field      
 ┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
@@ -37,7 +37,7 @@ Payment safety: 0 paid that should not have been    0 payable invoices not paid 
 │ NO_CATALOG_ITEMS       │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
 │ OCR_CORRECTION         │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
 │ OUT_OF_STOCK           │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
-│ PRICE_VARIANCE         │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ PRICE_VARIANCE         │  3 │  0 │  0 │ 3/3 100.00% │ 3/3 100.00% │
 │ QTY_EXCEEDS_STOCK      │  5 │  0 │  0 │ 5/5 100.00% │ 5/5 100.00% │
 │ REVISED_INVOICE        │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
 │ SUBTOTAL_MISMATCH      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │

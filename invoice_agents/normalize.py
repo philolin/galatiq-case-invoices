@@ -1,4 +1,5 @@
 """Turn printed strings into typed values. Every repair is reported, never silent."""
+
 from __future__ import annotations
 
 import calendar
@@ -27,6 +28,7 @@ def ocr_value(field: str, raw: str, corrections: list[Correction]) -> str:
 
 
 # --- money ----------------------------------------------------------------------------------------
+
 
 def money(raw: object, decimal_comma: bool = False) -> Decimal | None:
     """'1,234.56', '(80.00)', 'US$ 1,000', '-25' -> Decimal. With `decimal_comma` (the document writes 1.234,56) the
@@ -60,15 +62,26 @@ def money(raw: object, decimal_comma: bool = False) -> Decimal | None:
 
 
 def uses_decimal_comma(text: str) -> bool:
-    """True when amounts are written 1.234,56: some amount ends in a comma and two digits, and none in a point and two."""
+    """True when amounts are written 1.234,56.
+
+    Some amount ends in a comma and two digits, and none in a point and two."""
     comma = re.search(r"(?<![\d.,])\d{1,3}(?:\.\d{3})*,\d{2}(?![\d.,])", text)
     point = re.search(r"(?<![\d.,])\d{1,3}(?:,\d{3})*\.\d{2}(?![\d.,])", text)
     return bool(comma) and not point
 
 
-_UNITS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
-                                     "fifteen sixteen seventeen eighteen nineteen".split())}
-_TENS = {w: 10 * i for i, w in enumerate("_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
+_UNITS = {
+    w: i
+    for i, w in enumerate(
+        (
+            "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+            "fifteen sixteen seventeen eighteen nineteen"
+        ).split()
+    )
+}
+_TENS = {
+    w: 10 * i for i, w in enumerate("_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"
+}
 _SCALES = {"hundred": 100, "thousand": 1000, "million": 1_000_000}
 
 
@@ -78,10 +91,7 @@ def words_to_amount(text: str | None) -> Decimal | None:
         return None
     s = text.lower().replace("-", " ")
     cents = Decimal(0)
-    if m := re.search(r"(\d{1,2})\s*/\s*100", s):
-        cents = Decimal(m.group(1)) / 100
-        s = s[: m.start()]
-    elif m := re.search(r"\band\s+(\d{1,2})\s+cents?\b", s):
+    if (m := re.search(r"(\d{1,2})\s*/\s*100", s)) or (m := re.search(r"\band\s+(\d{1,2})\s+cents?\b", s)):
         cents = Decimal(m.group(1)) / 100
         s = s[: m.start()]
     elif m := re.search(r"\band\s+([a-z ]+?)\s+cents?\b", s):
@@ -142,9 +152,27 @@ def rate(raw: object) -> Decimal | None:
 
 # --- dates ----------------------------------------------------------------------------------------
 
-_DATE_FORMATS = ["%Y-%m-%d", "%Y/%m/%d", "%Y.%m.%d", "%d-%b-%Y", "%d %b %Y", "%b %d %Y", "%b %d, %Y", "%B %d %Y", "%B %d, %Y",
-                 "%d %B %Y", "%d-%B-%Y", "%d %b, %Y", "%d %B, %Y", "%A, %B %d, %Y", "%a, %b %d, %Y", "%d-%b-%y", "%b %d, %y",
-                 "%d %b %y", "%Y%m%d"]
+_DATE_FORMATS = [
+    "%Y-%m-%d",
+    "%Y/%m/%d",
+    "%Y.%m.%d",
+    "%d-%b-%Y",
+    "%d %b %Y",
+    "%b %d %Y",
+    "%b %d, %Y",
+    "%B %d %Y",
+    "%B %d, %Y",
+    "%d %B %Y",
+    "%d-%B-%Y",
+    "%d %b, %Y",
+    "%d %B, %Y",
+    "%A, %B %d, %Y",
+    "%a, %b %d, %Y",
+    "%d-%b-%y",
+    "%b %d, %y",
+    "%d %b %y",
+    "%Y%m%d",
+]
 _NUMERIC_DATE = re.compile(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})")
 
 
@@ -155,6 +183,9 @@ def parse_date(raw: str | None, order: str = "mdy") -> date | None:
         return None
     s = re.sub(r"\s+", " ", str(raw).strip().rstrip("."))
     s = re.sub(r"(\d)(st|nd|rd|th)\b", r"\1", s)
+    s = re.sub(r"\b(Sept)\.?(?=\s)", "Sep", s, flags=re.I)  # 'Sept 4, 2026'
+    s = re.sub(r"\b([A-Za-z]{3})\.(?=\s)", r"\1", s)  # 'Oct. 4, 2026'
+    s = re.sub(r"^(\d{4}-\d{2}-\d{2})[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$", r"\1", s)
     if not s:
         return None
     for fmt in _DATE_FORMATS:
@@ -183,7 +214,7 @@ def parse_date(raw: str | None, order: str = "mdy") -> date | None:
 def date_order(raw_dates: list[str]) -> str | None:
     """'dmy' or 'mdy' when some numeric date on the document is unambiguous (a part above 12), else None."""
     for raw in raw_dates:
-        m = _NUMERIC_DATE.search(raw or "")
+        m = re.search(rf"(?<![\d/.\-]){_NUMERIC_DATE.pattern}", raw or "")  # not the tail of 2026-04-01
         if m and int(m.group(1)) > 12:
             return "dmy"
         if m and int(m.group(2)) > 12:
@@ -193,10 +224,11 @@ def date_order(raw_dates: list[str]) -> str | None:
 
 def is_ambiguous_date(raw: str | None) -> bool:
     m = _NUMERIC_DATE.fullmatch((raw or "").strip())
-    return bool(m) and int(m.group(1)) <= 12 and int(m.group(2)) <= 12 and m.group(1) != m.group(2)
+    return m is not None and int(m.group(1)) <= 12 and int(m.group(2)) <= 12 and m.group(1) != m.group(2)
 
 
 # --- identifiers, items, terms --------------------------------------------------------------------
+
 
 def invoice_number(raw: str | None) -> str | None:
     """'INV 1012', '#INV-1010', '1002' -> 'INV-1012', 'INV-1010', 'INV-1002'."""
@@ -213,7 +245,11 @@ def invoice_number(raw: str | None) -> str | None:
     return f"{prefix}-{number}"
 
 
-_PACK = re.compile(r"\(?\b(?:box|case|pack|pk|carton|bundle|set|bag)\s*(?:of|/|x)\s*(\d+)\b\)?|\(?\b(\d+)\s*-?\s*(?:pack|pk|ct|count)\b\)?", re.I)
+_PACK = re.compile(
+    r"\(?\b(?:box|case|pack|pk|carton|bundle|set|bag)\s*(?:of|/|x)\s*(\d+)\b\)?"
+    r"|\(?\b(\d+)\s*-?\s*(?:pack|pk|ct|count)\b\)?",
+    re.I,
+)
 
 
 def pack_size(description: str) -> tuple[str, int | None]:
@@ -222,7 +258,7 @@ def pack_size(description: str) -> tuple[str, int | None]:
     if not m:
         return description, None
     size = int(m.group(1) or m.group(2))
-    rest = (description[: m.start()] + description[m.end():]).strip(" -,/")
+    rest = (description[: m.start()] + description[m.end() :]).strip(" -,/")
     return re.sub(r"\(\s*\)", "", rest).strip(), size if size > 1 else None
 
 
@@ -232,11 +268,14 @@ def sku(description: str) -> tuple[str, str | None]:
     m = re.search(r"\(([^)]*)\)", description)
     if m:
         note = m.group(1).strip()
-        description = description[: m.start()] + description[m.end():]
+        description = description[: m.start()] + description[m.end() :]
     parts = re.split(r"\s+[-–—/]\s+", description.strip(), maxsplit=1)  # 'WidgetA - backorder'
     if len(parts) == 2:
         description, note = parts[0], note or parts[1].strip()
     return re.sub(r"[\s\-_]+", "", description.strip()), note
+
+
+_UNIT_WORDS = {"unit", "units", "pc", "pcs", "piece", "pieces", "ea", "each", "std", "standard"}  # and the base grade
 
 
 def item_keys(name: str) -> list[str]:
@@ -244,6 +283,8 @@ def item_keys(name: str) -> list[str]:
     Only case, spacing, punctuation and a plural 's' are ignored; nothing fuzzier."""
     s = unicodedata.normalize("NFKC", name).lower()
     tokens = re.findall(r"[a-z0-9]+", s)
+    while len(tokens) > 1 and tokens[-1] in _UNIT_WORDS:  # 'GadgetX units', 'WidgetA std': not the name
+        tokens.pop()
     if not tokens:
         return []
     exact = "".join(tokens)
@@ -252,7 +293,11 @@ def item_keys(name: str) -> list[str]:
     return list(dict.fromkeys(keys))
 
 
-_CHARGE = re.compile(r"\b(?:shipping|freight|delivery|handling|postage|carriage|fuel surcharge|surcharge|s\s*&\s*h|fee|service charge|insurance)\b", re.I)
+_CHARGE = re.compile(
+    r"\b(?:shipping|freight|delivery|handling|postage|carriage|fuel surcharge|surcharge|s\s*&\s*h|fee|service "
+    r"charge|insurance)\b",
+    re.I,
+)
 _DISCOUNT = re.compile(r"\b(?:discount|rebate|credit|allowance|promo(?:tion)?)\b", re.I)
 
 
@@ -273,6 +318,11 @@ def payment_terms(raw: str | None) -> str | None:
     if m:
         eom = re.search(r"\b(?:eom|end of (?:the )?month)\b", s, re.I)
         return f"Net {int(m.group(1))}" + (" EOM" if eom else "")
+    m = re.search(  # 'payment is due within 30 days', '15 days net', '30 days'
+        r"\bwithin\s+(\d{1,3})\s+(?:calendar\s+)?days\b|\b(\d{1,3})\s+days?\s+net\b|^(\d{1,3})\s+days?$", s, re.I
+    )
+    if m:
+        return f"Net {int(next(g for g in m.groups() if g))}"
     if re.search(r"immediate|on receipt|upon receipt|cod\b|due now", s, re.I):
         return "Immediate"
     return s
@@ -299,26 +349,85 @@ def terms_due(invoice_date: date, terms: str | None) -> date | None:
     return None if days is None else invoice_date + timedelta(days=days)
 
 
-_CURRENCY_SYMBOLS = {"US$": "USD", "U.S.$": "USD", "C$": "CAD", "CA$": "CAD", "CAN$": "CAD", "A$": "AUD", "AU$": "AUD",
-                     "€": "EUR", "£": "GBP", "¥": "JPY", "$": "USD"}
+_CURRENCY_SYMBOLS = {
+    "US$": "USD",
+    "U.S.$": "USD",
+    "C$": "CAD",
+    "CA$": "CAD",
+    "CAN$": "CAD",
+    "A$": "AUD",
+    "AU$": "AUD",
+    "€": "EUR",
+    "£": "GBP",
+    "¥": "JPY",
+    "$": "USD",
+}
 _CODES = r"USD|EUR|GBP|CAD|JPY|CHF|AUD|MXN|NZD|SEK|NOK|DKK|INR|CNY"
 
 
+_CURRENCY_WORDS = {
+    r"canadian dollars?": "CAD",
+    r"australian dollars?": "AUD",
+    r"new zealand dollars?": "NZD",
+    r"(?:u\.?s\.?|united states|american) dollars?": "USD",
+    r"mexican pesos?": "MXN",
+    r"euros?": "EUR",
+    r"(?:pounds? sterling|british pounds?)": "GBP",
+    r"swiss francs?": "CHF",
+    r"japanese yen": "JPY",
+}
+
+
+def stated_currency(text: str) -> str | None:
+    """The currency the text names as a code ('USD') or in words ('Canadian dollars'); a bare symbol is not enough."""
+    if m := re.search(rf"\b({_CODES})\b", text):
+        return m.group(1)
+    return next((code for words, code in _CURRENCY_WORDS.items() if re.search(rf"\b{words}\b", text, re.I)), None)
+
+
 def currency(raw: str | None, text: str = "") -> str | None:
-    """An explicit code wins over a symbol: '$' printed on a CAD invoice is a Canadian dollar."""
+    """An explicit code wins over a currency named in words, and both win over a symbol: '$' printed on a CAD invoice
+    is a Canadian dollar, and so is '$' on an invoice that says 'all amounts are in Canadian dollars'."""
     if raw and str(raw).strip():
         s = str(raw).strip().upper()
         if s in _CURRENCY_SYMBOLS:
             return _CURRENCY_SYMBOLS[s]
         m = re.search(rf"\b({_CODES})\b", s)
         return m.group(1) if m else s
-    m = re.search(rf"\b({_CODES})\b", text)
-    if m:
-        return m.group(1)
+    if stated := stated_currency(text):
+        return stated
     for symbol, code in _CURRENCY_SYMBOLS.items():
         if symbol in text:
             return code
     return None
+
+
+_LEGAL_FORMS = {
+    "inc": "inc",
+    "incorporated": "inc",
+    "corp": "corp",
+    "corporation": "corp",
+    "co": "co",
+    "company": "co",
+    "ltd": "ltd",
+    "limited": "ltd",
+    "llc": "llc",
+    "gmbh": "gmbh",
+    "plc": "plc",
+}
+
+
+def legal_form(name: str | None) -> str | None:
+    """The legal form a company name ends with ('Widgets LLC' -> 'llc', 'Gadgets Company' -> 'co'), or None.
+    'Widgets Inc.' and 'Widgets LLC' are different legal entities, whatever their names share."""
+    words = re.sub(r"[^\w ]|_", " ", unicodedata.normalize("NFKC", name or "").lower()).split()
+    return _LEGAL_FORMS.get(words[-1]) if words else None
+
+
+def same_entity(a: str | None, b: str | None) -> bool:
+    """Same name and no conflicting legal form. A name printed without its form ('Widgets') still matches."""
+    fa, fb = legal_form(a), legal_form(b)
+    return bool(vendor_key(a)) and vendor_key(a) == vendor_key(b) and (fa is None or fb is None or fa == fb)
 
 
 def vendor_key(name: str | None) -> str:
@@ -328,7 +437,7 @@ def vendor_key(name: str | None) -> str:
         return ""
     s = unicodedata.normalize("NFKC", name).lower()
     s = re.sub(r"[^\w ]|_", " ", s)
-    s = re.sub(r"\b(inc|llc|ltd|co|corp|corporation|company|limited|gmbh|plc)\b", " ", s)
+    s = re.sub(r"\b(inc|incorporated|llc|ltd|co|corp|corporation|company|limited|gmbh|plc)\b", " ", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -337,7 +446,11 @@ _CONFUSABLE = str.maketrans("аеорсухіјѕԁԛԝАВЕКМНОРСТХІ�
 
 def latin_skeleton(name: str) -> str:
     """The name with Cyrillic and Greek look-alike letters replaced by the Latin letters they imitate."""
-    return unicodedata.normalize("NFKC", name).translate(_CONFUSABLE).translate(str.maketrans("οΟαΑεΕιΙκΚνΝρΡτΤυΥχΧ", "oOaAeEiIkKvNpPtTuYxX"))
+    return (
+        unicodedata.normalize("NFKC", name)
+        .translate(_CONFUSABLE)
+        .translate(str.maketrans("οΟαΑεΕιΙκΚνΝρΡτΤυΥχΧ", "oOaAeEiIkKvNpPtTuYxX"))
+    )
 
 
 def non_latin_letters(name: str) -> list[str]:

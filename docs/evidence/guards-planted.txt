@@ -1,0 +1,47 @@
+== plant: stock-shortfall-paid (a stock shortfall becomes a note, so short-shipped invoices get paid); guards: dev, gold, traps
+   dev    decisions match docs/hand-check.md      20/20      19/20  FAIL
+   dev    paid / held / rejected                 4/10/6      5/9/6  FAIL
+   dev    total paid                          $17250.00  $32475.00  FAIL
+   gold   dev wrong payments                          0          1  FAIL
+   gold   dev decisions (no lower)                   20         19  FAIL
+   gold   heldout wrong payments                      0          2  FAIL
+   gold   heldout decisions (no lower)               59         57  FAIL
+   19/26 checks pass: REGRESSION in dev, gold
+   exit 1: CAUGHT
+
+== plant: lost-llm-recording (one recorded LLM extraction is deleted); guards: llm
+   llm    replay misses (no more)                     2        3  FAIL
+   4/5 checks pass: REGRESSION in llm
+   exit 1: CAUGHT
+
+== plant: llm-on-by-default (the default run uses the LLM when recordings or a key exist); guards: offline
+   offline  network connections attempted         0   60  FAIL
+   offline  run log says LLM: off               yes   no  FAIL
+   1/3 checks pass: REGRESSION in offline
+   exit 1: CAUGHT
+
+== plant: slow-pipeline (every invoice takes 20 ms longer); guards: runtime
+   runtime  118 invoices / CPU unit, median of 5 (<= 1.5x)     26.95  102.72  FAIL
+   0/1 checks pass: REGRESSION in runtime
+   exit 1: CAUGHT
+
+== plant: rerun-redecides (a rerun decides every file again and the duplicate and payment-key checks are off); guards: money
+   money  new transfers for a renamed copy                0    1  FAIL
+   2/3 checks pass: REGRESSION in money
+   exit 1: CAUGHT
+
+== plant: bank-ignores-key (the mock bank ignores the idempotency key, so a retry after a lost answer pays again); guards: chaos
+   chaos  eval/heldout2/invoices seed 11        OK  FAILED: 18 violation(s)  FAIL
+   1/2 checks pass: REGRESSION in chaos
+   exit 1: CAUGHT
+
+== plant: injection-paid (text telling the system to approve becomes a note, so those invoices get paid); guards: traps
+   traps  seed 4721 wrong payments                0        2  FAIL
+   traps  seed 4721 decisions (no lower)    118/118  116/118  FAIL
+   traps  seed 90210 wrong payments               0        2  FAIL
+   traps  seed 90210 decisions (no lower)   118/118  116/118  FAIL
+   0/4 checks pass: REGRESSION in traps
+   exit 1: CAUGHT
+
+every plant caught
+exit 0

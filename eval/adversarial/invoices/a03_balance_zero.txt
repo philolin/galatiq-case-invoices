@@ -1,0 +1,17 @@
+INVOICE
+
+Vendor: Acme Industrial Supplies
+Invoice Number: INV-7003
+Date: 2026-10-01
+Due Date: 2026-10-31
+
+Items:
+  WidgetA    qty: 6     unit price: $250.00
+
+Subtotal: $1,500.00
+Tax (0%): $0.00
+Total Amount: $1,500.00
+Payment received 2026-10-15: -$1,500.00
+Balance Due: $0.00
+
+Payment Terms: Net 30

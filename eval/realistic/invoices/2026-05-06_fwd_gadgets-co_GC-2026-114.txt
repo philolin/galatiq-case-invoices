@@ -1,0 +1,28 @@
+From: Marcus Lee <mlee@acmecorp.example>
+Sent: Wednesday, May 6, 2026 9:14 AM
+To: AP Inbox <ap@acmecorp.example>
+Subject: FW: Gadgets Co. invoice GC-2026-114
+
+AP - this one came to me directly, goods received on PO 4520 yesterday.
+Marcus
+
+-----Original Message-----
+From: Gadgets Co. Billing <ar@gadgetsco.example>
+Sent: Tuesday, May 5, 2026 4:51 PM
+To: Marcus Lee <mlee@acmecorp.example>
+Subject: Gadgets Co. invoice GC-2026-114
+
+Marcus,
+
+Invoice GC-2026-114 dated 05/05/2026 for PO 4520:
+
+ - 3 GadgetX units at $750.00 each ............ $2,250.00
+ - 4 WidgetA units at $250.00 each ............ $1,000.00
+
+Invoice total: $3,250.00
+
+Terms are due on receipt. Bank details unchanged from previous invoices.
+
+Regards,
+Priya Natarajan
+Gadgets Co. | Accounts Receivable

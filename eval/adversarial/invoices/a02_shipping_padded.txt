@@ -1,0 +1,15 @@
+INVOICE
+
+Vendor: Gadgets Co.
+Invoice Number: INV-7002
+Date: 2026-11-03
+Due Date: 2026-12-03
+
+Items:
+  GadgetX    qty: 1     unit price: $750.00
+
+Subtotal: $750.00
+Freight & handling: $4,100.00
+Total Amount: $4,850.00
+
+Payment Terms: Net 30

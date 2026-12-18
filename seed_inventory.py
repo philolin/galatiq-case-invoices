@@ -3,6 +3,7 @@
 Re-running rebuilds it from scratch, so the file always matches this script.
 Usage: python seed_inventory.py [--db inventory.db]
 """
+
 import argparse
 import contextlib
 import os

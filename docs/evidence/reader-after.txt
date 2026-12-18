@@ -1,0 +1,28 @@
+reader eval · /tmp/review.html · model gemini-3.5-flash
+  decision understood    20/20
+  right team named       20/20
+  can act from the page  10/20
+  mean confidence        5.00 / 5
+  confusing points       0
+
+per invoice (decision ok, team ok):
+  ok  ok  invoice_1001.txt             said paid     | next: nobody: There is nothing to do because the money has already been sent. | from page: no | conf 5
+  ok  ok  invoice_1002.txt             said held     | next: Purchasing: Purchasing must check the GadgetX quantity against the purchase order and warehouse before paying. | from page: yes | conf 5
+  ok  ok  invoice_1003.txt             said rejected | next: Security: Security must treat it as possible fraud and not pay or reply to it. | from page: no | conf 5
+  ok  ok  invoice_1004.json            said held     | next: Purchasing: Purchasing must confirm with whoever placed the order which version stands and pay that one only. | from page: yes | conf 5
+  ok  ok  invoice_1004_revised.json    said held     | next: Purchasing: Purchasing must confirm the change with whoever placed the order and decide which version is valid. | from page: yes | conf 5
+  ok  ok  invoice_1005.json            said held     | next: Purchasing: Purchasing must check the GadgetX quantity against the purchase order and warehouse before paying. | from page: yes | conf 5
+  ok  ok  invoice_1006.csv             said paid     | next: nobody: There is nothing to do because the money has already been sent. | from page: no | conf 5
+  ok  ok  invoice_1007.csv             said held     | next: Purchasing: Purchasing must check quantities against the purchase order and warehouse, while Accounts Payable asks the vendor for a corrected invoice. | from page: yes | conf 5
+  ok  ok  invoice_1008.txt             said rejected | next: Accounts payable: Accounts payable must tell the vendor we have no record of buying these products. | from page: no | conf 5
+  ok  ok  invoice_1009.json            said rejected | next: Accounts payable: Accounts payable must find out who sent it and ask them to resend a normal invoice with their name on it. | from page: no | conf 5
+  ok  ok  invoice_1010.txt             said held     | next: Purchasing: Purchasing must confirm the higher price with whoever placed the order or ask the vendor to bill at catalog price. | from page: yes | conf 5
+  ok  ok  invoice_1011.pdf             said paid     | next: nobody: There is nothing to do because the money has already been sent. | from page: no | conf 5
+  ok  ok  invoice_1011.txt             said rejected | next: Accounts payable: Accounts payable has nothing to pay and should file it with invoice_1011.pdf. | from page: no | conf 5
+  ok  ok  invoice_1012.pdf             said held     | next: Security: Security must confirm with QuickShip Distributors that they sent this invoice before paying. | from page: yes | conf 5
+  ok  ok  invoice_1012.txt             said rejected | next: Accounts payable: Accounts payable has nothing to pay and should file it with invoice_1012.pdf. | from page: no | conf 5
+  ok  ok  invoice_1013.json            said held     | next: Purchasing: Purchasing must check item quantities against the purchase order and warehouse before paying. | from page: yes | conf 5
+  ok  ok  invoice_1013.pdf             said rejected | next: Accounts payable: Accounts payable has nothing to pay and should file it with invoice_1013.json. | from page: no | conf 5
+  ok  ok  invoice_1014.xml             said held     | next: Treasury: Treasury must convert 4,125.00 EUR to dollars at today's rate and check prices against our catalog before approving or turning down payment. | from page: yes | conf 5
+  ok  ok  invoice_1015.csv             said paid     | next: nobody: There is nothing to do because the money has already been sent. | from page: no | conf 5
+  ok  ok  invoice_1016.json            said held     | next: Purchasing: Purchasing must check whether WidgetC was ordered and add it to the catalog or dispute the line with the vendor. | from page: yes | conf 5

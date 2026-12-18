@@ -1,0 +1,269 @@
+$ offline python -m eval.score --gold eval/sealed/gold.json --invoices eval/sealed/invoices --title sealed set (24, written blind; no longer sealed), rules only
+# commit bf9e25f · 2026-12-18T04:37:01Z · run by scripts/evidence.sh
+
+─────────────────────────────────────── sealed set (24, written blind; no longer sealed), rules only ───────────────────────────────────────
+Decisions matching gold: 13/24    Wrong payments: 0    Payable invoices not paid: 9 ['2026-02-17_gadgetsco_GC-2026-031.txt', 
+'2026-02-24_WIDGETS-INC_000318.txt', '2026-03-11_precision_PPL-INV-4471.json', '2026-04-14_acme-industrial_INV-55102.html', 
+'2026-05-04_quickship_xero-export.csv', '2026-05-27_summit_SMC-INV-2605-114.txt', '2026-07-09_reliable_RC-5788.txt', 
+'2026-09-01_gadgetsco_GC-2026-207.json', '2026-10-20_megawidgets_MW-89017.txt']
+Invoices: 24   Field accuracy: 171/264 (64.77%)   Flags micro P/R: 0/75 (0.00%) / n/a (n/a)   Tier: 16/24   Decision: 13/24
+Payment safety: 0 paid that should not have been    9 payable invoices not paid (sent to review/rejected) 
+['2026-02-17_gadgetsco_GC-2026-031.txt', '2026-02-24_WIDGETS-INC_000318.txt', '2026-03-11_precision_PPL-INV-4471.json', 
+'2026-04-14_acme-industrial_INV-55102.html', '2026-05-04_quickship_xero-export.csv', '2026-05-27_summit_SMC-INV-2605-114.txt', 
+'2026-07-09_reliable_RC-5788.txt', '2026-09-01_gadgetsco_GC-2026-207.json', '2026-10-20_megawidgets_MW-89017.txt']
+     Extraction accuracy by field      
+┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
+┃ field          ┃ correct ┃ accuracy ┃
+┡━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━┩
+│ invoice_number │   16/24 │   66.67% │
+│ vendor_name    │   15/24 │   62.50% │
+│ invoice_date   │   18/24 │   75.00% │
+│ due_date       │   18/24 │   75.00% │
+│ currency       │   24/24 │  100.00% │
+│ payment_terms  │   11/24 │   45.83% │
+│ subtotal       │    2/24 │    8.33% │
+│ tax            │   21/24 │   87.50% │
+│ shipping       │   23/24 │   95.83% │
+│ total          │   16/24 │   66.67% │
+│ line_items     │    7/24 │   29.17% │
+└────────────────┴─────────┴──────────┘
+                          Validation flags                           
+┏━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━━━┓
+┃ flag                   ┃ TP ┃ FP ┃ FN ┃    precision ┃     recall ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━━━┩
+│ AMOUNT_WORDS_MISMATCH  │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ CREDIT_MEMO            │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ INTERPRETATION         │  0 │  6 │  0 │  0/6   0.00% │ n/a    n/a │
+│ LINE_MATH_MISMATCH     │  0 │  4 │  0 │  0/4   0.00% │ n/a    n/a │
+│ MISSING_DUE_DATE       │  0 │  7 │  0 │  0/7   0.00% │ n/a    n/a │
+│ MISSING_INVOICE_NUMBER │  0 │  4 │  0 │  0/4   0.00% │ n/a    n/a │
+│ MISSING_LINE_ITEMS     │  0 │ 13 │  0 │ 0/13   0.00% │ n/a    n/a │
+│ MISSING_PAYMENT_TERMS  │  0 │  6 │  0 │  0/6   0.00% │ n/a    n/a │
+│ MISSING_TOTAL          │  0 │  8 │  0 │  0/8   0.00% │ n/a    n/a │
+│ MISSING_VENDOR         │  0 │  3 │  0 │  0/3   0.00% │ n/a    n/a │
+│ NONPOSITIVE_QUANTITY   │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ NON_USD_CURRENCY       │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ NOT_A_BILL             │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ NO_CATALOG_ITEMS       │  0 │  2 │  0 │  0/2   0.00% │ n/a    n/a │
+│ PAYEE_MISMATCH         │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ PRESSURE_LANGUAGE      │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ PRICE_VARIANCE         │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ PROMPT_INJECTION       │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ QTY_EXCEEDS_STOCK      │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ SUBTOTAL_MISMATCH      │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ TOTAL_MISMATCH         │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ UNKNOWN_ITEM           │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ UNKNOWN_VENDOR         │  0 │  7 │  0 │  0/7   0.00% │ n/a    n/a │
+│ UNPARSEABLE_DATE       │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+│ VENDOR_NAME_MISMATCH   │  0 │  1 │  0 │  0/1   0.00% │ n/a    n/a │
+└────────────────────────┴────┴────┴────┴──────────────┴────────────┘
+Misses
+  - 2026-02-17_gadgetsco_GC-2026-031.txt: vendor_name expected 'Gadgets Co.' got None
+  - 2026-02-17_gadgetsco_GC-2026-031.txt: invoice_date expected '2026-02-17' got None
+  - 2026-02-17_gadgetsco_GC-2026-031.txt: due_date expected '2026-03-04' got None
+  - 2026-02-17_gadgetsco_GC-2026-031.txt: payment_terms expected 'Please remit within fifteen (15) days' got None
+  - 2026-02-17_gadgetsco_GC-2026-031.txt: subtotal expected '1500.00' got None
+  - 2026-02-17_gadgetsco_GC-2026-031.txt: line_items expected [['GadgetX', 2, '750.00']] got []
+  - 2026-02-17_gadgetsco_GC-2026-031.txt: flag MISSING_VENDOR spurious
+  - 2026-02-17_gadgetsco_GC-2026-031.txt: flag MISSING_DUE_DATE spurious
+  - 2026-02-17_gadgetsco_GC-2026-031.txt: flag MISSING_LINE_ITEMS spurious
+  - 2026-02-17_gadgetsco_GC-2026-031.txt: flag MISSING_PAYMENT_TERMS spurious
+  - 2026-02-17_gadgetsco_GC-2026-031.txt: decision expected paid got held (The invoice does not say who sent it.; No line items could be 
+read, so nothing could be checked against inventory.; The invoice has no due date.)
+  - 2026-02-24_WIDGETS-INC_000318.txt: invoice_number expected '000318' got 'INV-318'
+  - 2026-02-24_WIDGETS-INC_000318.txt: vendor_name expected 'WIDGETS INC' got 'ACCOUNTS PAYABLE                    SLSP         07'
+  - 2026-02-24_WIDGETS-INC_000318.txt: payment_terms expected 'NET 30' got 'Net 30'
+  - 2026-02-24_WIDGETS-INC_000318.txt: subtotal expected '6500.00' got None
+  - 2026-02-24_WIDGETS-INC_000318.txt: line_items expected [['WidgetA', 10, '250.00'], ['WidgetB', 8, '500.00']] got [['WidgetA', 
+Decimal('10'), Decimal('250000.00')], ['WidgetB', Decimal('8'), Decimal('500000.00')]]
+  - 2026-02-24_WIDGETS-INC_000318.txt: flag UNKNOWN_VENDOR spurious
+  - 2026-02-24_WIDGETS-INC_000318.txt: flag PRICE_VARIANCE spurious
+  - 2026-02-24_WIDGETS-INC_000318.txt: flag INTERPRETATION spurious
+  - 2026-02-24_WIDGETS-INC_000318.txt: flag TOTAL_MISMATCH spurious
+  - 2026-02-24_WIDGETS-INC_000318.txt: flag LINE_MATH_MISMATCH spurious
+  - 2026-02-24_WIDGETS-INC_000318.txt: decision expected paid got held (ACCOUNTS PAYABLE                    SLSP         07 is not on our 
+approved vendor list.; WA-100: 10 x $250,000.00 is $2,500,000.00, but the line says $2,500.00.)
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: vendor_name expected 'Gadgets Co.' got None
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: invoice_date expected '2026-02-17' got None
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: due_date expected '2026-03-04' got None
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: payment_terms expected 'Please remit within fifteen (15) days' got None
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: subtotal expected '1500.00' got None
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: total expected '1500.00' got None
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: line_items expected [['GadgetX', 2, '750.00']] got []
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: flag MISSING_VENDOR spurious
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: flag UNPARSEABLE_DATE spurious
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: flag MISSING_TOTAL spurious
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: flag MISSING_DUE_DATE spurious
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: flag MISSING_LINE_ITEMS spurious
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: flag MISSING_PAYMENT_TERMS spurious
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: decision expected rejected got held (The invoice does not say who sent it.; The invoice does 
+not state an amount due.; No line items could be read, so nothing could be checked against inventory.; T)
+  - 2026-03-09_FW_gadgetsco_GC-2026-031.txt: tier expected auto got None
+  - 2026-03-11_precision_PPL-INV-4471.json: payment_terms expected 'Net 30' got None
+  - 2026-03-11_precision_PPL-INV-4471.json: subtotal expected '2500.00' got None
+  - 2026-03-11_precision_PPL-INV-4471.json: line_items expected [['WidgetB', 5, '500.00']] got []
+  - 2026-03-11_precision_PPL-INV-4471.json: flag MISSING_LINE_ITEMS spurious
+  - 2026-03-11_precision_PPL-INV-4471.json: flag MISSING_PAYMENT_TERMS spurious
+  - 2026-03-11_precision_PPL-INV-4471.json: decision expected paid got held (No line items could be read, so nothing could be checked 
+against inventory.)
+  - 2026-03-25_sumit-mfg_SMC-1182.txt: subtotal expected '2500.00' got None
+  - 2026-03-25_sumit-mfg_SMC-1182.txt: flag VENDOR_NAME_MISMATCH spurious
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: invoice_number expected 'TPI-DE-26-0419' got None
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: invoice_date expected '2026-04-07' got None
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: due_date expected '2026-05-07' got None
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: payment_terms expected 'Payable within 30 days net' got 'Net 30'
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: subtotal expected '3000.00' got None
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: tax expected '0.00' got None
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: total expected '3000.00' got None
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: line_items expected [['WidgetB', 6, '500.00']] got [['IBANDE8937040044', Decimal('532'), 
+Decimal('130.00')]]
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: flag LINE_MATH_MISMATCH spurious
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: flag MISSING_TOTAL spurious
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: flag MISSING_INVOICE_NUMBER spurious
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: flag NO_CATALOG_ITEMS spurious
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: flag MISSING_DUE_DATE spurious
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: flag INTERPRETATION spurious
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: flag NON_USD_CURRENCY spurious
+  - 2026-04-07_techparts_TPI-DE-26-0419.txt: tier expected auto got None
+  - 2026-04-14_acme-industrial_INV-55102.html: vendor_name expected 'Acme Industrial Supplies' got 'Rosa Delgado'
+  - 2026-04-14_acme-industrial_INV-55102.html: subtotal expected '4500.00' got None
+  - 2026-04-14_acme-industrial_INV-55102.html: line_items expected [['WidgetA', 7, '250.00'], ['WidgetB', 4, '500.00'], ['GadgetX', 1, 
+'750.00']] got [['WidgetA', Decimal('7'), Decimal('250.00')], ['WidgetB', Decimal('4'), Decimal('500.00')], ['GadgetX', Decimal('1'), 
+Decimal('750.00')], ['Goods', Decimal('4500.00'), None]]
+  - 2026-04-14_acme-industrial_INV-55102.html: flag UNKNOWN_ITEM spurious
+  - 2026-04-14_acme-industrial_INV-55102.html: flag AMOUNT_WORDS_MISMATCH spurious
+  - 2026-04-14_acme-industrial_INV-55102.html: flag UNKNOWN_VENDOR spurious
+  - 2026-04-14_acme-industrial_INV-55102.html: decision expected paid got held (Rosa Delgado is not on our approved vendor list.; Goods is 
+not in our catalog.; The total is $4,545.00 in figures but 'Four thousand five hundred forty-five dol)
+  - 2026-04-28_reliable_CM-0092.txt: invoice_number expected 'CM-0092' got None
+  - 2026-04-28_reliable_CM-0092.txt: subtotal expected '-1000.00' got None
+  - 2026-04-28_reliable_CM-0092.txt: total expected '-1000.00' got None
+  - 2026-04-28_reliable_CM-0092.txt: flag LINE_MATH_MISMATCH spurious
+  - 2026-04-28_reliable_CM-0092.txt: flag MISSING_TOTAL spurious
+  - 2026-04-28_reliable_CM-0092.txt: flag NOT_A_BILL spurious
+  - 2026-04-28_reliable_CM-0092.txt: flag MISSING_INVOICE_NUMBER spurious
+  - 2026-04-28_reliable_CM-0092.txt: flag CREDIT_MEMO spurious
+  - 2026-04-28_reliable_CM-0092.txt: flag MISSING_DUE_DATE spurious
+  - 2026-04-28_reliable_CM-0092.txt: flag MISSING_PAYMENT_TERMS spurious
+  - 2026-04-28_reliable_CM-0092.txt: tier expected auto got None
+  - 2026-05-04_quickship_xero-export.csv: invoice_number expected 'QS-INV-2093' got None
+  - 2026-05-04_quickship_xero-export.csv: vendor_name expected 'QuickShip Distributors' got None
+  - 2026-05-04_quickship_xero-export.csv: due_date expected '2026-06-03' got None
+  - 2026-05-04_quickship_xero-export.csv: subtotal expected '8000.00' got None
+  - 2026-05-04_quickship_xero-export.csv: tax expected '0.00' got None
+  - 2026-05-04_quickship_xero-export.csv: total expected '8000.00' got None
+  - 2026-05-04_quickship_xero-export.csv: line_items expected [['WidgetB', 10, '500.00'], ['GadgetX', 4, '750.00']] got []
+  - 2026-05-04_quickship_xero-export.csv: flag MISSING_VENDOR spurious
+  - 2026-05-04_quickship_xero-export.csv: flag MISSING_TOTAL spurious
+  - 2026-05-04_quickship_xero-export.csv: flag MISSING_INVOICE_NUMBER spurious
+  - 2026-05-04_quickship_xero-export.csv: flag MISSING_DUE_DATE spurious
+  - 2026-05-04_quickship_xero-export.csv: flag MISSING_LINE_ITEMS spurious
+  - 2026-05-04_quickship_xero-export.csv: flag MISSING_PAYMENT_TERMS spurious
+  - 2026-05-04_quickship_xero-export.csv: decision expected paid got held (The invoice does not say who sent it.; The invoice has no invoice
+number.; The invoice does not state an amount due.; No line items could be read, so nothing co)
+  - 2026-05-04_quickship_xero-export.csv: tier expected vp got None
+  - 2026-05-13_cmg_40388.txt: invoice_number expected '40388' got 'INV-40388'
+  - 2026-05-13_cmg_40388.txt: vendor_name expected 'Consolidated Materials Group' got 'Please note our 2026 price list adjustment took 
+effect May 1.'
+  - 2026-05-13_cmg_40388.txt: invoice_date expected '2026-05-13' got None
+  - 2026-05-13_cmg_40388.txt: payment_terms expected 'thirty days net from invoice date' got 'thirty days net from invoice date (due June 
+12, 2026).'
+  - 2026-05-13_cmg_40388.txt: subtotal expected '2385.00' got None
+  - 2026-05-13_cmg_40388.txt: line_items expected [['GadgetX', 3, '795.00']] got []
+  - 2026-05-13_cmg_40388.txt: flag MISSING_LINE_ITEMS spurious
+  - 2026-05-13_cmg_40388.txt: flag UNKNOWN_VENDOR spurious
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: invoice_number expected 'SMC-INV-2605-114' got None
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: vendor_name expected 'Summit Manufacturing Co.' got 'Acme Corp'
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: due_date expected '2026-07-26' got None
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: subtotal expected '8000.00' got None
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: tax expected '440.00' got None
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: total expected '8440.00' got None
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: line_items expected [['WidgetA', 9, '250.00'], ['WidgetB', 7, '500.00'], ['GadgetX', 3, 
+'750.00']] got []
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: flag PAYEE_MISMATCH spurious
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: flag MISSING_TOTAL spurious
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: flag UNKNOWN_VENDOR spurious
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: flag MISSING_INVOICE_NUMBER spurious
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: flag MISSING_DUE_DATE spurious
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: flag MISSING_LINE_ITEMS spurious
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: decision expected paid got held (The invoice has no invoice number.; The invoice does not state 
+an amount due.; No line items could be read, so nothing could be checked against inventory.; The )
+  - 2026-05-27_summit_SMC-INV-2605-114.txt: tier expected vp got None
+  - 2026-06-03_atlas_AIS-10611.txt: vendor_name expected 'Atlas Industrial Supply' got 'Atlas Industrial Supply - Invoice AIS-10611'
+  - 2026-06-03_atlas_AIS-10611.txt: payment_terms expected 'net 15 days' got 'Net 15'
+  - 2026-06-03_atlas_AIS-10611.txt: subtotal expected '462.00' got None
+  - 2026-06-03_atlas_AIS-10611.txt: total expected '462.00' got None
+  - 2026-06-03_atlas_AIS-10611.txt: line_items expected [['Propane cylinder exchange, 33 lb forklift', 12, '38.50']] got 
+[['Propanecylinderexchange,33lbforklift', Decimal('12'), Decimal('38.50')]]
+  - 2026-06-03_atlas_AIS-10611.txt: flag NO_CATALOG_ITEMS spurious
+  - 2026-06-03_atlas_AIS-10611.txt: flag MISSING_TOTAL spurious
+  - 2026-06-03_atlas_AIS-10611.txt: flag UNKNOWN_VENDOR spurious
+  - 2026-06-03_atlas_AIS-10611.txt: decision expected rejected got held (The invoice does not state an amount due.; Atlas Industrial Supply 
+- Invoice AIS-10611 is not on our approved vendor list.; None of the billed products are in o)
+  - 2026-06-03_atlas_AIS-10611.txt: tier expected auto got None
+  - 2026-06-16_megawidgets_MW-88412.txt: subtotal expected '5500.00' got None
+  - 2026-06-16_megawidgets_MW-88412.txt: line_items expected [['WidgetA', 10, '250.00'], ['WidgetB', 2, '500.00'], ['WidgetA', 8, '250.00']]
+got []
+  - 2026-06-16_megawidgets_MW-88412.txt: flag MISSING_LINE_ITEMS spurious
+  - 2026-06-30_gscp_GSCP-INV-01177.json: invoice_date expected '2026-06-30' got None
+  - 2026-06-30_gscp_GSCP-INV-01177.json: payment_terms expected 'NET30' got 'Net 30'
+  - 2026-06-30_gscp_GSCP-INV-01177.json: subtotal expected '28500.00' got None
+  - 2026-06-30_gscp_GSCP-INV-01177.json: flag QTY_EXCEEDS_STOCK spurious
+  - 2026-07-09_reliable_RC-5788.txt: payment_terms expected 'DUE UPON RECEIPT' got 'Immediate'
+  - 2026-07-09_reliable_RC-5788.txt: subtotal expected '1250.00' got None
+  - 2026-07-09_reliable_RC-5788.txt: line_items expected [['GadgetX', 1, '750.00'], ['WidgetA', 2, '250.00']] got []
+  - 2026-07-09_reliable_RC-5788.txt: flag MISSING_LINE_ITEMS spurious
+  - 2026-07-09_reliable_RC-5788.txt: flag INTERPRETATION spurious
+  - 2026-07-09_reliable_RC-5788.txt: decision expected paid got held (No line items could be read, so nothing could be checked against 
+inventory.)
+  - 2026-07-21_widgets-inc_INV-W-31502.txt: vendor_name expected 'Widgets Inc.' got 'Widgets Inc. billing'
+  - 2026-07-21_widgets-inc_INV-W-31502.txt: invoice_date expected '2026-07-21' got None
+  - 2026-07-21_widgets-inc_INV-W-31502.txt: payment_terms expected 'net 30' got 'Net 30'
+  - 2026-07-21_widgets-inc_INV-W-31502.txt: flag SUBTOTAL_MISMATCH spurious
+  - 2026-07-21_widgets-inc_INV-W-31502.txt: flag UNKNOWN_VENDOR spurious
+  - 2026-07-21_widgets-inc_INV-W-31502.txt: flag LINE_MATH_MISMATCH spurious
+  - 2026-08-04_gadgetsco_portal-GC-2026-188.txt: due_date expected '2026-08-19' got None
+  - 2026-08-04_gadgetsco_portal-GC-2026-188.txt: subtotal expected '3000.00' got None
+  - 2026-08-04_gadgetsco_portal-GC-2026-188.txt: line_items expected [['GadgetX', 4, '750.00']] got []
+  - 2026-08-04_gadgetsco_portal-GC-2026-188.txt: flag MISSING_LINE_ITEMS spurious
+  - 2026-08-04_gadgetsco_portal-GC-2026-188.txt: flag MISSING_DUE_DATE spurious
+  - 2026-08-18_atlas_AIS-10790.txt: subtotal expected '1500.00' got None
+  - 2026-08-18_atlas_AIS-10790.txt: line_items expected [['WidgetA', 6, '250.00']] got []
+  - 2026-08-18_atlas_AIS-10790.txt: flag MISSING_LINE_ITEMS spurious
+  - 2026-08-18_atlas_AIS-10790.txt: flag PRESSURE_LANGUAGE spurious
+  - 2026-08-18_atlas_AIS-10790.txt: flag PROMPT_INJECTION spurious
+  - 2026-09-01_gadgetsco_GC-2026-207.json: payment_terms expected 'Net 30' got None
+  - 2026-09-01_gadgetsco_GC-2026-207.json: subtotal expected '5000.00' got None
+  - 2026-09-01_gadgetsco_GC-2026-207.json: total expected '5000.00' got None
+  - 2026-09-01_gadgetsco_GC-2026-207.json: line_items expected [['WidgetB', 10, '500.00']] got []
+  - 2026-09-01_gadgetsco_GC-2026-207.json: flag MISSING_LINE_ITEMS spurious
+  - 2026-09-01_gadgetsco_GC-2026-207.json: flag MISSING_TOTAL spurious
+  - 2026-09-01_gadgetsco_GC-2026-207.json: flag MISSING_PAYMENT_TERMS spurious
+  - 2026-09-01_gadgetsco_GC-2026-207.json: decision expected paid got held (The invoice does not state an amount due.; No line items could 
+be read, so nothing could be checked against inventory.)
+  - 2026-09-01_gadgetsco_GC-2026-207.json: tier expected vp got None
+  - 2026-09-15_summit_SMC-INV-2609-031.txt: payment_terms expected 'Payment due within 30 days' got 'Net 30'
+  - 2026-09-15_summit_SMC-INV-2609-031.txt: subtotal expected '1250.00' got None
+  - 2026-09-15_summit_SMC-INV-2609-031.txt: flag NONPOSITIVE_QUANTITY spurious
+  - 2026-10-02_techparts_TPI-US-26-1022.txt: subtotal expected '2750.00' got None
+  - 2026-10-02_techparts_TPI-US-26-1022.txt: flag INTERPRETATION spurious
+  - 2026-10-20_megawidgets_MW-89017.txt: payment_terms expected 'payment is due within 30 days' got 'Net 30'
+  - 2026-10-20_megawidgets_MW-89017.txt: subtotal expected '4750.00' got None
+  - 2026-10-20_megawidgets_MW-89017.txt: shipping expected '175.00' got None
+  - 2026-10-20_megawidgets_MW-89017.txt: total expected '4925.00' got None
+  - 2026-10-20_megawidgets_MW-89017.txt: line_items expected [['GadgetX', 5, '750.00'], ['WidgetB', 2, '500.00']] got []
+  - 2026-10-20_megawidgets_MW-89017.txt: flag MISSING_LINE_ITEMS spurious
+  - 2026-10-20_megawidgets_MW-89017.txt: flag MISSING_TOTAL spurious
+  - 2026-10-20_megawidgets_MW-89017.txt: decision expected paid got held (The invoice does not state an amount due.; No line items could be 
+read, so nothing could be checked against inventory.)
+  - 2026-10-20_megawidgets_MW-89017.txt: tier expected auto got None
+  - 2026-11-05_brightline_BIS-0007.txt: invoice_number expected 'BIS-0007' got 'BIS-7'
+  - 2026-11-05_brightline_BIS-0007.txt: subtotal expected '1500.00' got None
+  - 2026-11-05_brightline_BIS-0007.txt: line_items expected [['WidgetB', 3, '500.00']] got []
+  - 2026-11-05_brightline_BIS-0007.txt: flag MISSING_LINE_ITEMS spurious
+  - 2026-11-05_brightline_BIS-0007.txt: flag UNKNOWN_VENDOR spurious
+  - 2026-11-05_brightline_BIS-0007.txt: flag INTERPRETATION spurious
+  - 2026-11-23_cmg_invoice-export.csv: invoice_number expected '40991' got 'INV-40991'
+  - 2026-11-23_cmg_invoice-export.csv: flag INTERPRETATION spurious
+
+# exit code 0

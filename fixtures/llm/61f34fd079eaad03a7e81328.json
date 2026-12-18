@@ -1,0 +1,22 @@
+{
+  "key": "61f34fd079eaad03a7e81328",
+  "model": "gemini-3.1-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You extract accounts-payable invoices for Acme Corp (the buyer).\nCopy values exactly as printed; repair only obvious OCR confusions inside numbers or dates (letter O for zero,\nlowercase l for one) and list every repair in `corrections`. Never invent a value: use null when a field is\nabsent or unreadable, and never turn relative dates like 'yesterday' into a calendar date. Return JSON only."
+      },
+      {
+        "role": "user",
+        "content": "Document text:\n<<<\ninvoice_number,vendor,date,due_date,item,unit_price,quantity,line_total\nINV-2212,Global Supply Chain Partners,2026-03-12,2026-04-11,WidgetA,3,250.00,750.00\nINV-2212,Global Supply Chain Partners,2026-03-12,2026-04-11,WidgetB,2,500.00,1000.00\n\n>>>"
+      }
+    ],
+    "tools": []
+  },
+  "reply": {
+    "content": "{\n  \"invoice_number\": \"INV-2212\",\n  \"revision\": null,\n  \"vendor_name\": \"Global Supply Chain Partners\",\n  \"invoice_date\": \"2026-03-12\",\n  \"due_date\": \"2026-04-11\",\n  \"due_date_as_printed\": \"2026-04-11\",\n  \"currency\": null,\n  \"payment_terms\": null,\n  \"line_items\": [\n    {\n      \"description\": \"WidgetA\",\n      \"quantity\": \"250.00\",\n      \"unit_price\": \"3\",\n      \"amount\": \"750.00\",\n      \"note\": null\n    },\n    {\n      \"description\": \"WidgetB\",\n      \"quantity\": \"500.00\",\n      \"unit_price\": \"2\",\n      \"amount\": \"1000.00\",\n      \"note\": null\n    }\n  ],\n  \"subtotal\": null,\n  \"tax_rate\": null,\n  \"tax\": null,\n  \"shipping\": null,\n  \"total\": null,\n  \"notes\": null,\n  \"corrections\": []\n}",
+    "tool_calls": [],
+    "model": "gemini-3.1-flash-lite"
+  }
+}

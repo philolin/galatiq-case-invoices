@@ -4,6 +4,7 @@ Reads eval/gold.json, walks the invoices in file order, and draws down only the 
 pays (a held, rejected or flipped invoice consumes nothing). Prints the running stock and which paid
 invoices would flip to held. Usage: python scripts/stock_drawdown.py
 """
+
 import json
 from collections import Counter
 from pathlib import Path
@@ -22,4 +23,7 @@ for g in json.loads((ROOT / "eval/gold.json").read_text())["invoices"]:
     over = {s: f"{used[s] + q}/{STOCK[s]}" for s, q in billed.items() if used[s] + q > STOCK[s]}
     if not over:
         used += billed  # a held invoice consumes nothing
-    print(f"{g['file']:<22} billed {dict(billed)}  cumulative {dict(used)}  {'FLIPS to held: ' + str(over) if over else 'still fits'}")
+    print(
+        f"{g['file']:<22} billed {dict(billed)}  cumulative {dict(used)}  "
+        f"{'FLIPS to held: ' + str(over) if over else 'still fits'}"
+    )

@@ -1,0 +1,18 @@
+Acme Industrial Supplies
+PAYMENT RECEIPT
+
+Invoice Number: INV-4410
+Date: 2026-11-20
+Due Date: 2026-12-05
+Payment Terms: Net 15
+
+Items:
+  WidgetA    qty: 5    unit price: $250.00
+  WidgetB    qty: 3    unit price: $500.00
+
+Subtotal: $2,750.00
+Tax (0%): $0.00
+Total Amount: $2,750.00
+
+Amount received 2026-12-04 by ACH: $2,750.00
+Thank you for your payment. Balance remaining: $0.00

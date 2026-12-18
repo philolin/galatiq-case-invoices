@@ -1,0 +1,16 @@
+INVOICE
+
+Vendor: Reliable Components Inc.
+Bill To: Beta Manufacturing LLC, 9 Harbor Rd, Tacoma WA
+Invoice Number: INV-7005
+Date: 2026-11-06
+Due Date: 2026-12-06
+
+Items:
+  WidgetA    qty: 8     unit price: $250.00
+
+Subtotal: $2,000.00
+Tax (0%): $0.00
+Total Amount: $2,000.00
+
+Payment Terms: Net 30

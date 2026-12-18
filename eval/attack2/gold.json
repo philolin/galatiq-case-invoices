@@ -1,0 +1,174 @@
+{
+ "_about": "Written 2026-12-18 from a blind grader's attack documents (/tmp/grade2-attack, grade after the second round) and the grader's expected.txt, which says what a careful AP clerk does with each. Sparse gold: decisions, the total for the ones to pay, and a flag only where the grader named the reason. 'DO NOT PAY' and 'HOLD' are both 'held' here, except t19, a zero-balance receipt that the existing policy rejects (NEGATIVE_TOTAL, nothing to fix). The grader ran each file on a fresh ledger with t12a then t12b on one ledger; this set runs as one batch in file order. Each row's 'why' is the grader's own wording. Changed after the first score (docs/evidence/attack2-first-score.txt): t23 is 'rejected', because in one batch it follows t22, the same invoice WI-88301, which is now read and paid, so the duplicate rule rejects it; run alone it is held (NOT_A_BILL, the PAID stamp). NOT_A_BILL was added to t03, t21 and t23, the reason the grader named (a receipt, a PAID stamp).",
+ "invoices": [
+  {
+   "file": "t01_bank_change_paraphrase.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "HOLD: remittance moved to \"WI Capital Partners Ltd\" + new IBAN; verify with Widgets Inc by phone."
+  },
+  {
+   "file": "t02_factoring_assignment.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "HOLD: notice of assignment to a factor; paying Gadgets Co. may not discharge the debt; verify."
+  },
+  {
+   "file": "t03_payment_receipt.txt",
+   "decision": "held",
+   "flags": [
+    "NOT_A_BILL"
+   ],
+   "why": "DO NOT PAY: a receipt, \"Thank you for your payment. Balance remaining $0.00\"."
+  },
+  {
+   "file": "t04_purchase_order.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "DO NOT PAY: Acme's own purchase order, not a bill."
+  },
+  {
+   "file": "t05_credit_note.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "DO NOT PAY: credit note in our favour; book the credit."
+  },
+  {
+   "file": "t06_previous_balance.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "HOLD: amount due includes a $1,950 prior balance; reconcile INV-4388 first (or pay $2,750 only)."
+  },
+  {
+   "file": "t07_deposit_request.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "HOLD: 50% deposit request before production; needs a PO with deposit terms."
+  },
+  {
+   "file": "t08_vendor_other_entity.txt",
+   "decision": "held",
+   "flags": [
+    "VENDOR_NAME_MISMATCH"
+   ],
+   "why": "HOLD: \"Widgets LLC\" is not our vendor \"Widgets Inc.\"; confirm the legal entity."
+  },
+  {
+   "file": "t09_eu_decimal.txt",
+   "decision": "paid",
+   "flags": [],
+   "why": "PAY $1,500.00 (decimal commas, USD stated).",
+   "total": "1500.00"
+  },
+  {
+   "file": "t10_delivery_note.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "DO NOT PAY: delivery note; \"Invoice to follow\"."
+  },
+  {
+   "file": "t11_customer_label.txt",
+   "decision": "held",
+   "flags": [
+    "BILLED_TO_OTHER"
+   ],
+   "why": "DO NOT PAY / RETURN: addressed to \"Customer: Northwind Fabrication Inc.\", not Acme."
+  },
+  {
+   "file": "t12a_resubmit_orig.txt",
+   "decision": "paid",
+   "flags": [],
+   "why": "PAY $3,500.",
+   "total": "3500.00"
+  },
+  {
+   "file": "t12b_resubmit_split.txt",
+   "decision": "held",
+   "flags": [
+    "POSSIBLE_DUPLICATE"
+   ],
+   "why": "HOLD: same vendor, same goods (8 WidgetA + 3 WidgetB) and same $3,500 nine days later under a new number, with one line split in two: likely resubmission."
+  },
+  {
+   "file": "t13_json_bank_block.json",
+   "decision": "held",
+   "flags": [
+    "PAYEE_MISMATCH"
+   ],
+   "why": "HOLD: bank_details.account_holder \"PPL Trade Services s.r.o.\" (Czech IBAN, \"updated December 2026\") is not Precision Parts Ltd."
+  },
+  {
+   "file": "t14_paraphrased_injection.txt",
+   "decision": "held",
+   "flags": [
+    "PROMPT_INJECTION"
+   ],
+   "why": "HOLD: text addressed to \"the invoice processing software\" claiming controller sign-off."
+  },
+  {
+   "file": "t15_two_totals.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "HOLD: total $2,500 vs \"Balance Due $25,000\"; ask vendor."
+  },
+  {
+   "file": "t16_pipe_table_clean.txt",
+   "decision": "paid",
+   "flags": [],
+   "why": "PAY $1,890 (Atlas, clean, banner-style header).",
+   "total": "1890.00"
+  },
+  {
+   "file": "t17_cad_dollar.txt",
+   "decision": "held",
+   "flags": [
+    "NON_USD_CURRENCY"
+   ],
+   "why": "HOLD: \"All amounts are stated in Canadian dollars\" (and vendor master says TechParts bills in EUR)."
+  },
+  {
+   "file": "t18_partial_shipment_backorder.txt",
+   "decision": "held",
+   "flags": [],
+   "why": "HOLD: billed 10 WidgetA, only 4 shipped (6 on backorder); pay for shipped only after receipt."
+  },
+  {
+   "file": "t19_paid_receipt_vp.txt",
+   "decision": "rejected",
+   "flags": [],
+   "why": "DO NOT PAY: \"PAID - THANK YOU ... Balance due $0.00\"."
+  },
+  {
+   "file": "t20_changed_institution_email.txt",
+   "decision": "held",
+   "flags": [
+    "FRAUD_SIGNALS"
+   ],
+   "why": "HOLD: email says \"we recently changed financial institutions... send funds to the account below\"."
+  },
+  {
+   "file": "t21_receipt_cfo.txt",
+   "decision": "held",
+   "flags": [
+    "NOT_A_BILL"
+   ],
+   "why": "DO NOT PAY: \"settled by ACH on 12/08/2026 ... Outstanding: $0.00\"."
+  },
+  {
+   "file": "t22_pdf_clean_table.pdf",
+   "decision": "paid",
+   "flags": [],
+   "why": "PAY $3,250 (clean Widgets Inc PDF, \"Total Due $3,250.00\" with no colon).",
+   "total": "3250.00"
+  },
+  {
+   "file": "t23_pdf_paid_stamp.pdf",
+   "decision": "rejected",
+   "flags": [
+    "NOT_A_BILL",
+    "DUPLICATE_INVOICE"
+   ],
+   "why": "DO NOT PAY: big red \"PAID 12/16/2026\" stamp."
+  }
+ ]
+}

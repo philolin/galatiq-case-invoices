@@ -1,0 +1,11 @@
+Atlas Industrial Supply - Invoice AIS-10611
+
+Date: 6/3/2026
+Customer: ACME CORP (Plant 2 forklift fleet)
+
+Description                                  Qty     Price     Ext
+Propane cylinder exchange, 33 lb forklift     12     38.50   462.00
+
+Invoice total $462.00, net 15 days (due 6/18/2026).
+
+Atlas Industrial Supply | 500 Commerce Blvd | Detroit MI

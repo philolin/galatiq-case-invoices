@@ -1,4 +1,5 @@
 """Which of the five steps stopped an invoice, as the results page shows it."""
+
 from decimal import Decimal
 
 from invoice_agents.domain import Decision, Flag, FlagCode, Invoice, Outcome, Verdict
@@ -14,15 +15,26 @@ def result(outcome: Outcome, **kw) -> RunResult:
 
 
 def test_a_paid_invoice_finished_every_step():
-    p = progress(result(Outcome.PAID, decisions=[Decision(actor="policy:auto-approve", verdict=Verdict.APPROVE, rationale="")]), FULL)
+    p = progress(
+        result(Outcome.PAID, decisions=[Decision(actor="policy:auto-approve", verdict=Verdict.APPROVE, rationale="")]),
+        FULL,
+    )
     assert p.stopped_at is None and all(p.state(s) is StepState.DONE for s in Step)
 
 
 def test_a_check_that_holds_or_rejects_stops_it_at_validate():
     gate = [Decision(actor="policy:gate", verdict=Verdict.NEEDS_HUMAN, rationale="")]
-    p = progress(result(Outcome.HELD, decisions=gate, flags=[Flag(code=FlagCode.QTY_EXCEEDS_STOCK, message="")]), FULL[:4])
+    p = progress(
+        result(Outcome.HELD, decisions=gate, flags=[Flag(code=FlagCode.QTY_EXCEEDS_STOCK, message="")]), FULL[:4]
+    )
     assert p == Progress(Step.VALIDATE)
-    assert [p.state(s) for s in Step] == [StepState.DONE, StepState.DONE, StepState.STOPPED, StepState.NOT_REACHED, StepState.NOT_REACHED]
+    assert [p.state(s) for s in Step] == [
+        StepState.DONE,
+        StepState.DONE,
+        StepState.STOPPED,
+        StepState.NOT_REACHED,
+        StepState.NOT_REACHED,
+    ]
 
 
 def test_an_unreadable_file_stops_at_read():
@@ -36,8 +48,13 @@ def test_an_approver_that_wants_a_person_stops_it_at_approve():
 
 
 def test_a_payment_the_bank_guard_refused_stops_it_at_pay():
-    r = result(Outcome.HELD, decisions=[Decision(actor="vp-rules", verdict=Verdict.APPROVE, rationale=""),
-                                        Decision(actor="payment:idempotency", verdict=Verdict.NEEDS_HUMAN, rationale="")])
+    r = result(
+        Outcome.HELD,
+        decisions=[
+            Decision(actor="vp-rules", verdict=Verdict.APPROVE, rationale=""),
+            Decision(actor="payment:idempotency", verdict=Verdict.NEEDS_HUMAN, rationale=""),
+        ],
+    )
     assert progress(r, FULL).stopped_at is Step.PAY
 
 

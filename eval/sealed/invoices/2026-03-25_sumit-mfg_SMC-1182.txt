@@ -1,0 +1,18 @@
+                     SUMIT MANUFACTURING CO.
+              31 Quarry Road  |  Erie, PA 16509
+            phone 814-555-0110  |  ar@summitmfg.example
+
+INVOICE                                    No. SMC-1182
+                                           Date: March 25, 2026
+
+Customer: Acme Corp, Springfield IL       Your order: PO 4502
+
+Line  Description                 Quantity   Price Each      Total
+ 1    WidgetA                            4       250.00     1,000.00
+ 2    GadgetX                            2       750.00     1,500.00
+                                                          ----------
+                                          Balance due     $2,500.00
+
+Net 30. Please pay by April 24, 2026.
+
+Sumit Manufacturing Co.

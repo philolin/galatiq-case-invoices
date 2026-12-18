@@ -1,0 +1,13 @@
+RELIABLE COMPONENTS INC.
+Invoice RC-5521                                   20 April 2026
+
+Sold to: Acme Corp, attn Accounts Payable
+
+  WidgetB x 4 @ 500.00 = 2,000.00
+  WidgetA x 3 @ 250.00 =   750.00
+
+TOTAL DUE: $2,950.00
+(Two Thousand Nine Hundred Fifty and 00/100 US Dollars)
+
+Terms: net 30. Due 20 May 2026.
+Thank you -- Reliable Components Inc.

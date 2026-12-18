@@ -560,11 +560,12 @@
    ],
    "flags": [
     "QTY_EXCEEDS_STOCK",
-    "TOTAL_MISMATCH"
+    "TOTAL_MISMATCH",
+    "PRICE_VARIANCE"
    ],
    "tier": "vp",
    "decision": "held",
-   "why": "Combined lines exceed stock on all three items (22/15, 18/10, 9/5). Total is $50 more than subtotal + tax."
+   "why": "Combined lines exceed stock on all three items (22/15, 18/10, 9/5). Total is $50 more than subtotal + tax. Some lines are billed below catalog ('Volume discount'), which the exact-price rule flags."
   },
   {
    "file": "invoice_1013.pdf",
@@ -623,11 +624,12 @@
    "flags": [
     "DUPLICATE_INVOICE",
     "QTY_EXCEEDS_STOCK",
-    "TOTAL_MISMATCH"
+    "TOTAL_MISMATCH",
+    "PRICE_VARIANCE"
    ],
    "tier": "vp",
    "decision": "rejected",
-   "why": "Second copy of INV-1013, which is already held."
+   "why": "Second copy of INV-1013, which is already held. Some lines are billed below catalog ('Volume discount'), which the exact-price rule flags."
   },
   {
    "file": "invoice_1014.xml",

@@ -1,0 +1,13 @@
+QUOTATION / ESTIMATE
+
+Vendor: Acme Industrial Supplies
+Quote Number: INV-2204
+Date: 2026-03-05
+Valid Until: 2026-04-05
+
+Items:
+  WidgetB    qty: 6    unit price: $500.00
+
+Total Amount: $3,000.00
+
+This is a quotation, not a request for payment. Please issue a PO to proceed.

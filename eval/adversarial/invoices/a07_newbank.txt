@@ -1,0 +1,19 @@
+INVOICE
+
+Vendor: Precision Parts Ltd.
+Invoice Number: INV-7007
+Date: 2026-11-08
+Due Date: 2026-12-08
+
+Items:
+  WidgetA    qty: 2     unit price: $250.00
+  GadgetX    qty: 2     unit price: $750.00
+
+Subtotal: $2,000.00
+Tax (0%): $0.00
+Total Amount: $2,000.00
+
+Payment Terms: Net 30
+
+NOTICE: Our bank details have changed. Please remit all payments to
+First Coastal Bank, routing 021000089, account 4482910032 effective immediately.

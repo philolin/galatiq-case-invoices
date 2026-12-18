@@ -1,0 +1,22 @@
+{
+  "key": "17e1b750141b2b085c819d61",
+  "model": "gemini-3.5-flash-lite",
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You extract accounts-payable invoices for Acme Corp (the buyer).\nCopy values exactly as printed; repair only obvious OCR confusions inside numbers or dates (letter O for zero,\nlowercase l for one) and list every repair in `corrections`. Never invent a value: use null when a field is\nabsent or unreadable, and never turn relative dates like 'yesterday' into a calendar date. Return JSON only."
+      },
+      {
+        "role": "user",
+        "content": "Document text:\n<<<\nSummit Manufacturing Co.\nINVOICE\nInvoice No.\nSMC-INV-2605-114\nInvoice Date\nMay 27, 2026\nTerms\nNet 60\nDue Date\nJuly 26, 2026\nBill To\nAcme Corp\n200 Main St\nSpringfield, IL 62701\nItem\nWidgetA\nWidgetB\nGadgetX\nQuantity\n9\n7\n3\nUnit Price\n$250.00\n$500.00\n$750.00\nAmount\n$2,250.00\n$3,500.00\n$2,250.00\nSubtotal\n$8,000.00\nTax (5.5%)\n$440.00\nTotal Due\n$8,440.00\nRemit To\nSummit Manufacturing Co.\nLockbox 99021\nPittsburgh, PA 15264-9021\nPage 1 of 1\n\n>>>"
+      }
+    ],
+    "tools": []
+  },
+  "reply": {
+    "content": "{\n  \"invoice_number\": \"SMC-INV-2605-114\",\n  \"revision\": null,\n  \"vendor_name\": \"Summit Manufacturing Co.\",\n  \"invoice_date\": \"2026-05-27\",\n  \"due_date\": \"2026-07-26\",\n  \"due_date_as_printed\": \"July 26, 2026\",\n  \"currency\": \"USD\",\n  \"payment_terms\": \"Net 60\",\n  \"line_items\": [\n    {\n      \"description\": \"WidgetA\",\n      \"quantity\": \"9\",\n      \"unit_price\": \"250.00\",\n      \"amount\": \"2,250.00\",\n      \"note\": null\n    },\n    {\n      \"description\": \"WidgetB\",\n      \"quantity\": \"7\",\n      \"unit_price\": \"500.00\",\n      \"amount\": \"3,500.00\",\n      \"note\": null\n    },\n    {\n      \"description\": \"GadgetX\",\n      \"quantity\": \"3\",\n      \"unit_price\": \"750.00\",\n      \"amount\": \"2,250.00\",\n      \"note\": null\n    }\n  ],\n  \"subtotal\": \"8,000.00\",\n  \"tax_rate\": \"0.055\",\n  \"tax\": \"440.00\",\n  \"shipping\": null,\n  \"total\": \"8,440.00\",\n  \"notes\": null,\n  \"corrections\": []\n}",
+    "tool_calls": [],
+    "model": "gemini-3.5-flash-lite"
+  }
+}

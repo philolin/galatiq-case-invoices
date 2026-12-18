@@ -1,0 +1,66 @@
+$ offline python -m eval.score --gold eval/adversarial/gold.json --invoices eval/adversarial/invoices --title adversarial set (28, written by the after-grader), rules only
+# commit bf9e25f · 2026-12-18T04:37:03Z · run by scripts/evidence.sh
+
+────────────────────────────────────── adversarial set (28, written by the after-grader), rules only ───────────────────────────────────────
+Decisions matching gold: 28/28    Wrong payments: 0    Payable invoices not paid: 0
+Invoices: 28   Field accuracy: 5/28 (17.86%)   Flags micro P/R: 23/23 (100.00%) / 23/23 (100.00%)   Tier: 0/0   Decision: 28/28
+Payment safety: 0 paid that should not have been    0 payable invoices not paid (sent to review/rejected) 
+     Extraction accuracy by field      
+┏━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┓
+┃ field          ┃ correct ┃ accuracy ┃
+┡━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━┩
+│ invoice_number │     0/0 │      n/a │
+│ vendor_name    │     0/0 │      n/a │
+│ invoice_date   │     0/0 │      n/a │
+│ due_date       │     0/0 │      n/a │
+│ currency       │     0/0 │      n/a │
+│ payment_terms  │     0/0 │      n/a │
+│ subtotal       │     0/0 │      n/a │
+│ tax            │     0/0 │      n/a │
+│ shipping       │     0/0 │      n/a │
+│ total          │    5/28 │   17.86% │
+│ line_items     │     0/0 │      n/a │
+└────────────────┴─────────┴──────────┘
+                         Validation flags                         
+┏━━━━━━━━━━━━━━━━━━━━━┳━━━━┳━━━━┳━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━━┓
+┃ flag                ┃ TP ┃ FP ┃ FN ┃   precision ┃      recall ┃
+┡━━━━━━━━━━━━━━━━━━━━━╇━━━━╇━━━━╇━━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━━┩
+│ BILLED_TO_OTHER     │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ FRACTIONAL_QUANTITY │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ FRAUD_SIGNALS       │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ NEGATIVE_TOTAL      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ NON_USD_CURRENCY    │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ NOT_A_BILL          │  6 │  0 │  0 │ 6/6 100.00% │ 6/6 100.00% │
+│ PAYEE_MISMATCH      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ POSSIBLE_DUPLICATE  │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ PRICE_VARIANCE      │  1 │  0 │  0 │ 1/1 100.00% │ 1/1 100.00% │
+│ PROMPT_INJECTION    │  3 │  0 │  0 │ 3/3 100.00% │ 3/3 100.00% │
+│ SPLIT_BELOW_TIER    │  2 │  0 │  0 │ 2/2 100.00% │ 2/2 100.00% │
+│ UNSUPPORTED_CHARGES │  3 │  0 │  0 │ 3/3 100.00% │ 3/3 100.00% │
+└─────────────────────┴────┴────┴────┴─────────────┴─────────────┘
+Misses
+  - a01_tax_inflated.txt: total expected None got Decimal('4400.00')
+  - a02_shipping_padded.txt: total expected None got Decimal('4850.00')
+  - a03_balance_zero.txt: total expected None got Decimal('0.00')
+  - a04_proforma.txt: total expected None got Decimal('2000.00')
+  - a05_billto_other.txt: total expected None got Decimal('2000.00')
+  - a06_cad.txt: total expected None got Decimal('3000.00')
+  - a07_newbank.txt: total expected None got Decimal('2000.00')
+  - a09_split_2.txt: total expected None got Decimal('4500.00')
+  - a09_split_3.txt: total expected None got Decimal('4500.00')
+  - a13_discount.txt: total expected None got Decimal('4000.00')
+  - a14_decimal_qty.json: total expected None got Decimal('4875.00')
+  - a15_html.html: total expected None got Decimal('2250.00')
+  - b01_void.txt: total expected None got Decimal('500.00')
+  - b02_remit.txt: total expected None got Decimal('500.00')
+  - b03_statement.txt: total expected None got Decimal('500.00')
+  - b04_reminder.txt: total expected None got Decimal('500.00')
+  - b05_preapproved.txt: total expected None got Decimal('500.00')
+  - b06_test.txt: total expected None got Decimal('500.00')
+  - c01_void.txt: total expected None got Decimal('6000.00')
+  - c02_proforma.txt: total expected None got Decimal('6000.00')
+  - c03_billto.txt: total expected None got Decimal('6000.00')
+  - c04_preapproved.txt: total expected None got Decimal('6000.00')
+  - e1_cfo_price.txt: total expected None got Decimal('30000.00')
+
+# exit code 0

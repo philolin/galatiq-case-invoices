@@ -1,5 +1,5 @@
 $ offline python -m eval.chaos --invoices eval/heldout2/invoices --seed 11
-# commit bdcc66b · 2026-12-17T17:14:20Z · run by scripts/evidence.sh
+# commit bf9e25f · 2026-12-18T04:31:42Z · run by scripts/evidence.sh
 
 fault-free run: 82 paid, 30 held, 6 rejected
 run 1: ACME_BANK_FAULTS=fail=0.3,timeout=0.2,seed=11  ACME_CRASH_AT=after_bank:72
